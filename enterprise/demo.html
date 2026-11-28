@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakkhi Enterprise · Workflow Demo</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#111;--line:#282521;--gold:#c9a96e;--muted:#92908b;--text:#eee9df;--green:#8fc6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#292216 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}.wrap{max-width:1160px;margin:auto;padding:26px 22px 60px}.top{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:20px}.brand{font-weight:800;letter-spacing:.14em;color:var(--gold);font-size:12px}.tag{border:1px solid #5b492b;color:var(--gold);background:#c9a96e12;border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.08em}.top .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #39352d;background:#171613;color:#eee5d6;padding:9px 13px;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer}.btn.gold{background:var(--gold);color:#090909;border-color:var(--gold)}.btn:hover{filter:brightness(1.12)}.hero{padding:30px 0 22px}.eyebrow{font-size:10px;color:var(--gold);letter-spacing:.16em;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.08;letter-spacing:-.04em;margin:9px 0 12px}.hero p{color:var(--muted);max-width:700px;margin:0}.notice{margin:18px 0;background:#c9a96e12;border:1px solid #5b492b;border-radius:12px;padding:12px 15px;color:#d9c8a7;font-size:12px}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:16px}.card{background:linear-gradient(145deg,#141414,#0e0e0e);border:1px solid var(--line);border-radius:16px;overflow:hidden}.cardhead{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.cardhead h2{font-size:13px;margin:0}.cardhead small{color:var(--muted);font-size:11px}.pad{padding:18px}.steps{display:grid;gap:10px}.step{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;border:1px solid #282828;border-radius:12px;padding:13px;background:#0b0b0b}.step.active{border-color:#8e7144;background:#c9a96e0b}.step.done{border-color:#35523e}.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#202020;color:#888;font-size:11px;font-weight:800}.step.done .num{background:#203b29;color:var(--green)}.step.active .num{background:var(--gold);color:#111}.step strong{display:block;font-size:12px}.step p{margin:3px 0 0;color:var(--muted);font-size:11px}.state{font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.08em;font-weight:800}.step.active .state{color:var(--gold)}.step.done .state{color:var(--green)}.actionrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:15px}.actionrow .hint{color:var(--muted);font-size:11px}.details{display:grid;gap:12px}.detail{padding:13px;border:1px solid #272727;border-radius:11px;background:#0b0b0b}.detail label{display:block;font-size:9px;color:#777;letter-spacing:.13em;text-transform:uppercase;font-weight:800;margin-bottom:5px}.detail strong{font-size:13px}.detail p{font-size:11px;color:var(--muted);margin:4px 0 0}.money{font-size:28px;font-weight:800;letter-spacing:-.04em}.money span{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}.bar{height:5px;background:#292929;border-radius:9px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--gold);width:20%;transition:width .25s}.log{margin-top:16px}.log h3{font-size:11px;margin:0 0 9px;color:#aaa}.loglist{display:grid;gap:7px}.logitem{font-size:11px;color:#bdb8ad;padding:8px 10px;border-left:2px solid #6c5735;background:#0b0b0b;border-radius:0 7px 7px 0}.logitem time{color:#777;margin-right:7px}.noteform{display:flex;gap:7px;margin-top:10px}.noteform input{min-width:0;flex:1;background:#090909;border:1px solid #333;border-radius:8px;padding:9px 10px;color:#eee;font:12px inherit}.foot{color:#777;font-size:10px;text-align:center;margin-top:24px}
+@media(max-width:760px){.wrap{padding:17px 13px 40px}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-wrap:wrap}.top .right{margin-left:0;width:100%}.hero{padding-top:24px}.step{grid-template-columns:30px 1fr}.step .state{grid-column:2}.actionrow{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">SAKKHI</div><div style="font-size:10px;color:#777;margin-top:3px">ENTERPRISE WORKSPACE</div></div><span class="tag">INTERACTIVE DEMO</span><div class="right"><a class="btn" href="./index.html">Enterprise home ↗</a><button class="btn" id="reset">Reset demo</button></div></header>
+<section class="hero"><div class="eyebrow">Stage 1 · Sample workflow</div><h1>From first enquiry<br>to final payment.</h1><p>Explore a sample client journey through the Enterprise workflow. Advance each step to see how a lead becomes a booked shoot and a completed invoice.</p></section>
+<div class="notice">Demo workspace only · Sample data is stored in this browser on this device. It does not connect to your live Sakkhi records or change Supabase data.</div>
+<div class="grid">
+<section class="card"><div class="cardhead"><div><h2>Workflow progress</h2><small id="progressLabel">Step 1 of 5 · New enquiry</small></div><span class="tag" id="progressTag">20% complete</span></div><div class="pad"><div class="steps" id="steps"></div><div class="bar"><i id="progressBar"></i></div><div class="actionrow"><span class="hint" id="actionHint">Start by reviewing the sample enquiry.</span><button class="btn gold" id="advance">Advance workflow →</button></div></div></section>
+<aside class="card"><div class="cardhead"><div><h2>Sample booking</h2><small>Fictional client · not a real enquiry</small></div></div><div class="pad"><div class="details">
+<div class="detail"><label>Couple / client</label><strong>Aarav &amp; Meera</strong><p>Wedding photography · Bengaluru</p></div>
+<div class="detail"><label>Event date</label><strong>12 December 2026</strong><p>Wedding day · 8:00 AM – 10:00 PM</p></div>
+<div class="detail"><label>Quotation value</label><div class="money">₹1,20,000 <span>sample total</span></div><p>Photography + cinematic coverage</p></div>
+<div class="detail"><label>Payment summary</label><strong id="paymentText">Advance pending · ₹60,000</strong><p id="paymentSub">Balance ₹60,000 after event</p></div>
+</div></div></aside>
+</div>
+<section class="card log"><div class="cardhead"><div><h2>Activity log</h2><small>What happened in this demo journey</small></div><span class="state">Local demo</span></div><div class="pad"><div class="loglist" id="log"></div><form class="noteform" id="noteForm"><input id="note" maxlength="140" placeholder="Add a demo note…" aria-label="Add a demo note"><button class="btn" type="submit">Add note</button></form></div></section>
+<div class="foot">Sakkhi Enterprise · Demo preview · Safe to reset anytime</div>
+</main>
+<script>
+(function(){
+const key='sakkhi-enterprise-demo-v1';
+const stages=[
+['New enquiry','Capture the client, event date, location and requirements.'],
+['Quotation sent','Prepare and share a quote; follow up with the client.'],
+['Booking confirmed','Record the booking and advance payment.'],
+['Shoot completed','Complete the event and mark the deliverables in progress.'],
+['Invoice paid','Collect the final balance and close the booking.']
+];
+const hints=['Review the sample enquiry details.','The quotation is ready to share.','Booking confirmed; advance received.','Shoot completed; final invoice issued.','All demo steps are complete.'];
+const initial={step:0,logs:[{t:'Demo opened',d:'Sample enquiry created for Aarav & Meera.'}]};
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(key))||structuredClone(initial)}catch(e){return structuredClone(initial)}}
+function save(){localStorage.setItem(key,JSON.stringify(data));render()}
+function addLog(title,desc){data.logs.unshift({t:title,d:desc})}
+function render(){
+const s=data.step;
+document.getElementById('steps').innerHTML=stages.map((x,i)=>'<div class="step '+(i<s?'done':i===s?'active':'')+'"><div class="num">'+(i<s?'✓':i+1)+'</div><div><strong>'+x[0]+'</strong><p>'+x[1]+'</p></div><span class="state">'+(i<s?'Complete':i===s?'Current':'Upcoming')+'</span></div>').join('');
+const pct=Math.round((s+1)/stages.length*100);
+document.getElementById('progressLabel').textContent='Step '+(s+1)+' of 5 · '+stages[s][0];
+document.getElementById('progressTag').textContent=pct+'% complete';
+document.getElementById('progressBar').style.width=pct+'%';
+document.getElementById('actionHint').textContent=hints[s];
+document.getElementById('advance').textContent=s===4?'Workflow complete ✓':'Advance workflow →';
+document.getElementById('advance').disabled=s===4;
+document.getElementById('advance').style.opacity=s===4?'.5':'1';
+document.getElementById('paymentText').textContent=s>=2?'Advance received · ₹60,000':'Advance pending · ₹60,000';
+document.getElementById('paymentSub').textContent=s>=4?'Balance received · ₹60,000':'Balance ₹60,000 after event';
+document.getElementById('log').innerHTML=data.logs.map(x=>'<div class="logitem"><time>'+escapeHtml(x.t)+'</time>'+escapeHtml(x.d)+'</div>').join('');
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('advance').addEventListener('click',()=>{if(data.step>=4)return;data.step++;addLog(stages[data.step][0],hints[data.step]);save()});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Reset this browser-only demo to the first step?')){data=structuredClone(initial);save()}});
+document.getElementById('noteForm').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('note').value.trim();if(!v)return;addLog('Demo note',v);document.getElementById('note').value='';save()});
+render();
+})();
+</script></body></html>
