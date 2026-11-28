@@ -181,7 +181,7 @@
           class="hub-card hub-in w-full text-left flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r from-gold to-gold-hover text-black shadow-[0_8px_30px_rgba(209,176,107,0.18)]">
           <span class="w-12 h-12 rounded-xl bg-black/15 flex items-center justify-center text-2xl shrink-0"><i class="ti ti-device-mobile"></i></span>
           <span class="flex-1 min-w-0">
-            <span class="block text-[15px] font-bold leading-tight">Pay now</span>
+            <span class="block text-[15px] font-bold leading-tight">Review &amp; Pay</span>
             <span id="hub-pay-sub" class="block text-xs font-medium text-black/60 mt-0.5"></span>
           </span>
           <i class="ti ti-chevron-right text-xl text-black/50"></i>
@@ -191,7 +191,7 @@
           class="hub-card hub-in w-full text-left flex items-center gap-4 p-4 rounded-2xl bg-[#0f0f0f] border border-white/10 hover:border-gold/40 text-white">
           <span class="w-12 h-12 rounded-xl bg-gradient-to-b from-[#1a1610] to-[#0a0a0a] border border-gold/20 flex items-center justify-center text-2xl text-gold shrink-0"><i class="ti ti-receipt-2"></i></span>
           <span class="flex-1 min-w-0">
-            <span class="block text-[15px] font-bold leading-tight">My payments</span>
+            <span class="block text-[15px] font-bold leading-tight">Shoot &amp; Payment History</span>
             <span id="hub-history-sub" class="block text-xs text-neutral-500 mt-0.5 truncate"></span>
           </span>
           <i class="ti ti-chevron-right text-xl text-neutral-600"></i>
@@ -352,7 +352,7 @@
           <h3 class="text-[10px] uppercase tracking-widest font-bold text-neutral-500">Payment Logs</h3>
           <div class="h-px bg-white/10 flex-1"></div>
         </div>
-        <p class="text-center text-[10px] text-neutral-600 italic mb-4">A history of payments recorded against your bookings</p>
+        <p class="text-center text-[10px] text-neutral-600 italic mb-4">Payments and expenses recorded for your shoots</p>
         <div id="payment-logs-list" class="bg-[#0a0a0a]/80 backdrop-blur-sm border border-white/5 rounded-xl px-4"></div>
       </div>
 
@@ -713,12 +713,12 @@ The studio's total liability shall not exceed the total amount paid by the clien
         const owes = totals.balance > 0;
         show('hub-pay', owes);
         show('hub-settled', !owes);
-        document.getElementById('hub-pay-sub').textContent = hasUpi ? 'UPI app, QR code or bank transfer' : hasBank ? 'Bank transfer details' : 'Let the studio know you have paid';
+        document.getElementById('hub-pay-sub').textContent = hasUpi ? 'View balance and pay by UPI, QR or bank transfer' : hasBank ? 'View balance and bank transfer details' : 'Review your balance and notify the studio';
 
         const histN = document.getElementById('history-list').children.length;
         const upN = document.getElementById('upcoming-list').children.length;
         show('hub-history', histN > 0);
-        if (histN > 0) document.getElementById('hub-history-sub').textContent = `${plural(histN, 'shoot')} \u00B7 full history`;
+        if (histN > 0) document.getElementById('hub-history-sub').textContent = `${plural(histN, 'shoot')} \u00B7 completed shoots, payments & expenses`;
         show('hub-upcoming', upN > 0);
         if (upN > 0) {
           document.getElementById('hub-upcoming-count').textContent = String(upN);
