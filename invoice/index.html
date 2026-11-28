@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+  <meta name="robots" content="noindex">
+  <title>Invoice</title>
+  <link rel="icon" type="image/png" href="/sakkhi%20300px.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    body{margin:0;background:#050505;color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+    .bar{position:sticky;top:0;z-index:5;background:rgba(5,5,5,.92);backdrop-filter:blur(10px);border-bottom:1px solid #1a1a1a;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .bar b{font-size:13px;color:#fff}.bar small{color:#8a8a8a;font-size:11px;display:block}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid #262626;background:#0f0f0f;color:#e5e5e5;cursor:pointer;text-decoration:none;font-family:inherit}
+    .btn.gold{background:linear-gradient(135deg,#c9a96e,#dab77e);border-color:transparent;color:#000}
+    .wrap{padding:22px 12px 50px}
+    .msg{max-width:460px;margin:12vh auto;text-align:center;padding:0 20px}.msg i{font-size:42px;color:#3a3a3a}.msg h1{font-size:20px;margin:14px 0 6px;color:#fff}.msg p{color:#8a8a8a;font-size:14px;line-height:1.6}
+    @media print{body{background:#fff}.bar,.wrap{padding:0}.no-print{display:none!important}}
+  </style>
+  <style id="inv-css"></style>
+</head>
+<body>
+  <div class="bar no-print" id="bar" style="display:none">
+    <div><b id="who"></b><small id="what"></small></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a id="upi" class="btn gold" style="display:none"><i class="ti ti-device-mobile"></i> Pay with UPI</a><button id="print" class="btn"><i class="ti ti-printer"></i> Print / Save as PDF</button></div>
+  </div>
+  <div class="wrap"><div id="out"></div></div>
+  <div class="msg" id="gone" style="display:none"><i class="ti ti-file-off"></i><h1>This invoice isn't available</h1><p>The link may be incomplete or no longer valid. Please ask the studio to send it again.</p></div>
+  <div class="msg" id="load"><i class="ti ti-loader-2" style="animation:s 1s linear infinite;display:inline-block"></i><style>@keyframes s{to{transform:rotate(360deg)}}</style></div>
+  <script src="../enterprise/assets/invoice.js"></script>
+  <script>
+  (function () {
+    var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
+    var $ = function (id) { return document.getElementById(id); };
+    var p = new URLSearchParams(location.search), token = p.get('t') || '';
+    $('inv-css').textContent = INV.CSS;
+    function gone() { $('load').style.display = 'none'; $('gone').style.display = 'block'; }
+    if (!/^[a-f0-9]{24}$/.test(token)) return gone();
+    fetch(URL_ + '/rest/v1/rpc/enterprise_get_public_invoice', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.invoice) return gone();
+        var inv = d.invoice, st = d.studio || {}, bal = INV.balance(inv), eff = INV.effectiveStatus(inv);
+        document.title = 'Invoice ' + inv.number + ' · ' + st.name;
+        $('out').innerHTML = INV.render(d);
+        $('who').textContent = st.name; $('what').textContent = 'Invoice ' + inv.number + (bal > 0 && eff !== 'void' ? ' · ' + INV.money(bal, st.currency) + ' due' : '');
+        var upi = st.bank && st.bank.upi;
+        if (upi && /^[\w.\-]{2,256}@[\w.\-]{2,64}$/.test(upi) && bal > 0 && eff !== 'void' && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+          $('upi').href = 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(st.name || '') + '&am=' + bal.toFixed(2) + '&cu=INR&tn=' + encodeURIComponent('Invoice ' + inv.number);
+          $('upi').style.display = 'inline-flex';
+        }
+        $('print').onclick = function () { window.print(); };
+        $('load').style.display = 'none'; $('bar').style.display = 'flex';
+        if (p.get('print') === '1') setTimeout(function () { window.print(); }, 400);
+      })
+      .catch(gone);
+  })();
+  </script>
+</body>
+</html>

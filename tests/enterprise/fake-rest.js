@@ -1,5 +1,6 @@
 // A small in-memory stand-in for Supabase (PostgREST + the few RPCs the Enterprise pages use).
 // It understands exactly the filters the pages send: eq, neq, lt, lte, gte, in, not.in, ilike, or=(...), order, limit.
+const INV = require('../../enterprise/assets/invoice.js');
 function makeDb(seed) {
   const db = { tables: JSON.parse(JSON.stringify(seed)), calls: [], tokenOk: new Set(['good']), refreshTo: null, uid: 0 };
   const id = () => 'id-' + (++db.uid);
@@ -29,10 +30,33 @@ function makeDb(seed) {
     const lim = params.find(([k]) => k === 'limit'); if (lim) out = out.slice(0, +lim[1]);
     return out;
   }
+
+  // Mirrors the database triggers (tested for real in db/test-invoicing.sql): totals from items, status from payments.
+  const fail = m => { throw new Error(m); };
+  function invoiceRules(row) {
+    const items = Array.isArray(row.items) ? row.items : []; if (items.length > 100) fail('An invoice can have at most 100 line items.');
+    items.forEach(i => { const q = Number(i.qty || 0), r = Number(i.rate || 0); if (isNaN(q) || isNaN(r) || q < 0 || r < 0) fail('Invoice line items are not valid.'); });
+    const discount = Number(row.discount || 0), rate = Number(row.tax_rate || 0), paid = Number(row.amount_paid || 0), sub = INV.calc(items, 0, 0).subtotal;
+    if (discount < 0 || discount > sub) fail('Discount cannot be more than the invoice subtotal.'); if (rate < 0 || rate > 100) fail('Tax rate must be between 0 and 100.');
+    const c = INV.calc(items, discount, rate); Object.assign(row, { subtotal: c.subtotal, tax: c.tax, total: c.total, discount, tax_rate: rate, amount_paid: paid, items });
+    if (row.status === 'void' && paid > 0) fail('Remove the recorded payments before voiding this invoice.');
+    if (['issued', 'part_paid', 'paid', 'overdue'].includes(row.status)) { if (row.total < paid) fail('The total cannot be lower than the payments already received (' + paid + ').');
+      row.status = row.total > 0 && paid >= row.total ? 'paid' : paid > 0 ? 'part_paid' : 'issued'; if (!row.issued_at) row.issued_at = new Date().toISOString(); }
+  }
+  const syncPaid = invId => { const inv = db.tables.enterprise_invoices.find(x => x.id === invId); if (!inv) return;
+    inv.amount_paid = db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === invId).reduce((s, p) => s + Number(p.amount), 0); invoiceRules(inv); };
+  const hex = n => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   const rpcs = {
     enterprise_mark_notifications_read: (a, who) => { (db.tables.enterprise_notifications || []).forEach(n => { if (n.workspace_id === a.p_workspace_id && !n.read_by.includes(who) && (!a.p_ids || a.p_ids.includes(n.id))) n.read_by.push(who); }); return null; },
     enterprise_create_workspace: (a, who) => { const w = { id: id(), name: a.workspace_name, slug: null, phone: null, email: null, address: null, gstin: null, logo_url: null, currency: 'INR', invoice_prefix: 'INV', invoice_terms: null, bank_details: {} };
       db.tables.enterprise_workspaces.push(w); db.tables.enterprise_workspace_members.push({ id: id(), workspace_id: w.id, user_id: who, role: 'owner', status: 'active', display_name: 'Owner', email: 'o@x.com', created_at: new Date().toISOString() }); return w.id; },
+    enterprise_next_invoice_number: a => { const w = db.tables.enterprise_workspaces.find(x => x.id === a.p_workspace_id); let c;
+      do { w.invoice_counter = (w.invoice_counter || 0) + 1; c = (w.invoice_prefix || 'INV') + '-' + String(w.invoice_counter).padStart(4, '0'); } while (db.tables.enterprise_invoices.some(i => i.workspace_id === w.id && i.invoice_number === c)); return c; },
+    enterprise_get_public_invoice: a => { const i = db.tables.enterprise_invoices.find(x => x.share_token === a.p_token && x.status !== 'draft'); if (!i) return null;
+      const w = db.tables.enterprise_workspaces.find(x => x.id === i.workspace_id), c = db.tables.enterprise_clients.find(x => x.id === i.client_id);
+      return { invoice: { number: i.invoice_number, status: i.status, issued_at: i.issued_at, due_date: i.due_date, items: i.items, subtotal: i.subtotal, discount: i.discount, tax_rate: i.tax_rate, tax: i.tax, total: i.total, amount_paid: i.amount_paid, terms: i.terms, notes: i.notes },
+        studio: { name: w.name, phone: w.phone, email: w.email, address: w.address, gstin: w.gstin, logo: w.logo_url, currency: w.currency, bank: w.bank_details }, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null,
+        payments: db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === i.id).map(p => ({ amount: p.amount, paid_at: p.paid_at, method: p.method })) }; },
     enterprise_get_public_form: a => { const f = db.tables.enterprise_inquiry_forms.find(x => x.token === a.p_token && x.is_active); if (!f) return null; const w = db.tables.enterprise_workspaces.find(x => x.id === f.workspace_id);
       return { studio: w.name, phone: w.phone, logo: w.logo_url, title: f.title, intro: f.intro, event_types: f.event_types, ask_date: f.ask_date, ask_location: f.ask_location, ask_budget: f.ask_budget, success_message: f.success_message }; },
     enterprise_submit_inquiry: a => { const f = db.tables.enterprise_inquiry_forms.find(x => x.token === a.p_token && x.is_active); const p = a.p_payload || {};
@@ -61,10 +85,19 @@ function makeDb(seed) {
       if (path === 'enterprise_workspace_members' && (u.searchParams.get('select') || '').includes('enterprise_workspaces')) rows = rows.map(r => ({ ...r, enterprise_workspaces: db.tables.enterprise_workspaces.find(w => w.id === r.workspace_id) }));
       return reply(200, JSON.parse(JSON.stringify(rows)));
     }
+    if (method === 'POST' && path === 'enterprise_invoices') { try { const dupe = table.some(i => i.workspace_id === body.workspace_id && i.invoice_number === body.invoice_number); if (dupe) return reply(409, { message: 'duplicate key value violates unique constraint "enterprise_invoices_workspace_id_invoice_number_key"' });
+      const row = { id: id(), created_at: new Date().toISOString(), share_token: hex(24), amount_paid: 0, sent_at: null, ...body }; invoiceRules(row); table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(400, { message: e.message }); } }
+    if (method === 'POST' && path === 'enterprise_invoice_payments') { try { const inv = db.tables.enterprise_invoices.find(x => x.id === body.invoice_id); if (!inv || inv.workspace_id !== body.workspace_id) fail('Invoice not found.');
+      if (inv.status === 'draft') fail('Issue the invoice before recording a payment.'); if (inv.status === 'void') fail('This invoice is void.');
+      const row = { id: id(), paid_at: new Date().toISOString(), ...body }; table.push(row); syncPaid(inv.id);
+      db.tables.enterprise_notifications.push({ id: id(), workspace_id: body.workspace_id, kind: 'invoice', title: 'Payment received for ' + inv.invoice_number, body: INV.money(body.amount).replace(/\.00$/, '') + (body.method ? ' via ' + body.method : ''), link: 'invoices.html?id=' + inv.id, read_by: [], created_at: new Date().toISOString() });
+      return reply(201, null); } catch (e) { return reply(400, { message: e.message }); } }
     if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_inquiry_forms') Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!' }, body);
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }
-    if (method === 'PATCH') { const hit = filterRows(table, params); hit.forEach(r => Object.assign(r, body)); return reply(204, null); }
-    if (method === 'DELETE') { filterRows(table, params).forEach(r => table.splice(table.indexOf(r), 1)); return reply(204, null); }
+    if (method === 'PATCH') { const hit = filterRows(table, params);
+      try { hit.forEach(r => { if (path === 'enterprise_invoices') { const next = { ...r, ...body }; invoiceRules(next); Object.assign(r, next); } else Object.assign(r, body); }); } catch (e) { return reply(400, { message: e.message }); }
+      return (opts.headers.Prefer || '').includes('representation') ? reply(200, JSON.parse(JSON.stringify(hit))) : reply(204, null); }
+    if (method === 'DELETE') { const gone = filterRows(table, params); gone.forEach(r => table.splice(table.indexOf(r), 1)); if (path === 'enterprise_invoice_payments') gone.forEach(p => syncPaid(p.invoice_id)); return reply(204, null); }
     return reply(405, { message: 'method' });
   };
   return db;

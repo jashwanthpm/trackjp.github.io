@@ -116,7 +116,7 @@
     $('events').innerHTML = ev.length ? ev.map(l => row(l.contact_name || 'Unnamed', l.event_type || 'Event', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.dayShort(l.event_date) + '</span>', 'leads.html?id=' + l.id)).join('') : empty('ti-calendar-event', 'No upcoming booked events.');
 
     const od = owing.filter(i => i.due_date && i.due_date < today).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 5);
-    $('overdue').innerHTML = od.length ? od.map(i => row(i.invoice_number, 'Due ' + ENT.dayShort(i.due_date), '<span class="text-[12px] font-bold text-[#f87171]">' + ENT.money(i.total - i.amount_paid, cur) + '</span>', 'invoices.html')).join('') : empty('ti-circle-check', 'Nothing overdue. Nice.');
+    $('overdue').innerHTML = od.length ? od.map(i => row(i.invoice_number, 'Due ' + ENT.dayShort(i.due_date), '<span class="text-[12px] font-bold text-[#f87171]">' + ENT.money(i.total - i.amount_paid, cur) + '</span>', 'invoices.html?id=' + i.id)).join('') : empty('ti-circle-check', 'Nothing overdue. Nice.');
   } catch (e) {
     $('kpis').innerHTML = '<div class="e-card p-5 col-span-full text-[13px]" style="color:var(--bad)">Could not load the overview: ' + ENT.esc(e.message) + '</div>';
   }
