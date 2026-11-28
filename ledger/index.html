@@ -100,19 +100,16 @@
       /* Mobile payment screen: keep the due amount, hide the duplicate ledger breakdown. */
       body.mview-pay #payment-summary-details,
       body.mview-pay #payment-summary-divider { display: none !important; }
-      body.mview-pay #payment-view-title { 
-        display: inline-block !important;
-        font-size: .65rem;
+      body.mview-pay #payment-view-title {
+        display: block !important;
+        width: fit-content;
+        margin: 0 auto .65rem;
+        font-size: .58rem;
         line-height: 1;
         font-weight: 700;
-        letter-spacing: .16em;
+        letter-spacing: .24em;
+        color: #bda16a;
         text-transform: uppercase;
-        color: #d1b06b;
-        background: rgba(209, 176, 107, .10);
-        border: 1px solid rgba(209, 176, 107, .22);
-        border-radius: 9999px;
-        padding: .55rem .85rem;
-        margin-top: .8rem;
       }
       body.mview-pay #client-name {
         font-size: 1.5rem;
@@ -253,8 +250,8 @@
           <div class="w-14 h-14 bg-gradient-to-b from-[#1a1610] to-[#0a0a0a] border border-gold/20 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[0_0_15px_rgba(201,169,110,0.1)] relative z-10">
             <i class="ti ti-wallet text-2xl text-gold"></i>
           </div>
+          <p id="payment-view-title" class="hidden">PAYMENT</p>
           <h2 id="client-name" class="text-xl sm:text-2xl font-bold text-white tracking-tight"></h2>
-          <p id="payment-view-title" class="hidden text-lg font-bold text-white mt-2">Payment Options</p>
           <span id="studio-badge" class="text-[10px] text-gold mt-2 font-bold tracking-widest uppercase bg-gold/10 inline-block px-3 py-1 rounded-full border border-gold/20"></span>
         </div>
 
