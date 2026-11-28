@@ -100,9 +100,29 @@
       /* Mobile payment screen: keep the due amount, hide the duplicate ledger breakdown. */
       body.mview-pay #payment-summary-details,
       body.mview-pay #payment-summary-divider { display: none !important; }
-      body.mview-pay #payment-view-title { display: block !important; }
-      body.mview-pay #client-name { font-size: 1rem; color: #a3a3a3; }
-      body.mview-pay #studio-badge { margin-top: .35rem; }
+      body.mview-pay #payment-view-title { 
+        display: inline-block !important;
+        font-size: .65rem;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+        color: #d1b06b;
+        background: rgba(209, 176, 107, .10);
+        border: 1px solid rgba(209, 176, 107, .22);
+        border-radius: 9999px;
+        padding: .55rem .85rem;
+        margin-top: .8rem;
+      }
+      body.mview-pay #client-name {
+        font-size: 1.5rem;
+        color: #fff;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -.025em;
+        overflow-wrap: anywhere;
+      }
+      body.mview-pay #studio-badge { margin-top: .65rem; }
       body.mview-history #ledger-col, body.mview-upcoming #ledger-col { display: none !important; }
       body.mview-upcoming #history-container, body.mview-upcoming #payment-logs-section { display: none !important; }
       body.mview-history #upcoming-container { display: none !important; }
