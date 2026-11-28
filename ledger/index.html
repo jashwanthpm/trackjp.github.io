@@ -244,9 +244,9 @@
             <div id="pending-balance" class="text-3xl sm:text-4xl font-bold text-gold tracking-tight"></div>
           </div>
           
-          <div class="h-px bg-white/5 w-full mb-4"></div>
+          <div id="payment-summary-divider" class="h-px bg-white/5 w-full mb-4"></div>
           
-          <div class="space-y-4 text-sm font-semibold">
+          <div id="payment-summary-details" class="space-y-4 text-sm font-semibold">
             <div class="flex justify-between items-center">
               <span class="text-neutral-500 text-[11px] uppercase tracking-wider">Payments Received</span>
               <span id="total-paid" class="text-success"></span>
@@ -264,7 +264,8 @@
           </div>
         </div>
 
-        <div id="payment-actions" class="space-y-3">\n          <p class="text-center text-[10px] uppercase tracking-widest font-bold text-neutral-500 mb-1">Choose a payment method</p>
+        <div id="payment-actions" class="space-y-3">
+          <p class="text-center text-[10px] uppercase tracking-widest font-bold text-neutral-500 mb-1 md:hidden">Choose a payment method</p>
           <a id="btn-upi-pay" href="#" class="flex items-center justify-center gap-2 w-full bg-gold hover:bg-gold-hover text-black font-bold text-sm py-4 rounded-xl transition-all duration-300">
             <i class="ti ti-device-mobile"></i> Pay Now via UPI App
           </a>
