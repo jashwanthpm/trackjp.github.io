@@ -46,6 +46,23 @@ function makeDb(seed) {
   const syncPaid = invId => { const inv = db.tables.enterprise_invoices.find(x => x.id === invId); if (!inv) return;
     inv.amount_paid = db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === invId).reduce((s, p) => s + Number(p.amount), 0); invoiceRules(inv); };
   const hex = n => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+
+  // Link names (the database enforces these for real; see db/test-formstudio.sql)
+  const RESERVED = ['admin', 'api', 'app', 'enterprise', 'booking', 'ledger', 'invoice', 'invoices', 'enquiry', 'enquiries', 'login', 'logout', 'signup', 'sakkhi', 'support', 'help', 'www', 'static', 'assets', 'settings', 'dashboard', 'shooters', 'solo', 'mcp', 'connect', 'docs', 'meeting', 'quotation', 'notifications', 'privacy', 'terms', 'about', 'contact', 'pricing', 'blog', 'test', 'demo', 'null', 'undefined'];
+  const slugify = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  const slugProblem = s => !/^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/.test(s || '') ? 'format' : /^[a-f0-9]{18}$/.test(s) || RESERVED.includes(s) ? 'reserved' : null;
+  function assignSlug(row) {
+    row.slug = String(row.slug || '').trim().toLowerCase() || null;
+    if (!row.slug) { const w = db.tables.enterprise_workspaces.find(x => x.id === row.workspace_id); let base = slugify(w && w.name).slice(0, 40).replace(/-$/, ''); if (slugProblem(base)) base = 'studio'; let cand = base, n = 1;
+      while (db.tables.enterprise_inquiry_forms.some(x => x.id !== row.id && (x.slug || '') === cand) || slugProblem(cand)) { n++; cand = base.slice(0, 39 - String(n).length) + '-' + n; } row.slug = cand; return; }
+    const why = slugProblem(row.slug); if (why === 'reserved') fail('That link name is reserved. Please choose another.'); if (why) fail('Use 3 to 40 letters, numbers or single hyphens for the link.');
+    if (db.tables.enterprise_inquiry_forms.some(x => x.id !== row.id && (x.slug || '').toLowerCase() === row.slug)) { const e = new Error('duplicate key value violates unique constraint "enterprise_inquiry_forms_slug_key"'); e.status = 409; throw e; }
+  }
+  function configCheck(cfg) {
+    if (cfg == null) return; if (!cfg || !Array.isArray(cfg.steps) || cfg.steps.length < 1 || cfg.steps.length > 6) fail('A form can have 1 to 6 steps.');
+    const all = cfg.steps.flatMap(s => s.fields || []); const nm = all.find(x => x.id === 'name'); if (!nm) fail('The form must ask for a name.'); if (nm.visible === false || nm.required === false) fail('The name question is always shown and required.');
+    if (!all.some(x => (x.id === 'phone' || x.id === 'email') && x.visible !== false)) fail('Ask for a phone number or an email so you can reply.'); if (all.length > 25) fail('A form can have at most 25 questions.');
+  }
   const rpcs = {
     enterprise_mark_notifications_read: (a, who) => { (db.tables.enterprise_notifications || []).forEach(n => { if (n.workspace_id === a.p_workspace_id && !n.read_by.includes(who) && (!a.p_ids || a.p_ids.includes(n.id))) n.read_by.push(who); }); return null; },
     enterprise_create_workspace: (a, who) => { const w = { id: id(), name: a.workspace_name, slug: null, phone: null, email: null, address: null, gstin: null, logo_url: null, currency: 'INR', invoice_prefix: 'INV', invoice_terms: null, bank_details: {} };
@@ -57,13 +74,25 @@ function makeDb(seed) {
       return { invoice: { number: i.invoice_number, status: i.status, issued_at: i.issued_at, due_date: i.due_date, items: i.items, subtotal: i.subtotal, discount: i.discount, tax_rate: i.tax_rate, tax: i.tax, total: i.total, amount_paid: i.amount_paid, terms: i.terms, notes: i.notes },
         studio: { name: w.name, phone: w.phone, email: w.email, address: w.address, gstin: w.gstin, logo: w.logo_url, currency: w.currency, bank: w.bank_details }, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null,
         payments: db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === i.id).map(p => ({ amount: p.amount, paid_at: p.paid_at, method: p.method })) }; },
-    enterprise_get_public_form: a => { const f = db.tables.enterprise_inquiry_forms.find(x => x.token === a.p_token && x.is_active); if (!f) return null; const w = db.tables.enterprise_workspaces.find(x => x.id === f.workspace_id);
-      return { studio: w.name, phone: w.phone, logo: w.logo_url, title: f.title, intro: f.intro, event_types: f.event_types, ask_date: f.ask_date, ask_location: f.ask_location, ask_budget: f.ask_budget, success_message: f.success_message }; },
-    enterprise_submit_inquiry: a => { const f = db.tables.enterprise_inquiry_forms.find(x => x.token === a.p_token && x.is_active); const p = a.p_payload || {};
-      const bad = m => { const e = new Error(m); e.rest = true; throw e; };
+    enterprise_slug_available: a => { const s = String(a.p_slug || '').trim().toLowerCase(); const why = slugProblem(s); if (why) return { ok: false, reason: why };
+      if (db.tables.enterprise_inquiry_forms.some(f => (f.slug || '').toLowerCase() === s && f.id !== a.p_form_id)) return { ok: false, reason: 'taken' }; return { ok: true, slug: s }; },
+    enterprise_get_public_form: a => { const k = String(a.p_token || '').trim(); const f = db.tables.enterprise_inquiry_forms.find(x => x.is_active && (x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase())); if (!f) return null;
+      const w = db.tables.enterprise_workspaces.find(x => x.id === f.workspace_id);
+      return { studio: w.name, phone: w.phone, logo: w.logo_url, slug: f.slug, title: f.title, intro: f.intro, event_types: f.event_types, ask_date: f.ask_date, ask_location: f.ask_location, ask_budget: f.ask_budget, success_message: f.success_message, config: f.config || null }; },
+    enterprise_submit_inquiry: a => { const k = String(a.p_token || '').trim(); const f = db.tables.enterprise_inquiry_forms.find(x => x.is_active && (x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase())); const p = Object.assign({}, a.p_payload || {});
+      const bad = m => { throw new Error(m); };
       if (!f) bad('This form is not accepting enquiries right now.'); if (p.website) return { ok: true, message: f.success_message };
+      const cfg = f.config, flds = cfg ? cfg.steps.flatMap(s => s.fields) : [];
+      flds.forEach(x => { if (x.visible === false && ['phone', 'email', 'event_type', 'event_date', 'location', 'budget', 'message'].includes(x.id)) p[x.id] = ''; });
       if (!String(p.name || '').trim()) bad('Please enter your name.'); if (!String(p.email || '').trim() && !String(p.phone || '').replace(/\D/g, '')) bad('Please enter a phone number or an email address.');
-      db.tables.enterprise_leads.push({ id: id(), workspace_id: f.workspace_id, contact_name: p.name, contact_phone: p.phone || null, contact_email: (p.email || '').toLowerCase() || null, event_type: p.event_type || null, event_date: p.event_date || null, location: p.location || null, budget: Number(String(p.budget || '').replace(/[^0-9.]/g, '')) || 0, status: 'new', source: 'Enquiry form', form_id: f.id, created_at: new Date().toISOString(), message: p.message || null });
+      const answers = {};
+      flds.forEach(x => { if (x.visible === false) return;
+        if (/^q_/.test(x.id)) { const raw = (p.answers || {})[x.id]; const val = Array.isArray(raw) ? raw.join(', ') : String(raw == null ? '' : raw).trim();
+          if (x.type === 'multi' && Array.isArray(raw) && raw.some(o => !x.options.includes(o))) bad('Please pick from the listed options for: ' + x.label);
+          if ((x.type === 'chips' || x.type === 'select') && val && !x.options.includes(val)) bad('Please pick from the listed options for: ' + x.label);
+          if (!val && x.required) bad('Please answer: ' + x.label); if (val) answers[x.label] = val;
+        } else if (x.required && ['phone', 'email', 'event_type', 'event_date', 'location', 'budget', 'message'].includes(x.id) && !String(p[x.id] || '').trim()) bad('Please fill in: ' + x.label); });
+      db.tables.enterprise_leads.push({ id: id(), workspace_id: f.workspace_id, contact_name: p.name, contact_phone: p.phone || null, contact_email: (p.email || '').toLowerCase() || null, event_type: p.event_type || null, event_date: p.event_date || null, location: p.location || null, budget: Number(String(p.budget || '').replace(/[^0-9.]/g, '')) || 0, status: 'new', source: 'Enquiry form', form_id: f.id, created_at: new Date().toISOString(), message: p.message || null, answers });
       return { ok: true, message: f.success_message }; }
   };
   db.fetch = async (url, opts) => {
@@ -92,10 +121,10 @@ function makeDb(seed) {
       const row = { id: id(), paid_at: new Date().toISOString(), ...body }; table.push(row); syncPaid(inv.id);
       db.tables.enterprise_notifications.push({ id: id(), workspace_id: body.workspace_id, kind: 'invoice', title: 'Payment received for ' + inv.invoice_number, body: INV.money(body.amount).replace(/\.00$/, '') + (body.method ? ' via ' + body.method : ''), link: 'invoices.html?id=' + inv.id, read_by: [], created_at: new Date().toISOString() });
       return reply(201, null); } catch (e) { return reply(400, { message: e.message }); } }
-    if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_inquiry_forms') Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!' }, body);
+    if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_inquiry_forms') { Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!', slug: null, config: null }, body); try { assignSlug(row); configCheck(row.config); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }
     if (method === 'PATCH') { const hit = filterRows(table, params);
-      try { hit.forEach(r => { if (path === 'enterprise_invoices') { const next = { ...r, ...body }; invoiceRules(next); Object.assign(r, next); } else Object.assign(r, body); }); } catch (e) { return reply(400, { message: e.message }); }
+      try { hit.forEach(r => { if (path === 'enterprise_invoices') { const next = { ...r, ...body }; invoiceRules(next); Object.assign(r, next); } else if (path === 'enterprise_inquiry_forms') { const next = { ...r, ...body }; configCheck(next.config); assignSlug(next); Object.assign(r, next); } else Object.assign(r, body); }); } catch (e) { return reply(e.status || 400, { message: e.message }); }
       return (opts.headers.Prefer || '').includes('representation') ? reply(200, JSON.parse(JSON.stringify(hit))) : reply(204, null); }
     if (method === 'DELETE') { const gone = filterRows(table, params); gone.forEach(r => table.splice(table.indexOf(r), 1)); if (path === 'enterprise_invoice_payments') gone.forEach(p => syncPaid(p.invoice_id)); return reply(204, null); }
     return reply(405, { message: 'method' });

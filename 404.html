@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// Company links like /enquiry/your-company are not real files on GitHub Pages, so GitHub serves this page.
+// Show the enquiry form in its place and keep the address bar exactly as it is.
+(function () {
+  var m = location.pathname.match(/^\/enquiry\/([a-zA-Z0-9][a-zA-Z0-9-]{1,38}[a-zA-Z0-9])\/?$/);
+  if (!m) return;
+  document.documentElement.style.visibility = 'hidden';
+  fetch('/enquiry/', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('x'); return r.text(); })
+    .then(function (html) { document.open(); document.write(html); document.close(); })
+    .catch(function () { location.replace('/enquiry/?c=' + encodeURIComponent(m[1])); });
+})();
+</script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
   <title>Page Not Found | Sakkhi</title>
