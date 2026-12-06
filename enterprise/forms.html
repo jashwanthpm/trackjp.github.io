@@ -33,8 +33,9 @@
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
+  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const showBootError = message => {
-    $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-alert-triangle"></i><div style="margin-top:10px">' + ENT.esc(message) + '</div><button class="e-btn mt-4" type="button" onclick="location.reload()">Try again</button></div>';
+    $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-alert-triangle"></i><div style="margin-top:10px">' + escapeHtml(message) + '</div><button class="e-btn mt-4" type="button" onclick="location.reload()">Try again</button></div>';
   };
   let ctx;
   try {
