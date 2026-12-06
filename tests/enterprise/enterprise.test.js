@@ -465,6 +465,17 @@ async function studio(o = {}) {
   return api;
 }
 const sReady = s => until(() => s.$('slug') && s.q('#pv .ef-card'));
+test('studio: missing runtime scripts show a recovery message instead of endless loading', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8')
+    .replace('<script src="/enterprise/assets/ent.js"></script>', '<script>/* simulate a failed Enterprise runtime download */</script>');
+  const errors = []; const vc = new VirtualConsole();
+  vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
+  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', virtualConsole: vc });
+  opened.push(dom);
+  await until(() => /required scripts/.test(dom.window.document.getElementById('main').textContent));
+  assert.match(dom.window.document.getElementById('main').textContent, /Try again/);
+  assert.deepEqual(errors, []);
+});
 test('studio: first visit makes the form and a link from the company name, with a live preview', async () => {
   const s = await studio(); await sReady(s);
   assert.equal(s.db.tables.enterprise_inquiry_forms.length, 1); assert.equal(s.$('slug').value, 'acme-weddings'); assert.match(s.q('.slugbox span').textContent, /sakkhi\.co\.in\/enquiry\/$/); assert.equal(s.$('slugmsg').textContent, 'This is your live link');
