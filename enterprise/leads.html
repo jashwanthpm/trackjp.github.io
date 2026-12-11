@@ -74,9 +74,9 @@
   function instagramHandle(l) {
     const answers = l && l.answers && typeof l.answers === 'object' ? l.answers : {};
     for (const [key, value] of Object.entries(answers)) {
-      if (!/instagram|insta\\s*(?:id|handle|username|profile)/i.test(key) || !value) continue;
+      if (!/instagram|insta\s*(?:id|handle|username|profile)/i.test(key) || !value) continue;
       const raw = String(value).trim();
-      const match = raw.match(/(?:instagram\\.com\\/|@)?([a-zA-Z0-9._]{1,30})\\/?(?:\\?.*)?$/i);
+      const match = raw.match(/(?:instagram\.com\/|@)?([a-zA-Z0-9._]{1,30})\/?(?:\?.*)?$/i);
       if (match && !/^(?:https?|www)$/i.test(match[1])) return match[1];
     }
     return '';
