@@ -71,6 +71,23 @@
   const refreshShell = () => { try { parent.ENT_SHELL.refresh(); } catch (e) {} };
   const who = uid => { const m = members.find(x => x.user_id === uid); return m ? (m.display_name || m.email) : ''; };
   const initials = s => (s || '?').split(/[\s@.]+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  function instagramHandle(l) {
+    const answers = l && l.answers && typeof l.answers === 'object' ? l.answers : {};
+    for (const [key, value] of Object.entries(answers)) {
+      if (!/instagram|insta\\s*(?:id|handle|username|profile)/i.test(key) || !value) continue;
+      const raw = String(value).trim();
+      const match = raw.match(/(?:instagram\\.com\\/|@)?([a-zA-Z0-9._]{1,30})\\/?(?:\\?.*)?$/i);
+      if (match && !/^(?:https?|www)$/i.test(match[1])) return match[1];
+    }
+    return '';
+  }
+  function avatarMarkup(l, size) {
+    const handle = instagramHandle(l), px = size || 34, fallback = ENT.esc(initials(l.contact_name));
+    if (!handle) return '<span class="inline-flex items-center justify-center rounded-full shrink-0 font-bold text-[11px] text-[#c9a96e] bg-[#242018]" style="width:'+px+'px;height:'+px+'px">'+fallback+'</span>';
+    const profile = 'https://www.instagram.com/' + encodeURIComponent(handle) + '/';
+    const photo = 'https://unavatar.io/instagram/' + encodeURIComponent(handle);
+    return '<a href="'+profile+'" target="_blank" rel="noopener noreferrer" title="@'+ENT.esc(handle)+'" onclick="event.stopPropagation()" class="relative inline-flex shrink-0 rounded-full overflow-hidden border border-[#393126]" style="width:'+px+'px;height:'+px+'px"><img src="'+photo+'" alt="@'+ENT.esc(handle)+'" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;background:#242018;color:#c9a96e;font-size:11px;font-weight:700">'+fallback+'</span></a>';
+  }
   const toLocal = iso => { if (!iso) return ''; const d = new Date(iso), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 
   /* ---------- load ---------- */
@@ -106,7 +123,7 @@
   }
   function card(l) {
     const late = l.follow_up_at && new Date(l.follow_up_at) < new Date() && !['won', 'lost'].includes(l.status);
-    return '<div class="lcard" draggable="true" data-id="' + l.id + '"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[13px] font-bold text-white truncate">' + ENT.esc(l.contact_name || 'Unnamed') + '</div>' +
+    return '<div class="lcard" draggable="true" data-id="' + l.id + '"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2 min-w-0">' + avatarMarkup(l, 30) + '<div class="text-[13px] font-bold text-white truncate">' + ENT.esc(l.contact_name || 'Unnamed') + '</div></div>' +
       '<div class="e-sub truncate">' + ENT.esc([l.event_type, l.event_date ? ENT.dayShort(l.event_date) : ''].filter(Boolean).join(' · ') || 'No event details') + '</div></div>' +
       (l.priority === 'high' ? '<i class="ti ti-flame text-[#fb923c]" title="High priority"></i>' : '') + '</div>' +
       '<div class="flex items-center justify-between mt-3 text-[11px]"><span class="font-bold text-[#c9a96e]">' + (Number(l.budget) ? ENT.money(l.budget, cur) : '<span class="text-[#525252] font-medium">No budget</span>') + '</span>' +
@@ -123,7 +140,7 @@
   function renderList(rows) {
     if (!leads.length) { $('main').innerHTML = emptyState(); return; }
     $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Name</th><th>Event</th><th>Event date</th><th>Budget</th><th>Source</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead><tbody>' +
-      rows.map(l => '<tr class="cursor-pointer" data-row="' + l.id + '"><td><div class="font-bold text-white">' + ENT.esc(l.contact_name || 'Unnamed') + '</div><div class="e-sub">' + ENT.esc(l.contact_phone || l.contact_email || '') + '</div></td><td>' + ENT.esc(l.event_type || '') + '</td><td>' + ENT.esc(ENT.day(l.event_date)) + '</td><td>' + (Number(l.budget) ? ENT.money(l.budget, cur) : '') + '</td><td>' + ENT.esc(l.source || '') + '</td><td><span class="e-badge ' + l.status + '">' + l.status + '</span></td><td>' + ENT.esc(who(l.assigned_to)) + '</td><td class="e-sub">' + ENT.ago(l.created_at) + '</td></tr>').join('') + '</tbody></table></div>'
+      rows.map(l => '<tr class="cursor-pointer" data-row="' + l.id + '"><td><div class="flex items-center gap-2"><div>' + avatarMarkup(l, 34) + '</div><div class="min-w-0"><div class="font-bold text-white">' + ENT.esc(l.contact_name || 'Unnamed') + '</div><div class="e-sub">' + ENT.esc(l.contact_phone || l.contact_email || '') + '</div></div></div></td><td>' + ENT.esc(l.event_type || '') + '</td><td>' + ENT.esc(ENT.day(l.event_date)) + '</td><td>' + (Number(l.budget) ? ENT.money(l.budget, cur) : '') + '</td><td>' + ENT.esc(l.source || '') + '</td><td><span class="e-badge ' + l.status + '">' + l.status + '</span></td><td>' + ENT.esc(who(l.assigned_to)) + '</td><td class="e-sub">' + ENT.ago(l.created_at) + '</td></tr>').join('') + '</tbody></table></div>'
       : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No leads match these filters.</div>';
   }
   function emptyState() {
@@ -165,7 +182,7 @@
   const field = (id, label, input) => '<div><label class="e-label" for="' + id + '">' + label + '</label>' + input + '</div>';
   function openLead(id) {
     openId = id; const l = id ? leads.find(x => x.id === id) : null;
-    $('dr-title').textContent = l ? (l.contact_name || 'Lead') : 'New lead';
+    $('dr-title').innerHTML = l ? avatarMarkup(l, 34) + '<span class="ml-2 align-middle">' + ENT.esc(l.contact_name || 'Lead') + '</span>' : 'New lead';
     $('dr-meta').textContent = l ? 'Received ' + ENT.ago(l.created_at) + (l.source ? ' · ' + l.source : '') : 'Add an enquiry you received outside the form';
     const v = k => ENT.esc(l && l[k] != null ? l[k] : '');
     const sel = (list, cur) => list.map(s => '<option ' + (s === cur ? 'selected' : '') + '>' + ENT.esc(s) + '</option>').join('');
