@@ -63,6 +63,30 @@ function makeDb(seed) {
     const all = cfg.steps.flatMap(s => s.fields || []); const nm = all.find(x => x.id === 'name'); if (!nm) fail('The form must ask for a name.'); if (nm.visible === false || nm.required === false) fail('The name question is always shown and required.');
     if (!all.some(x => (x.id === 'phone' || x.id === 'email') && x.visible !== false)) fail('Ask for a phone number or an email so you can reply.'); if (all.length > 25) fail('A form can have at most 25 questions.');
   }
+
+  // Shoots and crew (the database enforces these for real; see db/test-crew.sql)
+  const memberRole = (uid, ws) => { const m = db.tables.enterprise_workspace_members.find(x => x.user_id === uid && x.workspace_id === ws && x.status === 'active'); return m && m.role; };
+  const needRole = (uid, ws, roles) => { if (!roles.includes(memberRole(uid, ws))) fail('not allowed'); };
+  const overlap = (aS, aE, bS, bE) => aS <= bE && aE >= bS;
+  const ALL_AUDIENCE = ['owner', 'admin', 'manager', 'finance', 'shooter', 'crew', 'editor'];
+  function conflictsFor(ev, crewId) {
+    const out = [];
+    db.tables.enterprise_shoot_assignments.filter(a => a.crew_id === crewId && a.status !== 'declined').forEach(a => {
+      const o = db.tables.enterprise_events.find(e => e.id === a.shoot_id); if (!o || o.id === ev.id || o.status === 'cancelled') return;
+      if (!overlap(o.event_date, o.end_date || o.event_date, ev.event_date, ev.end_date || ev.event_date)) return;
+      if (!o.end_date && !ev.end_date && o.start_time && o.end_time && ev.start_time && ev.end_time && (o.end_time <= ev.start_time || ev.end_time <= o.start_time)) return;
+      out.push({ type: 'shoot', id: o.id, title: o.title, date: o.event_date, end_date: o.end_date || null }); });
+    db.tables.enterprise_crew_unavailability.filter(u => u.crew_id === crewId && overlap(u.from_date, u.to_date, ev.event_date, ev.end_date || ev.event_date)).forEach(u => out.push({ type: 'away', from: u.from_date, to: u.to_date, reason: u.reason || null }));
+    return out;
+  }
+  function eventCheck(e) { e.title = String(e.title || '').trim(); if (!e.title || e.title.length > 160) fail('new row for relation "enterprise_events" violates check constraint'); if (e.end_date && (e.end_date < e.event_date || (new Date(e.end_date) - new Date(e.event_date)) / 864e5 > 30)) fail('new row for relation "enterprise_events" violates check constraint "enterprise_events_span"'); if (Number(e.fee || 0) < 0) fail('new row for relation "enterprise_events" violates check constraint'); }
+  function crewCheck(c, self) {
+    c.name = String(c.name || '').trim(); if (!c.name || c.name.length > 120) fail('Please enter a name (up to 120 characters).'); if ((c.skills || []).length > 12) fail('A crew member can have at most 12 skills.');
+    if (c.portfolio_url && !/^https:\/\//.test(c.portfolio_url)) fail('The portfolio link must start with https://'); if (Number(c.payout_rate || 0) < 0) fail('The payout rate cannot be negative.');
+    if (c.user_id) { if (!db.tables.enterprise_workspace_members.some(m => m.workspace_id === c.workspace_id && m.user_id === c.user_id && m.status === 'active')) fail('That login is not part of your team.');
+      if (db.tables.enterprise_crew.some(x => x !== self && x.id !== c.id && x.workspace_id === c.workspace_id && x.user_id === c.user_id)) { const e = new Error('duplicate key value violates unique constraint "enterprise_crew_ws_user_key"'); e.status = 409; throw e; } }
+  }
+  const notify = (ws, userId, title, body, link, ev) => db.tables.enterprise_notifications.push({ id: id(), workspace_id: ws, user_id: userId || null, audience: ALL_AUDIENCE, kind: 'assignment', title, body, link, read_by: [], created_at: new Date().toISOString(), entity_id: ev });
   const rpcs = {
     enterprise_mark_notifications_read: (a, who) => { (db.tables.enterprise_notifications || []).forEach(n => { if (n.workspace_id === a.p_workspace_id && !n.read_by.includes(who) && (!a.p_ids || a.p_ids.includes(n.id))) n.read_by.push(who); }); return null; },
     enterprise_create_workspace: (a, who) => { const w = { id: id(), name: a.workspace_name, slug: null, phone: null, email: null, address: null, gstin: null, logo_url: null, currency: 'INR', invoice_prefix: 'INV', invoice_terms: null, bank_details: {} };
@@ -74,6 +98,27 @@ function makeDb(seed) {
       return { invoice: { number: i.invoice_number, status: i.status, issued_at: i.issued_at, due_date: i.due_date, items: i.items, subtotal: i.subtotal, discount: i.discount, tax_rate: i.tax_rate, tax: i.tax, total: i.total, amount_paid: i.amount_paid, terms: i.terms, notes: i.notes },
         studio: { name: w.name, phone: w.phone, email: w.email, address: w.address, gstin: w.gstin, logo: w.logo_url, currency: w.currency, bank: w.bank_details }, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null,
         payments: db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === i.id).map(p => ({ amount: p.amount, paid_at: p.paid_at, method: p.method })) }; },
+    enterprise_crew_conflicts: (a, who) => { const ev = db.tables.enterprise_events.find(e => e.id === a.p_event_id); if (!ev) fail('not allowed'); needRole(who, ev.workspace_id, ['owner', 'admin', 'manager']); return conflictsFor(ev, a.p_crew_id); },
+    enterprise_assign_crew: (a, who) => { const ev = db.tables.enterprise_events.find(e => e.id === a.p_event_id); if (!ev) fail('not allowed'); needRole(who, ev.workspace_id, ['owner', 'admin', 'manager']);
+      const c = db.tables.enterprise_crew.find(x => x.id === a.p_crew_id && x.workspace_id === ev.workspace_id); if (!c) fail('Crew member not found.'); if (!c.active) fail('This person is marked as not active.'); if (ev.status === 'cancelled') fail('This shoot is cancelled.');
+      const clashes = conflictsFor(ev, c.id); if (clashes.length && !a.p_force) return { ok: false, conflicts: clashes };
+      const role = String(a.p_role || '').trim() || c.role; if (db.tables.enterprise_shoot_assignments.some(x => x.shoot_id === ev.id && x.crew_id === c.id && x.assignment_role === role)) fail('Already booked on this shoot in that role.');
+      const row = { id: id(), workspace_id: ev.workspace_id, shoot_id: ev.id, crew_id: c.id, assignment_role: role, call_time: a.p_call_time || null, payout_amount: a.p_payout == null ? Number(c.payout_rate || 0) : Number(a.p_payout), payout_status: 'pending', status: 'invited', notes: a.p_notes || null, created_by: who, created_at: new Date().toISOString(), responded_at: null, paid_at: null };
+      db.tables.enterprise_shoot_assignments.push(row); if (c.user_id) notify(ev.workspace_id, c.user_id, 'You are booked: ' + ev.title, ev.event_date, 'my-shoots.html', ev.id); return { ok: true, id: row.id, conflicts: clashes }; },
+    enterprise_set_payout_status: (a, who) => { const x = db.tables.enterprise_shoot_assignments.find(r => r.id === a.p_assignment_id); if (!x) fail('not allowed'); needRole(who, x.workspace_id, ['owner', 'admin', 'manager', 'finance']); const r = memberRole(who, x.workspace_id), to = a.p_status;
+      if (!['pending', 'approved', 'paid', 'cancelled'].includes(to)) fail('Unknown payout status.'); if (x.payout_status === to) return null;
+      if (x.payout_status === 'paid' && to !== 'approved') fail('A paid payout can only be reopened as approved.'); if (to === 'paid' && x.payout_status !== 'approved') fail('Approve the payout before marking it paid.');
+      const ok = x.payout_status === 'paid' ? ['owner', 'admin'].includes(r) : to === 'paid' ? ['owner', 'admin', 'finance'].includes(r) : to === 'cancelled' ? ['owner', 'admin', 'manager'].includes(r) : true; if (!ok) fail('You are not allowed to make that change.');
+      x.payout_status = to; x.paid_at = to === 'paid' ? new Date().toISOString() : null; return null; },
+    enterprise_respond_assignment: (a, who) => { const x = db.tables.enterprise_shoot_assignments.find(r => r.id === a.p_assignment_id); if (!x) fail('not allowed'); const c = db.tables.enterprise_crew.find(y => y.id === x.crew_id); if (!c || c.user_id !== who) fail('not allowed');
+      if (!['confirmed', 'declined'].includes(a.p_status)) fail('Reply with confirmed or declined.'); const ev = db.tables.enterprise_events.find(e => e.id === x.shoot_id); if (ev.status === 'cancelled') fail('This shoot is cancelled.'); if (x.payout_status === 'paid') fail('This booking has already been paid, so it cannot be changed.');
+      x.status = a.p_status; x.responded_at = new Date().toISOString(); x.payout_status = a.p_status === 'declined' ? 'cancelled' : (x.payout_status === 'cancelled' ? 'pending' : x.payout_status);
+      notify(x.workspace_id, null, c.name + (a.p_status === 'confirmed' ? ' confirmed ' : ' declined ') + ev.title, ev.event_date, 'shoots.html?id=' + ev.id, ev.id); return null; },
+    enterprise_my_shoots: (a, who) => { if (!memberRole(who, a.p_workspace_id)) fail('not allowed'); const out = [];
+      db.tables.enterprise_shoot_assignments.filter(x => x.workspace_id === a.p_workspace_id).forEach(x => { const c = db.tables.enterprise_crew.find(y => y.id === x.crew_id), ev = db.tables.enterprise_events.find(e => e.id === x.shoot_id); if (!c || c.user_id !== who || !ev) return;
+        out.push({ assignment_id: x.id, status: x.status, role: x.assignment_role, call_time: x.call_time, payout: x.payout_amount, payout_status: x.payout_status, paid_at: x.paid_at, notes: x.notes, event_id: ev.id, title: ev.title, event_type: ev.event_type, date: ev.event_date, end_date: ev.end_date || null, start_time: ev.start_time || null, end_time: ev.end_time || null, location: ev.location, event_status: ev.status,
+          team: db.tables.enterprise_shoot_assignments.filter(z => z.shoot_id === x.shoot_id && z.id !== x.id && z.status !== 'declined').map(z => ({ name: db.tables.enterprise_crew.find(y => y.id === z.crew_id).name, role: z.assignment_role, status: z.status })) }); });
+      return out.sort((p, q) => (p.date + (p.start_time || '')).localeCompare(q.date + (q.start_time || ''))); },
     enterprise_slug_available: a => { const s = String(a.p_slug || '').trim().toLowerCase(); const why = slugProblem(s); if (why) return { ok: false, reason: why };
       if (db.tables.enterprise_inquiry_forms.some(f => (f.slug || '').toLowerCase() === s && f.id !== a.p_form_id)) return { ok: false, reason: 'taken' }; return { ok: true, slug: s }; },
     enterprise_get_public_form: a => { const k = String(a.p_token || '').trim(); const f = db.tables.enterprise_inquiry_forms.find(x => x.is_active && (x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase())); if (!f) return null;
@@ -114,6 +159,9 @@ function makeDb(seed) {
       if (path === 'enterprise_workspace_members' && (u.searchParams.get('select') || '').includes('enterprise_workspaces')) rows = rows.map(r => ({ ...r, enterprise_workspaces: db.tables.enterprise_workspaces.find(w => w.id === r.workspace_id) }));
       return reply(200, JSON.parse(JSON.stringify(rows)));
     }
+    if (method === 'POST' && ['enterprise_events', 'enterprise_crew', 'enterprise_crew_unavailability'].includes(path)) { try { const row = { id: id(), created_at: new Date().toISOString(), ...(path === 'enterprise_events' ? { status: 'booked', fee: 0 } : path === 'enterprise_crew' ? { active: true, skills: [], role: 'crew', payout_rate: 0 } : {}), ...body };
+      if (path === 'enterprise_events') eventCheck(row); if (path === 'enterprise_crew') crewCheck(row, null); if (path === 'enterprise_crew_unavailability' && row.to_date < row.from_date) fail('new row violates check constraint');
+      table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
     if (method === 'POST' && path === 'enterprise_invoices') { try { const dupe = table.some(i => i.workspace_id === body.workspace_id && i.invoice_number === body.invoice_number); if (dupe) return reply(409, { message: 'duplicate key value violates unique constraint "enterprise_invoices_workspace_id_invoice_number_key"' });
       const row = { id: id(), created_at: new Date().toISOString(), share_token: hex(24), amount_paid: 0, sent_at: null, ...body }; invoiceRules(row); table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(400, { message: e.message }); } }
     if (method === 'POST' && path === 'enterprise_invoice_payments') { try { const inv = db.tables.enterprise_invoices.find(x => x.id === body.invoice_id); if (!inv || inv.workspace_id !== body.workspace_id) fail('Invoice not found.');
@@ -124,9 +172,9 @@ function makeDb(seed) {
     if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_inquiry_forms') { Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!', slug: null, config: null }, body); try { assignSlug(row); configCheck(row.config); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }
     if (method === 'PATCH') { const hit = filterRows(table, params);
-      try { hit.forEach(r => { if (path === 'enterprise_invoices') { const next = { ...r, ...body }; invoiceRules(next); Object.assign(r, next); } else if (path === 'enterprise_inquiry_forms') { const next = { ...r, ...body }; configCheck(next.config); assignSlug(next); Object.assign(r, next); } else Object.assign(r, body); }); } catch (e) { return reply(e.status || 400, { message: e.message }); }
+      try { hit.forEach(r => { if (path === 'enterprise_invoices') { const next = { ...r, ...body }; invoiceRules(next); Object.assign(r, next); } else if (path === 'enterprise_events') { const next = { ...r, ...body }; eventCheck(next); Object.assign(r, next); } else if (path === 'enterprise_crew') { const next = { ...r, ...body }; crewCheck(next, r); Object.assign(r, next); } else if (path === 'enterprise_inquiry_forms') { const next = { ...r, ...body }; configCheck(next.config); assignSlug(next); Object.assign(r, next); } else Object.assign(r, body); }); } catch (e) { return reply(e.status || 400, { message: e.message }); }
       return (opts.headers.Prefer || '').includes('representation') ? reply(200, JSON.parse(JSON.stringify(hit))) : reply(204, null); }
-    if (method === 'DELETE') { const gone = filterRows(table, params); gone.forEach(r => table.splice(table.indexOf(r), 1)); if (path === 'enterprise_invoice_payments') gone.forEach(p => syncPaid(p.invoice_id)); return reply(204, null); }
+    if (method === 'DELETE') { const gone = filterRows(table, params); gone.forEach(r => table.splice(table.indexOf(r), 1)); if (path === 'enterprise_invoice_payments') gone.forEach(p => syncPaid(p.invoice_id)); if (path === 'enterprise_events') gone.forEach(e => { db.tables.enterprise_shoot_assignments = db.tables.enterprise_shoot_assignments.filter(a => a.shoot_id !== e.id); }); if (path === 'enterprise_crew') gone.forEach(c => { db.tables.enterprise_shoot_assignments = db.tables.enterprise_shoot_assignments.filter(a => a.crew_id !== c.id); }); return reply(204, null); }
     return reply(405, { message: 'method' });
   };
   return db;

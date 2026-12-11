@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shooters &amp; Crew</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css">
+  <style>.e-drawer.wide{width:min(600px,100%)}.sk{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #262626;font-size:10.5px;font-weight:600;color:#a3a3a3;margin:0 4px 4px 0}
+  .e-badge.invited{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}.e-badge.declined,.e-badge.cancelled{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}.e-badge.confirmed,.e-badge.approved{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}.e-badge.pending{color:#a3a3a3}.e-badge.paid{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}.e-badge.away{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}</style>
+</head>
+<body class="ent">
+<div class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+    <div><h1 class="e-h1">Shooters &amp; Crew</h1><p class="e-sub mt-1" id="sub">Your team, who is free, and what everyone is owed.</p></div>
+    <div class="flex gap-2"><button class="e-btn" id="export"><i class="ti ti-download"></i> Export</button><button class="e-btn primary hidden" id="add"><i class="ti ti-user-plus"></i> Add person</button></div>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="kpis"></div>
+  <div class="flex flex-wrap items-center gap-2 mb-4">
+    <div class="flex rounded-xl border border-[#262626] overflow-hidden"><button class="e-btn" style="border:0;border-radius:0" id="t-roster">Roster</button><button class="e-btn" style="border:0;border-radius:0" id="t-pay">Payouts</button></div>
+    <div class="relative w-full sm:w-64"><i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-[#525252]"></i><input id="q" class="e-input" style="padding-left:2.2rem" placeholder="Search people" aria-label="Search"></div>
+    <select id="cf" class="e-select hidden" style="width:auto" aria-label="Filter by person"><option value="">Everyone</option></select>
+    <div id="chips" class="flex flex-wrap gap-2"></div>
+  </div>
+  <div id="main"><div class="e-card e-skel" style="height:260px"></div></div>
+</div>
+
+<div id="ov" class="e-overlay"></div>
+<aside id="dr" class="e-drawer wide" aria-label="Person">
+  <div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 id="dr-title" class="text-base font-bold text-white truncate"></h2><p id="dr-meta" class="e-sub truncate"></p></div><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div>
+  <div class="flex-1 overflow-y-auto px-5 py-4" id="dr-body"></div>
+  <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
+</aside>
+
+<script src="assets/ent.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), esc = ENT.esc;
+  const ctx = await ENT.init();
+  if (!ENT.can(ctx.role, 'crew')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to this page. Open <b>My Shoots</b> to see your own bookings.</div>'; return; }
+  const W = ctx.ws.id, cur = ctx.ws.currency, canEdit = ENT.can(ctx.role, 'crewEdit'), role = ctx.role, today = ENT.todayStr();
+  const TYPE = { in_house: 'In-house', freelance: 'Freelance', vendor: 'Vendor' }, BASIS = { per_event: 'per event', per_day: 'per day', fixed: 'fixed' };
+  const may = { approve: ['owner', 'admin', 'manager', 'finance'], pay: ['owner', 'admin', 'finance'], reopen: ['owner', 'admin'], cancel: ['owner', 'admin', 'manager'], restore: ['owner', 'admin', 'manager', 'finance'] };
+  const can = a => may[a].includes(role);
+  let crew = [], asg = [], events = [], members = [], away = [], view = 'roster', q = '', typeF = '', showOff = false, payF = 'open', crewF = '', openId = null, edit = null;
+  const ev = id => events.find(e => e.id === id) || { title: 'Deleted shoot', event_date: '' }, who = id => crew.find(c => c.id === id) || { name: 'Unknown' };
+  const mine = id => asg.filter(a => a.crew_id === id && a.status !== 'declined'), awayNow = id => away.find(a => a.crew_id === id && a.from_date <= today && a.to_date >= today);
+  const rate = c => Number(c.payout_rate) ? ENT.money(c.payout_rate, cur) + ' ' + (BASIS[c.payout_basis] || '') : '—';
+  const isoMonth = today.slice(0, 7);
+
+  async function load() {
+    try {
+      const [c, a, e, m, u] = await Promise.all([
+        ENT.sb('enterprise_crew?workspace_id=eq.' + W + '&select=*&order=name.asc&limit=1000'), ENT.sb('enterprise_shoot_assignments?workspace_id=eq.' + W + '&select=*&limit=5000'),
+        ENT.sb('enterprise_events?workspace_id=eq.' + W + '&select=id,title,event_date,end_date,status&limit=3000'), ENT.sb('enterprise_workspace_members?workspace_id=eq.' + W + '&status=eq.active&select=user_id,display_name,email,role'),
+        ENT.sb('enterprise_crew_unavailability?workspace_id=eq.' + W + '&select=*&order=from_date.asc&limit=3000')]);
+      crew = c || []; asg = a || []; events = e || []; members = m || []; away = u || [];
+      $('cf').innerHTML = '<option value="">Everyone</option>' + crew.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join(''); $('add').classList.toggle('hidden', !canEdit); render();
+      const p = new URLSearchParams(location.search); if (p.get('id') && crew.some(x => x.id === p.get('id'))) openPerson(p.get('id')); else if (p.get('new') && canEdit) newPerson();
+    } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load: ' + esc(e.message) + '</div>'; }
+  }
+
+  const pays = () => asg.filter(a => a.status !== 'declined');
+  function render() {
+    const act = crew.filter(c => c.active), booked = pays().filter(a => (ev(a.shoot_id).event_date || '').slice(0, 7) === isoMonth && ev(a.shoot_id).status !== 'cancelled');
+    const sum = (st, f) => pays().filter(a => a.payout_status === st && (!f || f(a))).reduce((t, a) => t + Number(a.payout_amount), 0), cnt = st => pays().filter(a => a.payout_status === st).length;
+    $('kpis').innerHTML = [['Active people', act.length, crew.length - act.length + ' inactive', 'ti-users', ''], ['Booked this month', booked.length, 'bookings on shoots', 'ti-camera', ''], ['To approve', ENT.money(sum('pending', a => (ev(a.shoot_id).event_date || '9') <= today), cur), cnt('pending') + ' pending payouts', 'ti-hourglass', ''],
+      ['Owed to crew', ENT.money(sum('approved'), cur), cnt('approved') + ' approved, not paid', 'ti-wallet', sum('approved') ? 'color:var(--warn)' : '']]
+      .map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + k[0] + '</span><i class="ti ' + k[3] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:23px;' + k[4] + '">' + k[1] + '</div><div class="e-sub mt-1">' + k[2] + '</div></div>').join('');
+    $('t-roster').style.color = view === 'roster' ? 'var(--gold)' : ''; $('t-pay').style.color = view === 'pay' ? 'var(--gold)' : ''; $('cf').classList.toggle('hidden', view !== 'pay');
+    $('sub').textContent = view === 'pay' ? 'What each person is owed, and what has been paid.' : crew.length + ' people on your team';
+    view === 'roster' ? renderRoster() : renderPay();
+  }
+  function renderRoster() {
+    const t = q.trim().toLowerCase();
+    $('chips').innerHTML = '<button class="e-chip ' + (!typeF ? 'on' : '') + '" data-ty="">All</button>' + Object.entries(TYPE).map(([k, l]) => '<button class="e-chip ' + (typeF === k ? 'on' : '') + '" data-ty="' + k + '">' + l + '</button>').join('') + '<button class="e-chip ' + (showOff ? 'on' : '') + '" data-off="1">Show inactive</button>';
+    const rows = crew.filter(c => (showOff || c.active) && (!typeF || c.employment_type === typeF) && (!t || [c.name, c.role, c.city, c.phone, c.email, (c.skills || []).join(' ')].some(v => (v || '').toLowerCase().includes(t))));
+    if (!crew.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-users"></i><p class="text-white font-bold text-[15px] mb-1">No crew yet</p>' + (canEdit ? 'Add your photographers, videographers, editors and vendors.<div class="mt-4"><button class="e-btn primary" id="e-add"><i class="ti ti-user-plus"></i> Add person</button></div>' : 'Your manager will add the team here.') + '</div>'; return; }
+    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Person</th><th>Skills</th><th>City</th><th>Rate</th><th class="text-right">Upcoming</th><th>Status</th></tr></thead><tbody>' + rows.map(c => {
+      const upc = mine(c.id).filter(a => (ev(a.shoot_id).end_date || ev(a.shoot_id).event_date || '') >= today && ev(a.shoot_id).status !== 'cancelled').length, off = awayNow(c.id);
+      return '<tr class="cursor-pointer' + (c.active ? '' : ' opacity-50') + '" data-id="' + c.id + '"><td><div class="font-bold text-white">' + esc(c.name) + '</div><div class="e-sub">' + esc([c.role, TYPE[c.employment_type]].filter(Boolean).join(' · ')) + '</div></td><td>' + (c.skills || []).slice(0, 4).map(s => '<span class="sk">' + esc(s) + '</span>').join('') + '</td><td class="e-sub">' + esc(c.city || '') + '</td><td>' + esc(rate(c)) + '</td><td class="text-right">' + upc + '</td><td>' + (!c.active ? '<span class="e-badge">inactive</span>' : off ? '<span class="e-badge away">away</span>' : '<span class="e-badge ok">available</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No one matches.</div>';
+  }
+  const STATES = ['open', 'pending', 'approved', 'paid', 'cancelled', 'all'];
+  function renderPay() {
+    $('chips').innerHTML = STATES.map(s => '<button class="e-chip ' + (payF === s ? 'on' : '') + '" data-pf="' + s + '">' + (s === 'open' ? 'needs action' : s) + '</button>').join('');
+    const t = q.trim().toLowerCase();
+    const rows = asg.filter(a => a.status !== 'declined' && (!crewF || a.crew_id === crewF) && (payF === 'all' || (payF === 'open' ? ['pending', 'approved'].includes(a.payout_status) : a.payout_status === payF)) && (!t || who(a.crew_id).name.toLowerCase().includes(t) || ev(a.shoot_id).title.toLowerCase().includes(t)))
+      .sort((a, b) => (ev(b.shoot_id).event_date || '').localeCompare(ev(a.shoot_id).event_date || ''));
+    const tot = rows.reduce((s, a) => s + Number(a.payout_amount), 0);
+    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Person</th><th>Shoot</th><th>Role</th><th class="text-right">Amount</th><th>Reply</th><th>Payout</th><th></th></tr></thead><tbody>' + rows.map(a => { const e = ev(a.shoot_id), p = who(a.crew_id);
+      const btn = (act, label, st, cls) => can(act) ? '<button class="e-btn sm ' + (cls || '') + '" data-pay="' + a.id + '" data-to="' + st + '">' + label + '</button>' : '';
+      const acts = a.payout_status === 'pending' ? btn('approve', 'Approve', 'approved') + btn('cancel', 'Cancel', 'cancelled', 'danger') : a.payout_status === 'approved' ? btn('pay', 'Mark paid', 'paid', 'primary') + btn('cancel', 'Cancel', 'cancelled', 'danger') : a.payout_status === 'paid' ? btn('reopen', 'Reopen', 'approved') : btn('restore', 'Restore', 'pending');
+      return '<tr><td><button class="font-bold text-white hover:underline" data-person="' + a.crew_id + '">' + esc(p.name) + '</button></td><td><div class="text-white">' + esc(e.title) + '</div><div class="e-sub">' + esc(ENT.span(e.event_date, e.end_date)) + '</div></td><td class="e-sub">' + esc(a.assignment_role || '') + '</td><td class="text-right font-bold text-white">' + ENT.money(a.payout_amount, cur) + '</td><td><span class="e-badge ' + a.status + '">' + a.status + '</span></td><td><span class="e-badge ' + a.payout_status + '">' + a.payout_status + '</span>' + (a.paid_at ? '<div class="e-sub">' + ENT.dayShort(a.paid_at) + '</div>' : '') + '</td><td class="text-right whitespace-nowrap space-x-1">' + acts + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td colspan="3" class="e-sub text-right" style="padding:.8rem .9rem">' + rows.length + ' payout' + (rows.length === 1 ? '' : 's') + '</td><td class="text-right font-extrabold text-white" style="padding:.8rem .9rem">' + ENT.money(tot, cur) + '</td><td colspan="3"></td></tr></tfoot></table></div>' : '<div class="e-card e-empty"><i class="ti ti-circle-check"></i>' + (payF === 'open' ? 'Nothing needs action right now.' : 'No payouts here.') + '</div>';
+  }
+
+  /* ---------- person drawer ---------- */
+  const show = () => { $('ov').classList.add('open'); $('dr').classList.add('open'); };
+  const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); openId = null; edit = null; };
+  $('dr-x').onclick = close; $('ov').onclick = close; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  function openPerson(id) { if (!crew.some(c => c.id === id)) return; openId = id; edit = null; drawView(); show(); }
+  function drawView() {
+    const c = crew.find(x => x.id === openId); if (!c) return; const list = mine(c.id).map(a => ({ a, e: ev(a.shoot_id) })).sort((x, y) => (y.e.event_date || '').localeCompare(x.e.event_date || '')), aw = away.filter(x => x.crew_id === c.id);
+    const wa = c.phone ? ENT.waLink(c.phone, '') : '', login = members.find(m => m.user_id === c.user_id), earned = list.filter(x => x.a.payout_status === 'paid').reduce((t, x) => t + Number(x.a.payout_amount), 0);
+    $('dr-title').textContent = c.name; $('dr-meta').innerHTML = esc([c.role, TYPE[c.employment_type], c.city].filter(Boolean).join(' · ')) + (c.active ? '' : ' · <span class="e-badge">inactive</span>');
+    $('dr-body').innerHTML = '<div class="flex gap-2 flex-wrap mb-4">' + (c.phone ? '<a class="e-btn sm" href="tel:' + esc(c.phone) + '"><i class="ti ti-phone"></i> Call</a>' : '') + (wa ? '<a class="e-btn sm" target="_blank" rel="noopener" href="' + esc(wa) + '"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>' : '') + (c.email ? '<a class="e-btn sm" href="mailto:' + esc(c.email) + '"><i class="ti ti-mail"></i> Email</a>' : '') + (c.portfolio_url ? '<a class="e-btn sm" target="_blank" rel="noopener" href="' + esc(c.portfolio_url) + '"><i class="ti ti-photo"></i> Portfolio</a>' : '') + '</div>' +
+      '<div class="e-card p-4 text-[13px] space-y-1.5 mb-4">' + [['Rate', rate(c)], ['Team login', login ? (login.display_name || login.email) : 'Not linked: they cannot see My Shoots'], ['Paid so far', ENT.money(earned, cur)], ['Notes', c.notes]].filter(r => r[1]).map(r => '<div class="flex gap-3"><span class="e-sub w-24 flex-shrink-0">' + r[0] + '</span><span class="text-white" style="white-space:pre-line">' + esc(r[1]) + '</span></div>').join('') + ((c.skills || []).length ? '<div class="pt-2">' + c.skills.map(s => '<span class="sk">' + esc(s) + '</span>').join('') + '</div>' : '') + '</div>' +
+      '<div class="e-label">Days away</div><div class="e-card mb-2">' + (aw.length ? aw.map(x => '<div class="flex items-center gap-3 px-4 py-2.5 border-b border-[#141414] last:border-0 text-[13px]"><span class="flex-1 text-white">' + esc(ENT.span(x.from_date, x.to_date)) + ' <span class="e-sub">' + esc(x.reason || '') + '</span></span>' + (canEdit ? '<button class="e-btn danger sm" data-delaway="' + x.id + '" aria-label="Remove"><i class="ti ti-x"></i></button>' : '') + '</div>').join('') : '<div class="e-sub px-4 py-3">No days away recorded.</div>') + '</div>' +
+      (canEdit ? '<div class="grid grid-cols-3 gap-2 mb-5"><input id="aw-from" type="date" class="e-input" aria-label="Away from"><input id="aw-to" type="date" class="e-input" aria-label="Away until"><input id="aw-why" class="e-input" maxlength="80" placeholder="Reason" aria-label="Reason"><button class="e-btn sm col-span-3" id="aw-add"><i class="ti ti-plus"></i> Add days away</button></div>' : '<div class="mb-5"></div>') +
+      '<div class="e-label">Bookings (' + list.length + ')</div>' + (list.length ? '<div class="e-card">' + list.map(x => '<button class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]" data-shoot="' + x.e.id + '"><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white truncate">' + esc(x.e.title) + '</span><span class="block e-sub">' + esc(ENT.span(x.e.event_date, x.e.end_date)) + ' · ' + esc(x.a.assignment_role || '') + ' · ' + ENT.money(x.a.payout_amount, cur) + '</span></span><span class="e-badge ' + x.a.status + '">' + x.a.status + '</span><span class="e-badge ' + x.a.payout_status + '">' + x.a.payout_status + '</span></button>').join('') + '</div>' : '<div class="e-empty" style="padding:1.2rem"><i class="ti ti-camera"></i>No bookings yet.</div>');
+    $('dr-foot').innerHTML = canEdit ? '<button class="e-btn" id="toggle">' + (c.active ? 'Mark inactive' : 'Mark active') + '</button><button class="e-btn primary ml-auto" id="edit"><i class="ti ti-pencil"></i> Edit</button>' : '';
+  }
+  $('dr-body').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.shoot) return void (parent.ENT_SHELL ? parent.ENT_SHELL.go('shoots.html?id=' + t.dataset.shoot) : (location.href = 'shoots.html?id=' + t.dataset.shoot));
+    if (t.dataset.delaway) { try { await ENT.sb('enterprise_crew_unavailability?id=eq.' + t.dataset.delaway, { method: 'DELETE' }); away = away.filter(x => x.id !== t.dataset.delaway); drawView(); render(); } catch (x) { ENT.toast('Could not remove: ' + x.message, 'err'); } }
+    if (t.id === 'aw-add') { const f = $('aw-from').value, to = $('aw-to').value || f; if (!f) return ENT.toast('Choose the first day away', 'err'); if (to < f) return ENT.toast('The last day cannot be before the first day', 'err');
+      try { const rows = await ENT.sb('enterprise_crew_unavailability', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, crew_id: openId, from_date: f, to_date: to, reason: $('aw-why').value.trim() || null, created_by: ctx.user.id } }); away.push(rows[0]); drawView(); render(); ENT.toast('Days away saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
+  });
+
+  /* ---------- add / edit ---------- */
+  function newPerson() { edit = { id: null, name: '', role: '', employment_type: 'freelance', payout_rate: '', payout_basis: 'per_event', phone: '', email: '', city: '', skills: [], portfolio_url: '', notes: '', active: true, user_id: '' }; drawEdit(); show(); }
+  function drawEdit() {
+    const e = edit, v = k => esc(e[k] == null ? '' : e[k]), f = (i, l, inp) => '<div><label class="e-label" for="' + i + '">' + l + '</label>' + inp + '</div>';
+    const taken = new Set(crew.filter(c => c.user_id && c.id !== e.id).map(c => c.user_id));
+    $('dr-title').textContent = e.id ? 'Edit person' : 'Add person'; $('dr-meta').textContent = e.id ? e.name : 'Someone who shoots, edits or supplies for you';
+    $('dr-body').innerHTML = '<div class="space-y-4">' + f('p-name', 'Name *', '<input id="p-name" class="e-input" maxlength="120" value="' + v('name') + '">') +
+      '<div class="grid grid-cols-2 gap-3">' + f('p-role', 'Role', '<input id="p-role" class="e-input" list="p-roles" maxlength="60" value="' + v('role') + '"><datalist id="p-roles"><option>photographer</option><option>videographer</option><option>drone pilot</option><option>editor</option><option>assistant</option></datalist>') + f('p-type', 'Works as', '<select id="p-type" class="e-select">' + Object.entries(TYPE).map(([k, l]) => '<option value="' + k + '" ' + (e.employment_type === k ? 'selected' : '') + '>' + l + '</option>').join('') + '</select>') + '</div>' +
+      '<div class="grid grid-cols-2 gap-3">' + f('p-rate', 'Usual payout (' + cur + ')', '<input id="p-rate" type="number" min="0" step="1" class="e-input" value="' + v('payout_rate') + '">') + f('p-basis', 'Paid', '<select id="p-basis" class="e-select">' + Object.entries(BASIS).map(([k, l]) => '<option value="' + k + '" ' + (e.payout_basis === k ? 'selected' : '') + '>' + l + '</option>').join('') + '</select>') + '</div>' +
+      '<div class="grid grid-cols-2 gap-3">' + f('p-phone', 'Phone', '<input id="p-phone" class="e-input" inputmode="tel" maxlength="30" value="' + v('phone') + '">') + f('p-email', 'Email', '<input id="p-email" type="email" class="e-input" maxlength="160" value="' + v('email') + '">') + '</div>' +
+      '<div class="grid grid-cols-2 gap-3">' + f('p-city', 'City', '<input id="p-city" class="e-input" maxlength="80" value="' + v('city') + '">') + f('p-link', 'Portfolio link', '<input id="p-link" class="e-input" maxlength="300" placeholder="https://" value="' + v('portfolio_url') + '">') + '</div>' +
+      f('p-skills', 'Skills (separate with commas)', '<input id="p-skills" class="e-input" placeholder="candid, drone, albums" value="' + esc((e.skills || []).join(', ')) + '">') +
+      f('p-login', 'Team login (so they can use My Shoots)', '<select id="p-login" class="e-select"><option value="">No login</option>' + members.filter(m => !taken.has(m.user_id)).map(m => '<option value="' + esc(m.user_id) + '" ' + (m.user_id === e.user_id ? 'selected' : '') + '>' + esc(m.display_name || m.email) + ' (' + esc(m.role) + ')</option>').join('') + '</select>') +
+      f('p-notes', 'Notes', '<textarea id="p-notes" class="e-textarea" maxlength="1500">' + v('notes') + '</textarea>') + '</div>';
+    $('dr-foot').innerHTML = '<button class="e-btn" id="p-cancel">Cancel</button><button class="e-btn primary ml-auto" id="p-save">' + (e.id ? 'Save changes' : 'Add person') + '</button>'; setTimeout(() => $('p-name').focus(), 250);
+  }
+  async function savePerson() {
+    const g = id => ($(id).value || '').trim(), name = g('p-name'), email = g('p-email'), link = g('p-link'), rateV = g('p-rate');
+    if (!name) return ENT.toast('Please enter a name', 'err'); if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ENT.toast('That email address does not look right', 'err');
+    if (link && !/^https:\/\//.test(link)) return ENT.toast('The portfolio link must start with https://', 'err'); if (rateV && Number(rateV) < 0) return ENT.toast('The payout cannot be negative', 'err');
+    const skills = [...new Set(g('p-skills').split(',').map(x => x.trim().slice(0, 30)).filter(Boolean))]; if (skills.length > 12) return ENT.toast('Please keep to 12 skills or fewer', 'err');
+    const body = { name, role: g('p-role') || 'crew', employment_type: g('p-type'), payout_rate: rateV ? Number(rateV) : 0, payout_basis: g('p-basis'), phone: g('p-phone') || null, email: email.toLowerCase() || null, city: g('p-city') || null, portfolio_url: link || null, skills, notes: g('p-notes') || null, user_id: g('p-login') || null };
+    const btn = $('p-save'); btn.disabled = true;
+    try {
+      if (edit.id) { const rows = await ENT.sb('enterprise_crew?id=eq.' + edit.id, { method: 'PATCH', prefer: 'return=representation', body }); crew[crew.findIndex(x => x.id === edit.id)] = rows[0]; }
+      else { const rows = await ENT.sb('enterprise_crew', { method: 'POST', prefer: 'return=representation', body: Object.assign({ workspace_id: W, active: true }, body) }); crew.push(rows[0]); crew.sort((a, b) => a.name.localeCompare(b.name)); edit.id = rows[0].id; }
+      const id = edit.id; edit = null; ENT.toast('Saved', 'ok'); render(); openPerson(id);
+    } catch (e) { btn.disabled = false; ENT.toast(/duplicate key|unique/i.test(e.message) ? 'That login is already linked to someone else' : 'Could not save: ' + e.message, 'err'); }
+  }
+  $('dr-foot').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'edit') { edit = Object.assign({}, crew.find(x => x.id === openId), { skills: (crew.find(x => x.id === openId).skills || []).slice() }); drawEdit(); }
+    if (t.id === 'p-save') savePerson(); if (t.id === 'p-cancel') { const had = edit && edit.id; edit = null; had ? drawView() : close(); }
+    if (t.id === 'toggle') { const c = crew.find(x => x.id === openId); try { await ENT.sb('enterprise_crew?id=eq.' + c.id, { method: 'PATCH', body: { active: !c.active } }); c.active = !c.active; drawView(); render(); ENT.toast(c.active ? c.name + ' is active again' : c.name + ' is inactive and will not appear when booking'); } catch (x) { ENT.toast('Could not update: ' + x.message, 'err'); } }
+  });
+
+  /* ---------- payouts + toolbar ---------- */
+  $('main').addEventListener('click', async e => {
+    const b = e.target.closest('button'), r = e.target.closest('[data-id]');
+    if (b && b.dataset.pay) { try { await ENT.rpc('enterprise_set_payout_status', { p_assignment_id: b.dataset.pay, p_status: b.dataset.to }); asg = await ENT.sb('enterprise_shoot_assignments?workspace_id=eq.' + W + '&select=*&limit=5000') || []; render(); if (openId) drawView(); ENT.toast(b.dataset.to === 'paid' ? 'Marked as paid' : 'Updated', 'ok'); } catch (x) { ENT.toast(x.message, 'err'); } return; }
+    if (b && b.dataset.person) return openPerson(b.dataset.person);
+    if (r) openPerson(r.dataset.id); if (e.target.closest('#e-add')) newPerson();
+  });
+  $('chips').addEventListener('click', e => { const c = e.target.closest('button'); if (!c) return; if (c.dataset.ty != null) typeF = c.dataset.ty; if (c.dataset.off) showOff = !showOff; if (c.dataset.pf) payF = c.dataset.pf; render(); });
+  $('t-roster').onclick = () => { view = 'roster'; render(); }; $('t-pay').onclick = () => { view = 'pay'; render(); };
+  $('add').onclick = () => newPerson(); $('q').addEventListener('input', ENT.debounce(e => { q = e.target.value; render(); }, 150)); $('cf').onchange = e => { crewF = e.target.value; render(); };
+  $('export').onclick = () => {
+    if (view === 'pay') { if (!asg.length) return ENT.toast('Nothing to export'); return ENT.csv(asg, [{ label: 'Person', value: r => who(r.crew_id).name }, { label: 'Shoot', value: r => ev(r.shoot_id).title }, { label: 'Date', value: r => ev(r.shoot_id).event_date }, { label: 'Role', key: 'assignment_role' }, { label: 'Amount', key: 'payout_amount' }, { label: 'Reply', key: 'status' }, { label: 'Payout', key: 'payout_status' }, { label: 'Paid on', value: r => r.paid_at ? r.paid_at.slice(0, 10) : '' }], 'payouts-' + today + '.csv'); }
+    if (!crew.length) return ENT.toast('Nothing to export');
+    ENT.csv(crew, [{ label: 'Name', key: 'name' }, { label: 'Role', key: 'role' }, { label: 'Works as', value: r => TYPE[r.employment_type] }, { label: 'Payout', key: 'payout_rate' }, { label: 'Paid', value: r => BASIS[r.payout_basis] }, { label: 'Phone', key: 'phone' }, { label: 'Email', key: 'email' }, { label: 'City', key: 'city' }, { label: 'Skills', value: r => (r.skills || []).join('; ') }, { label: 'Active', value: r => r.active ? 'yes' : 'no' }], 'crew-' + today + '.csv');
+  };
+  load();
+})();
+</script>
+</body>
+</html>

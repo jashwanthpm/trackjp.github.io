@@ -183,7 +183,7 @@
       field('f-notes', 'Internal notes', '<textarea id="f-notes" class="e-textarea" maxlength="2000" placeholder="Only your team sees this">' + v('notes') + '</textarea>') +
       (l && l.answers && Object.keys(l.answers).length ? '<div><div class="e-label">Form answers</div><div class="e-card p-3 text-[13px] space-y-2">' + Object.entries(l.answers).map(([k, a]) => '<div><div class="e-sub">' + ENT.esc(k) + '</div><div class="text-white" style="white-space:pre-line">' + ENT.esc(a) + '</div></div>').join('') + '</div></div>' : '') +
       (l && l.status === 'lost' && l.lost_reason ? '<div class="e-sub">Lost because: <b class="text-white">' + ENT.esc(l.lost_reason) + '</b></div>' : '');
-    $('dr-foot').innerHTML = (l && isLead ? '<button class="e-btn danger" id="d-del"><i class="ti ti-trash"></i></button>' : '') + (l && !l.client_id ? '<button class="e-btn" id="d-conv"><i class="ti ti-user-check"></i> Make client</button>' : (l ? '<span class="e-badge ok"><i class="ti ti-check"></i>Client</span>' : '')) + '<button class="e-btn primary ml-auto" id="d-save">' + (l ? 'Save changes' : 'Add lead') + '</button>';
+    $('dr-foot').innerHTML = (l && isLead ? '<button class="e-btn danger" id="d-del"><i class="ti ti-trash"></i></button>' : '') + (l && l.status === 'won' ? '<button class="e-btn" id="d-book"><i class="ti ti-camera"></i> Book shoot</button>' : '') + (l && !l.client_id ? '<button class="e-btn" id="d-conv"><i class="ti ti-user-check"></i> Make client</button>' : (l ? '<span class="e-badge ok"><i class="ti ti-check"></i>Client</span>' : '')) + '<button class="e-btn primary ml-auto" id="d-save">' + (l ? 'Save changes' : 'Add lead') + '</button>';
     $('ov').classList.add('open'); $('dr').classList.add('open'); setTimeout(() => $('f-name').focus(), 250);
   }
   const closeDrawer = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); openId = null; };
@@ -225,6 +225,7 @@
       try { await ENT.sb('enterprise_leads?id=eq.' + l.id, { method: 'DELETE' }); leads = leads.filter(x => x.id !== l.id); closeDrawer(); render(); refreshShell(); ENT.toast('Lead deleted'); }
       catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); }
     }
+    if (e.target.closest('#d-book') && l) { try { parent.ENT_SHELL.go('shoots.html?new=1&lead=' + l.id + (l.client_id ? '&client=' + l.client_id : '')); } catch (x) { location.href = 'shoots.html?new=1&lead=' + l.id; } return; }
     if (e.target.closest('#d-conv') && l) {
       const b = e.target.closest('#d-conv'); b.disabled = true;
       try {

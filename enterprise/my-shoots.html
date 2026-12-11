@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Shoots</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css">
+  <style>.e-badge.invited{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}.e-badge.declined,.e-badge.cancelled{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}.e-badge.confirmed,.e-badge.approved{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}.e-badge.pending{color:#a3a3a3}.e-badge.paid{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+  .datebox{width:56px;flex-shrink:0;text-align:center;background:#0f0f0f;border:1px solid #1f1f1f;border-radius:14px;padding:8px 0}.datebox b{display:block;font-size:20px;color:#fff;line-height:1}.datebox span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700}</style>
+</head>
+<body class="ent">
+<div class="px-4 sm:px-8 py-7 max-w-3xl mx-auto">
+  <div class="mb-5"><h1 class="e-h1" id="hello">My Shoots</h1><p class="e-sub mt-1" id="sub">Your bookings, call times and pay.</p></div>
+  <div class="grid grid-cols-2 gap-3 mb-5" id="kpis"></div>
+  <div id="main"><div class="e-card e-skel" style="height:220px"></div></div>
+</div>
+<script src="assets/ent.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), esc = ENT.esc;
+  const ctx = await ENT.init(), W = ctx.ws.id, cur = ctx.ws.currency, today = ENT.todayStr(), me = ctx.user.id;
+  let list = [], card = null, away = [], showPast = false;
+  const last = s => s.end_date || s.date, t5 = t => (t || '').slice(0, 5);
+  const first = (ctx.user.name || '').split(' ')[0]; if (first) $('hello').textContent = 'Hi ' + first + ', here are your shoots';
+
+  async function load() {
+    try {
+      const [mine, cc] = await Promise.all([ENT.rpc('enterprise_my_shoots', { p_workspace_id: W }), ENT.sb('enterprise_crew?workspace_id=eq.' + W + '&user_id=eq.' + ENT.q(me) + '&select=*')]);
+      list = mine || []; card = (cc || [])[0] || null;
+      away = card ? (await ENT.sb('enterprise_crew_unavailability?crew_id=eq.' + card.id + '&select=*&order=from_date.asc')) || [] : [];
+      render();
+    } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load your shoots: ' + esc(e.message) + '</div>'; }
+  }
+  const live = s => s.event_status !== 'cancelled' && s.status !== 'declined';
+  function render() {
+    const upc = list.filter(s => live(s) && last(s) >= today), reply = upc.filter(s => s.status === 'invited'), past = list.filter(s => last(s) < today);
+    const coming0 = list.filter(s => s.event_status === 'cancelled' && last(s) >= today), declined = list.filter(s => s.status === 'declined' && s.event_status !== 'cancelled' && last(s) >= today);
+    const coming = list.filter(s => live(s) && ['pending', 'approved'].includes(s.payout_status)).reduce((t, s) => t + Number(s.payout), 0), paid = list.filter(s => s.payout_status === 'paid').reduce((t, s) => t + Number(s.payout), 0);
+    $('kpis').innerHTML = [['Upcoming', upc.length, 'ti-calendar-event', ''], ['Needs your reply', reply.length, 'ti-hourglass', reply.length ? 'color:var(--warn)' : ''], ['Pay on the way', ENT.money(coming, cur), 'ti-wallet', ''], ['Paid so far', ENT.money(paid, cur), 'ti-circle-check', 'color:var(--ok)']]
+      .map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + k[0] + '</span><i class="ti ' + k[2] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:22px;' + k[3] + '">' + k[1] + '</div></div>').join('');
+    if (!card && !list.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3rem 1rem"><i class="ti ti-link-off"></i><p class="text-white font-bold text-[15px] mb-1">Your login is not linked to a crew profile yet</p>Ask your manager to link it on the <b>Shooters</b> page, and your bookings will appear here.</div>'; return; }
+    $('main').innerHTML = (reply.length ? '<div class="e-label">Needs your reply</div><div class="space-y-3 mb-6">' + reply.map(c).join('') + '</div>' : '') +
+      '<div class="e-label">Upcoming</div>' + (upc.filter(s => s.status !== 'invited').length || coming0.length ? '<div class="space-y-3 mb-6">' + upc.filter(s => s.status !== 'invited').concat(coming0).sort((a, b) => a.date.localeCompare(b.date)).map(c).join('') + '</div>' : '<div class="e-card e-empty mb-6" style="padding:1.6rem"><i class="ti ti-camera"></i>' + (reply.length ? 'Reply above to confirm your bookings.' : 'Nothing booked right now.') + '</div>') +
+      (declined.length ? '<div class="e-label">You declined</div><div class="space-y-3 mb-6">' + declined.map(c).join('') + '</div>' : '') +
+      awayHtml() + (past.length ? '<button class="e-btn sm mt-6" id="pastbtn">' + (showPast ? 'Hide' : 'Show') + ' past shoots (' + past.length + ')</button>' + (showPast ? '<div class="space-y-3 mt-3">' + past.slice().reverse().map(x => c(x, true)).join('') + '</div>' : '') : '');
+  }
+  function c(s, isPast) {
+    const d = new Date(s.date + 'T00:00:00'), team = (s.team || []).map(t => esc(t.name) + (t.role ? ' (' + esc(t.role) + ')' : '')).join(', ');
+    const map = s.location ? 'https://www.google.com/maps/search/?api=1&query=' + ENT.q(s.location) : '';
+    return '<div class="e-card p-4"><div class="flex gap-3"><div class="datebox"><b>' + d.getDate() + '</b><span>' + d.toLocaleString('en-IN', { month: 'short' }) + '</span></div><div class="min-w-0 flex-1">' +
+      '<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[15px] font-bold text-white">' + esc(s.title) + '</div><div class="e-sub">' + esc([s.event_type, ENT.span(s.date, s.end_date)].filter(Boolean).join(' · ')) + (s.start_time ? ' · ' + t5(s.start_time) + (s.end_time ? '–' + t5(s.end_time) : '') : '') + '</div></div>' + (s.event_status === 'cancelled' ? '<span class="e-badge cancelled">cancelled</span>' : '<span class="e-badge ' + s.status + '">' + s.status + '</span>') + '</div>' +
+      '<div class="mt-2 space-y-1 text-[12.5px]">' + (s.location ? '<div class="text-[#d4d4d4]"><i class="ti ti-map-pin text-[#c9a96e]"></i> ' + (map ? '<a class="hover:underline" target="_blank" rel="noopener" href="' + esc(map) + '">' + esc(s.location) + '</a>' : esc(s.location)) + '</div>' : '') +
+      (s.call_time ? '<div class="text-[#d4d4d4]"><i class="ti ti-clock text-[#c9a96e]"></i> Call time ' + esc(new Date(s.call_time).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</div>' : '') +
+      '<div class="text-[#d4d4d4]"><i class="ti ti-id-badge-2 text-[#c9a96e]"></i> Your role: ' + esc(s.role || 'crew') + '</div>' + (team ? '<div class="text-[#8a8a8a]"><i class="ti ti-users text-[#c9a96e]"></i> With ' + team + '</div>' : '') + (s.notes ? '<div class="text-[#8a8a8a]" style="white-space:pre-line">' + esc(s.notes) + '</div>' : '') + '</div>' +
+      '<div class="flex items-center justify-between mt-3 pt-3 border-t border-[#161616]"><div class="text-[13px]"><span class="font-bold text-white">' + ENT.money(s.payout, cur) + '</span> <span class="e-badge ' + (s.payout_status || 'pending') + '">' + esc(s.payout_status) + '</span>' + (s.paid_at ? ' <span class="e-sub">' + ENT.dayShort(s.paid_at) + '</span>' : '') + '</div>' +
+      (!isPast && s.event_status !== 'cancelled' && s.payout_status !== 'paid' ? '<div class="flex gap-2">' + (s.status !== 'declined' ? '<button class="e-btn sm danger" data-reply="declined" data-id="' + s.assignment_id + '">Can’t make it</button>' : '') + (s.status !== 'confirmed' ? '<button class="e-btn sm primary" data-reply="confirmed" data-id="' + s.assignment_id + '">' + (s.status === 'declined' ? 'Actually I can' : 'Confirm') + '</button>' : '') + '</div>' : '') + '</div></div></div></div>';
+  }
+  function awayHtml() {
+    if (!card) return '';
+    return '<div class="e-label">Days I am away</div><div class="e-card mb-2">' + (away.length ? away.map(x => '<div class="flex items-center gap-3 px-4 py-2.5 border-b border-[#141414] last:border-0 text-[13px]"><span class="flex-1 text-white">' + esc(ENT.span(x.from_date, x.to_date)) + ' <span class="e-sub">' + esc(x.reason || '') + '</span></span><button class="e-btn danger sm" data-delaway="' + x.id + '" aria-label="Remove"><i class="ti ti-x"></i></button></div>').join('') : '<div class="e-sub px-4 py-3">Nothing recorded. Add days you cannot work so you are not booked on them.</div>') + '</div>' +
+      '<div class="grid grid-cols-3 gap-2"><input id="aw-from" type="date" class="e-input" min="' + today + '" aria-label="Away from"><input id="aw-to" type="date" class="e-input" min="' + today + '" aria-label="Away until"><input id="aw-why" class="e-input" maxlength="80" placeholder="Reason (optional)" aria-label="Reason"><button class="e-btn sm col-span-3" id="aw-add"><i class="ti ti-plus"></i> Add days away</button></div>';
+  }
+  $('main').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'pastbtn') { showPast = !showPast; return render(); }
+    if (b.dataset.reply) {
+      const s = list.find(x => x.assignment_id === b.dataset.id);
+      if (b.dataset.reply === 'declined' && !await ENT.confirm('Your manager will be told, and the payout for this shoot is cancelled.', { title: 'Decline ' + s.title + '?', danger: true, ok: 'Decline' })) return;
+      try { await ENT.rpc('enterprise_respond_assignment', { p_assignment_id: s.assignment_id, p_status: b.dataset.reply }); s.status = b.dataset.reply; s.payout_status = b.dataset.reply === 'declined' ? 'cancelled' : (s.payout_status === 'cancelled' ? 'pending' : s.payout_status); render(); ENT.toast(b.dataset.reply === 'confirmed' ? 'Confirmed. See you there!' : 'Declined. Your manager has been told.', 'ok'); } catch (x) { ENT.toast(x.message, 'err'); }
+    }
+    if (b.dataset.delaway) { try { await ENT.sb('enterprise_crew_unavailability?id=eq.' + b.dataset.delaway, { method: 'DELETE' }); away = away.filter(x => x.id !== b.dataset.delaway); render(); } catch (x) { ENT.toast('Could not remove: ' + x.message, 'err'); } }
+    if (b.id === 'aw-add') { const f = $('aw-from').value, to = $('aw-to').value || f; if (!f) return ENT.toast('Choose the first day', 'err'); if (to < f) return ENT.toast('The last day cannot be before the first day', 'err');
+      try { const rows = await ENT.sb('enterprise_crew_unavailability', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, crew_id: card.id, from_date: f, to_date: to, reason: $('aw-why').value.trim() || null, created_by: me } }); away.push(rows[0]); away.sort((a, b2) => a.from_date.localeCompare(b2.from_date)); render(); ENT.toast('Saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
+  });
+  load();
+})();
+</script>
+</body>
+</html>

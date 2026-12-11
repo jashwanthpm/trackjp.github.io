@@ -6,7 +6,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="/enterprise/assets/ent.css">
+  <link rel="stylesheet" href="assets/ent.css">
   <style id="ef-css"></style>
   <style>
     .studio{display:grid;gap:20px}@media(min-width:1024px){.studio{grid-template-columns:minmax(0,1fr) 400px}}
@@ -28,29 +28,13 @@
   </div>
   <div id="main" class="studio"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
-<script src="/enterprise/assets/ent.js"></script>
+<script src="assets/ent.js"></script>
 <script src="/enquiry/form-engine.js"></script>
 <script>
 (async function () {
-  const $ = id => document.getElementById(id);
-  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const showBootError = message => {
-    $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-alert-triangle"></i><div style="margin-top:10px">' + escapeHtml(message) + '</div><button class="e-btn mt-4" type="button" onclick="location.reload()">Try again</button></div>';
-  };
-  let ctx;
-  try {
-    if (!window.ENT || !window.EF) throw new Error('The form editor could not load its required scripts. Refresh the page and try again.');
-    $('ef-css').textContent = EF.CSS;
-    ctx = await Promise.race([
-      ENT.init(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('The workspace is taking too long to respond. Check your connection and try again.')), 15000))
-    ]);
-    if (!ctx || !ctx.user || !ctx.ws) throw new Error('Your Enterprise session or workspace is unavailable. Sign in again, then reopen Enquiry Forms.');
-  } catch (e) {
-    showBootError(e && e.message ? e.message : 'Could not open Enquiry Form Studio. Please refresh and try again.');
-    return;
-  }
-  const esc = ENT.esc;
+  const $ = id => document.getElementById(id), esc = ENT.esc;
+  $('ef-css').textContent = EF.CSS;
+  const ctx = await ENT.init();
   if (!ENT.can(ctx.role, 'forms')) { $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-lock"></i>Only owners, admins and managers can edit enquiry forms.</div>'; return; }
   const W = ctx.ws.id, me = ctx.user.id, host = location.host || 'sakkhi.co.in';
   const SLUG_OK = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;

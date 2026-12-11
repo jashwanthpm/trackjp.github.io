@@ -38,6 +38,7 @@
         <div class="grp mt-1 space-y-0.5">
           <a href="dashboard.html" class="nav-link" data-perm="dashboard">Overview</a>
           <a href="leads.html" class="nav-link" data-perm="leads"><span>Leads &amp; Enquiries</span><span id="nav-leads-pill" class="pill hidden"></span></a>
+          <a href="my-shoots.html" class="nav-link" data-perm="myshoots">My Shoots</a>
           <a href="calendar.html" class="nav-link">Master Calendar</a>
         </div>
       </div>
@@ -45,7 +46,8 @@
         <button class="nav-group-btn" type="button"><i class="ti ti-camera text-[#737373]"></i><span class="flex-1 text-left">Production</span><i class="ti ti-chevron-down text-[#525252] text-sm chev"></i></button>
         <div class="grp mt-1 space-y-0.5">
           <a href="pipelines.html" class="nav-link">Active Pipelines</a>
-          <a href="/shooters/" class="nav-link">Shooters</a>
+          <a href="shoots.html" class="nav-link" data-perm="shoots">Shoots</a>
+          <a href="shooters.html" class="nav-link" data-perm="crew">Shooters &amp; Crew</a>
         </div>
       </div>
       <div class="nav-group" data-open="1">
@@ -145,10 +147,11 @@
       const base = page.split('?')[0];
       document.querySelectorAll('#nav .nav-link').forEach(a => a.classList.toggle('on', a.getAttribute('href') === base));
     }
+    const home = () => ENT.can(ctx.role, 'dashboard') ? 'dashboard.html' : ENT.can(ctx.role, 'myshoots') ? 'my-shoots.html' : 'calendar.html';
     function go(page) {
-      if (!PAGE_OK.test(page)) page = 'dashboard.html';
+      if (!PAGE_OK.test(page)) page = home();
       const link = [...document.querySelectorAll('#nav .nav-link')].find(a => a.getAttribute('href') === page.split('?')[0]);
-      if (link && link.dataset.perm && !ENT.can(ctx.role, link.dataset.perm)) page = 'dashboard.html';
+      if (link && link.dataset.perm && !ENT.can(ctx.role, link.dataset.perm)) page = home();
       activate(page);
       $('view').src = page;
       history.replaceState(null, '', '#' + page);
@@ -175,7 +178,7 @@
     });
 
     /* ---------- notifications: stored (database) + live alerts (computed) ---------- */
-    const ICON = { lead: 'ti-user-plus', invoice: 'ti-file-invoice', followup: 'ti-phone-call', info: 'ti-info-circle' };
+    const ICON = { lead: 'ti-user-plus', invoice: 'ti-file-invoice', followup: 'ti-phone-call', assignment: 'ti-camera', info: 'ti-info-circle' };
     async function loadNotifs() {
       if (!ctx || !ctx.ws) return;
       const mine = ++loadSeq, w = ctx.ws.id, uid = ctx.user.id, list = [];
@@ -185,6 +188,10 @@
         id: 'inv-' + i.id, kind: 'invoice', title: 'Invoice ' + i.invoice_number + ' is overdue', body: ENT.money(i.total - i.amount_paid, ctx.ws.currency) + ' due since ' + ENT.dayShort(i.due_date), link: 'invoices.html?id=' + i.id, at: i.due_date, unread: true, live: true }))).catch(() => {}));
       if (ENT.can(ctx.role, 'leads')) jobs.push(ENT.sb('enterprise_leads?workspace_id=eq.' + w + '&follow_up_at=lte.' + encodeURIComponent(new Date().toISOString()) + '&status=not.in.(won,lost)&select=id,contact_name,follow_up_at&order=follow_up_at.asc&limit=20').then(rows => (rows || []).forEach(l => list.push({
         id: 'fu-' + l.id, kind: 'followup', title: 'Follow up with ' + (l.contact_name || 'a lead'), body: 'Was due ' + ENT.ago(l.follow_up_at), link: 'leads.html?id=' + l.id, at: l.follow_up_at, unread: true, live: true }))).catch(() => {}));
+      if (ENT.can(ctx.role, 'shootsEdit')) jobs.push(Promise.all([
+        ENT.sb('enterprise_events?workspace_id=eq.' + w + '&status=neq.cancelled&event_date=gte.' + ENT.todayStr() + '&event_date=lte.' + new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) + '&select=id,title,event_date&order=event_date.asc&limit=20'),
+        ENT.sb('enterprise_shoot_assignments?workspace_id=eq.' + w + '&status=neq.declined&select=shoot_id&limit=5000')]).then(([evs, as]) => { const staffed = new Set((as || []).map(a => a.shoot_id)); (evs || []).filter(e => !staffed.has(e.id)).forEach(e => list.push({
+        id: 'nc-' + e.id, kind: 'assignment', title: 'No crew booked for ' + e.title, body: ENT.dayShort(e.event_date) + ', coming up soon', link: 'shoots.html?id=' + e.id, at: e.event_date, unread: true, live: true })); }).catch(() => {}));
       await Promise.all(jobs);
       if (mine !== loadSeq) return;     // something newer (a refresh, or you marking items read) happened meanwhile
       items = list.sort((a, b) => (b.unread - a.unread) || (new Date(b.at) - new Date(a.at)));
@@ -222,6 +229,8 @@
       if (ENT.can(ctx.role, 'leads')) jobs.push(ENT.sb('enterprise_leads?workspace_id=eq.' + w + '&or=(contact_name.ilike.' + like + ',contact_email.ilike.' + like + ',contact_phone.ilike.' + like + ',event_type.ilike.' + like + ')&select=id,contact_name,event_type,status&limit=5').then(r => ({ label: 'Leads', icon: 'ti-user-plus', rows: (r || []).map(x => ({ t: x.contact_name || 'Lead', s: [x.event_type, x.status].filter(Boolean).join(' · '), go: 'leads.html?id=' + x.id })) })).catch(() => null));
       if (ENT.can(ctx.role, 'clients')) jobs.push(ENT.sb('enterprise_clients?workspace_id=eq.' + w + '&or=(name.ilike.' + like + ',email.ilike.' + like + ',phone.ilike.' + like + ')&select=id,name,email&limit=5').then(r => ({ label: 'Clients', icon: 'ti-building', rows: (r || []).map(x => ({ t: x.name, s: x.email || '', go: 'clients.html?id=' + x.id })) })).catch(() => null));
       if (ENT.can(ctx.role, 'invoices')) jobs.push(ENT.sb('enterprise_invoices?workspace_id=eq.' + w + '&invoice_number=ilike.' + like + '&select=id,invoice_number,status,total&limit=5').then(r => ({ label: 'Invoices', icon: 'ti-file-invoice', rows: (r || []).map(x => ({ t: x.invoice_number, s: x.status + ' · ' + ENT.money(x.total, ctx.ws.currency), go: 'invoices.html?id=' + x.id })) })).catch(() => null));
+      if (ENT.can(ctx.role, 'shoots')) jobs.push(ENT.sb('enterprise_events?workspace_id=eq.' + w + '&or=(title.ilike.' + like + ',location.ilike.' + like + ')&select=id,title,event_date,status&order=event_date.desc&limit=5').then(r => ({ label: 'Shoots', icon: 'ti-camera', rows: (r || []).map(x => ({ t: x.title, s: ENT.dayShort(x.event_date) + ' · ' + x.status, go: 'shoots.html?id=' + x.id })) })).catch(() => null));
+      if (ENT.can(ctx.role, 'crew')) jobs.push(ENT.sb('enterprise_crew?workspace_id=eq.' + w + '&or=(name.ilike.' + like + ',city.ilike.' + like + ',role.ilike.' + like + ')&select=id,name,role&limit=5').then(r => ({ label: 'Crew', icon: 'ti-users', rows: (r || []).map(x => ({ t: x.name, s: x.role || '', go: 'shooters.html?id=' + x.id })) })).catch(() => null));
       const groups = (await Promise.all(jobs)).filter(g => g && g.rows.length);
       if ($('gs').value.trim() !== term.trim()) return;       // a newer search is already running
       pop.innerHTML = groups.length ? groups.map(g => '<div class="px-4 pt-3 pb-1 e-label">' + g.label + '</div>' + g.rows.map(r => '<button data-go="' + ENT.esc(r.go) + '" class="w-full text-left flex items-center gap-3 px-4 py-2.5 hover:bg-[#151515]"><i class="ti ' + g.icon + ' text-[#737373]"></i><span class="min-w-0"><span class="block text-[13px] font-semibold text-white truncate">' + ENT.esc(r.t) + '</span><span class="block text-[11px] text-[#8a8a8a] truncate">' + ENT.esc(r.s) + '</span></span></button>').join('')).join('')
@@ -261,7 +270,7 @@
       $('me-av').textContent = name.split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase() || '··';
       document.querySelectorAll('[data-perm]').forEach(el => { if (!ENT.can(ctx.role, el.dataset.perm)) el.style.display = 'none'; });
       const hash = decodeURIComponent((location.hash || '').slice(1));
-      go(PAGE_OK.test(hash) ? hash : (ENT.can(ctx.role, 'dashboard') ? 'dashboard.html' : 'calendar.html'));
+      go(PAGE_OK.test(hash) ? hash : home());
       loadNotifs(); clearInterval(notifTimer); notifTimer = setInterval(loadNotifs, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNotifs(); });
     }
