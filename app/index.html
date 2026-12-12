@@ -6448,19 +6448,20 @@ async function deleteEditJob() {
         ? `year_${new Date().getFullYear()}`
         : (() => { const now = new Date(); return `fy_${now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1}`; })();
       initTimeFilters();
-      ['dash', 'shoots', 'pay'].forEach(prefix => {
+      ['dash', 'shoots', 'pay', 'edit'].forEach(prefix => {
         const select = document.getElementById(`${prefix}-filter-fy`);
-        if (select) select.value = currentValue;
+        if (select && [...select.options].some(option => option.value === currentValue)) select.value = currentValue;
         const customWrap = document.getElementById(`${prefix}-custom-dates`);
         if (customWrap) { customWrap.classList.add('hidden'); customWrap.classList.remove('flex'); }
       });
       if (typeof renderDashboard === 'function') renderDashboard();
       if (typeof renderShootsList === 'function') renderShootsList();
       if (typeof renderPaymentsList === 'function') renderPaymentsList();
+      if (typeof renderEditingList === 'function') renderEditingList();
       const label = document.getElementById('acc-timeframe-current');
       if (label) label.textContent = mode === 'calendar'
-        ? 'Calendar Year is now active across Dashboard, Shoots and Payments on all your devices.'
-        : 'Financial Year is now active across Dashboard, Shoots and Payments on all your devices.';
+        ? 'Calendar Year is now active across Dashboard, Shoots, Payments and Editing on all your devices.'
+        : 'Financial Year is now active across Dashboard, Shoots, Payments and Editing on all your devices.';
       showToast(mode === 'calendar' ? 'Calendar Year preference saved to your account.' : 'Financial Year preference saved to your account.');
     }
 
