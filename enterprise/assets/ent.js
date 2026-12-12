@@ -47,7 +47,7 @@
 
   // ---- roles ----
   const LEAD = ['owner', 'admin', 'manager'], MONEY = ['owner', 'admin', 'manager', 'finance'];
-  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY };
+  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: ['owner', 'admin', 'manager', 'finance'], myshoots: ['shooter', 'crew', 'editor'] };
   const can = (role, what) => (PERMS[what] || []).indexOf(role) !== -1;
 
   // ---- workspace bootstrap (the shell computes it once; pages in the frame reuse it) ----
@@ -92,6 +92,8 @@
   }
   const digits = p => String(p || '').replace(/[^0-9]/g, '');
   const waLink = (phone, text) => { let d = digits(phone); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + (text ? '?text=' + q(text) : '') : ''; };
+  const initials = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const span = (a, b) => (a ? dayShort(a) : '') + (b && b !== a ? ' – ' + dayShort(b) : '');
   const debounce = (fn, ms) => { let t; return function () { const a = arguments, c = this; clearTimeout(t); t = setTimeout(() => fn.apply(c, a), ms || 250); }; };
 
   // ---- toast + confirm ----
@@ -124,5 +126,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS };
+  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS };
 })();

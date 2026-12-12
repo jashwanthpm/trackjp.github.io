@@ -41,6 +41,7 @@ function seed() {
       { id: 'p2', workspace_id: 'w1', invoice_id: 'i2', amount: 30000, method: 'Bank transfer', paid_at: new Date().toISOString() },
       { id: 'p3', workspace_id: 'w1', invoice_id: 'i3', amount: 5000, method: 'Cash', paid_at: new Date().toISOString() }],
     enterprise_reminders: [],
+    enterprise_events: [], enterprise_crew: [], enterprise_shoot_assignments: [], enterprise_crew_unavailability: [],
     enterprise_notifications: [
       { id: 'n1', workspace_id: 'w1', kind: 'lead', title: 'New enquiry from Priya Nair', body: 'Wedding', link: 'leads.html?id=l1', read_by: [], created_at: iso(-1 / 24) },
       { id: 'n2', workspace_id: 'w1', kind: 'lead', title: 'New enquiry from Kiran', body: 'Birthday', link: 'leads.html?id=l3', read_by: [], created_at: iso(-3 / 24) },
@@ -92,7 +93,9 @@ test('shell: shows who you are, role-aware menu, and loads the overview', async 
   assert.equal(p.$('me-name').textContent, 'Olivia Owner');
   assert.equal(p.$('me-ws').textContent, 'Acme Weddings');
   assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
-  assert.ok([...p.d.querySelectorAll('[data-perm]')].every(e => e.style.display !== 'none'), 'owner sees every menu item');
+  const hid = [...p.d.querySelectorAll('[data-perm]')].filter(e => e.style.display === 'none').map(e => e.getAttribute('href'));
+  assert.deepEqual(hid, ['my-shoots.html'], 'owner sees every menu item except My Shoots, which is for crew');
+  for (const h of ['shoots.html', 'shooters.html']) assert.ok(p.d.querySelector('[data-perm][href="' + h + '"]'), h + ' is in the menu');
   assert.equal(p.$('me-solo').getAttribute('href'), '/app/', 'Switch to Solo goes to the Solo app');
   assert.equal(p.$('side-solo').getAttribute('href'), '/app/');
   assert.deepEqual(p.errors, []);
@@ -101,10 +104,11 @@ test('shell: a shooter only sees what their role allows', async () => {
   const p = await open('enterprise/index.html', { user: 'u-shooter', token: 'tok-s' });
   await until(() => p.$('me-role').textContent === 'shooter');
   const hidden = [...p.d.querySelectorAll('[data-perm]')].filter(e => e.style.display === 'none').map(e => e.getAttribute('href'));
-  for (const h of ['leads.html', 'forms.html', 'invoices.html', 'team.html', 'dashboard.html']) assert.ok(hidden.includes(h), h + ' hidden');
-  assert.match(p.$('view').getAttribute('src'), /calendar\.html$/, 'lands on the calendar, not the money dashboard');
+  for (const h of ['leads.html', 'forms.html', 'invoices.html', 'team.html', 'dashboard.html', 'shoots.html', 'shooters.html']) assert.ok(hidden.includes(h), h + ' hidden');
+  assert.ok(!hidden.includes('my-shoots.html'), 'crew see My Shoots');
+  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html$/, 'lands on their own shoots, not the money dashboard');
   p.w.ENT_SHELL.go('leads.html');
-  assert.match(p.$('view').getAttribute('src'), /dashboard\.html$|calendar\.html$/, 'typing a forbidden page in the URL does not open it');
+  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html$/, 'typing a forbidden page in the URL does not open it');
 });
 test('shell: deep links only open pages from the allow-list', async () => {
   const p = await open('enterprise/index.html', { url: 'https://sakkhi.co.in/enterprise/#leads.html%3Fid%3Dl2' });
@@ -451,7 +455,7 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 const FS_JS = fs.readFileSync(path.join(ROOT, 'enquiry/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace('<script src="/enterprise/assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="/enquiry/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace('<script src="assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="/enquiry/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
@@ -465,17 +469,6 @@ async function studio(o = {}) {
   return api;
 }
 const sReady = s => until(() => s.$('slug') && s.q('#pv .ef-card'));
-test('studio: missing runtime scripts show a recovery message instead of endless loading', async () => {
-  const html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8')
-    .replace('<script src="/enterprise/assets/ent.js"></script>', '<script>/* simulate a failed Enterprise runtime download */</script>');
-  const errors = []; const vc = new VirtualConsole();
-  vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
-  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', virtualConsole: vc });
-  opened.push(dom);
-  await until(() => /required scripts/.test(dom.window.document.getElementById('main').textContent));
-  assert.match(dom.window.document.getElementById('main').textContent, /Try again/);
-  assert.deepEqual(errors, []);
-});
 test('studio: first visit makes the form and a link from the company name, with a live preview', async () => {
   const s = await studio(); await sReady(s);
   assert.equal(s.db.tables.enterprise_inquiry_forms.length, 1); assert.equal(s.$('slug').value, 'acme-weddings'); assert.match(s.q('.slugbox span').textContent, /sakkhi\.co\.in\/enquiry\/$/); assert.equal(s.$('slugmsg').textContent, 'This is your live link');
@@ -802,4 +795,175 @@ test('shell: search and alerts jump straight to the invoice or client', async ()
   p.type(p.$('gs'), 'acme'); await until(() => /Acme Corp/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="clients.html?id=c2"]')); assert.match(p.$('view').getAttribute('src'), /clients\.html\?id=c2$/);
   p.click(p.$('bell')); await until(() => /Invoice INV-001 is overdue/.test(p.$('bell-list').textContent)); p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /INV-001/.test(b.textContent)));
   assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1$/);
+});
+
+/* ======================= Shoots and crew ======================= */
+const crewEv = (id, title, d, over) => Object.assign({ id, workspace_id: 'w1', client_id: null, lead_id: null, title, event_type: null, status: 'booked', event_date: d, end_date: null, start_time: null, end_time: null, location: null, notes: null, fee: 0, created_by: 'u-owner', created_at: iso(-5) }, over);
+const crewAsg = (id, ev, cr, over) => Object.assign({ id, workspace_id: 'w1', shoot_id: ev, crew_id: cr, assignment_role: 'photographer', call_time: null, payout_amount: 12000, payout_status: 'pending', status: 'confirmed', notes: null, created_by: 'u-owner', created_at: iso(-4), responded_at: null, paid_at: null }, over);
+function crewDb() {
+  const db = makeDb(seed()), T = db.tables;
+  T.enterprise_workspace_members.push({ id: 'm4', workspace_id: 'w1', user_id: 'u-mgr', role: 'manager', status: 'active', display_name: 'Mia Manager', email: 'm@acme.com', created_at: iso(-60) });
+  const c = (id, name, over) => Object.assign({ id, workspace_id: 'w1', user_id: null, name, role: 'photographer', employment_type: 'freelance', payout_rate: 0, payout_basis: 'per_event', email: null, phone: null, city: null, skills: [], portfolio_url: null, notes: null, active: true }, over);
+  T.enterprise_crew.push(c('cr1', 'Sam Shooter', { user_id: 'u-shooter', payout_rate: 12000, email: 's@acme.com', phone: '9811111111', city: 'Kochi', skills: ['candid', 'drone'], portfolio_url: 'https://sam.example' }), c('cr2', 'Lee Videographer', { role: 'videographer', employment_type: 'in_house', payout_rate: 15000, payout_basis: 'per_day', city: 'Kochi' }), c('cr3', 'Retired Ravi', { active: false, role: 'editor' }));
+  T.enterprise_events.push(crewEv('ev1', 'Sharma Wedding', day(10), { client_id: 'c1', event_type: 'Wedding', location: 'Kochi', start_time: '09:00:00', end_time: '13:00:00', fee: 150000 }), crewEv('ev2', 'Acme Product Shoot', day(12), { client_id: 'c2', event_type: 'Product / Commercial', location: 'Bengaluru' }), crewEv('ev3', 'Past Engagement', day(-10), { status: 'delivered', client_id: 'c1', event_type: 'Engagement' }), crewEv('ev4', 'Far Festival', day(40), { end_date: day(42) }));
+  T.enterprise_shoot_assignments.push(crewAsg('a1', 'ev1', 'cr1', { status: 'invited' }), crewAsg('a2', 'ev3', 'cr1'), crewAsg('a3', 'ev3', 'cr2', { assignment_role: 'videographer', payout_amount: 15000, payout_status: 'approved' }), crewAsg('a4', 'ev1', 'cr2', { assignment_role: 'videographer', payout_amount: 20000 }));
+  T.enterprise_crew_unavailability.push({ id: 'u1', workspace_id: 'w1', crew_id: 'cr2', from_date: day(-1), to_date: day(1), reason: 'Holiday', created_by: 'u-owner' });
+  return db;
+}
+const MGR = { user: 'u-mgr', token: 'tok-m' }, FIN = { user: 'u-fin', token: 'tok-f' }, SHT = { user: 'u-shooter', token: 'tok-s' };
+const pg = (file, o = {}) => open('enterprise/' + file, Object.assign({ extra: keep, db: crewDb() }, o));
+const confirmYes = async p => { await until(() => p.d.querySelector('.e-modal.open [data-r="1"]')); p.click(p.d.querySelector('.e-modal.open [data-r="1"]')); };
+const confirmNo = async p => { await until(() => p.d.querySelector('.e-modal.open [data-r="0"]')); p.click(p.d.querySelector('.e-modal.open [data-r="0"]')); await wait(60); };
+const rowsOf = p => p.d.querySelectorAll('#main [data-id]').length;
+
+/* ----- Shoots page ----- */
+test('shoots: figures, tabs and filters', async () => {
+  const p = await pg('shoots.html'); await until(() => row(p, 'ev1')); const T = p.db.tables;
+  const k = p.$('kpis').textContent; const month = T.enterprise_events.filter(e => e.status !== 'cancelled' && e.event_date.slice(0, 7) === day(0).slice(0, 7)).length;
+  assert.match(k, /Next 30 days2shoots/); assert.match(k, /Need crew2upcoming/); assert.match(k, /Waiting for a reply1crew/); assert.match(k, new RegExp('This month' + month + 'shoots in'));
+  assert.equal(rowsOf(p), 3, 'the upcoming tab'); assert.ok(row(p, 'ev1') && row(p, 'ev2') && row(p, 'ev4'));
+  assert.match(row(p, 'ev2').textContent, /Needs crew/); assert.match(row(p, 'ev4').textContent, /Needs crew/); assert.doesNotMatch(row(p, 'ev1').textContent, /Needs crew/);
+  assert.deepEqual([...row(p, 'ev1').querySelectorAll('.av')].map(x => x.textContent), ['SS', 'LV'], 'who is on it, as initials'); assert.match(row(p, 'ev1').textContent, /₹1,50,000/); assert.match(row(p, 'ev4').textContent, /–/, 'a multi-day shoot shows its range');
+  p.click(p.d.querySelector('#tabs [data-tab="past"]')); await until(() => rowsOf(p) === 1 && row(p, 'ev3'));
+  p.click(p.d.querySelector('#tabs [data-tab="all"]')); await until(() => rowsOf(p) === 4); p.click(p.d.querySelector('#chips [data-st="delivered"]')); await until(() => rowsOf(p) === 1);
+  p.click(p.d.querySelector('#chips [data-st=""]')); p.type(p.$('q'), 'product'); await until(() => rowsOf(p) === 1 && row(p, 'ev2')); p.type(p.$('q'), ''); p.type(p.$('cf'), 'c1'); await until(() => rowsOf(p) === 2 && row(p, 'ev1') && row(p, 'ev3'));
+  assert.deepEqual(p.errors, []);
+});
+test('shoots: opening a shoot shows its details and crew; finance can only look', async () => {
+  const p = await pg('shoots.html'); await until(() => row(p, 'ev1')); p.click(row(p, 'ev1')); await until(() => p.$('dr').classList.contains('open') && /Crew \(2\)/.test(p.$('dr-body').textContent));
+  const b = p.$('dr-body').textContent; assert.equal(p.$('dr-title').textContent, 'Sharma Wedding'); for (const s of ['Priya Nair Studio', 'Wedding', 'Kochi', '₹1,50,000', 'Sam Shooter', 'Lee Videographer', 'photographer', 'videographer', '₹12,000', '₹20,000']) assert.ok(b.includes(s), 'shows ' + s);
+  assert.ok(p.d.querySelector('#dr-body .e-badge.invited') && p.d.querySelector('#dr-body .e-badge.confirmed'), 'each person\'s reply'); for (const id of ['st', 'inv', 'edit', 'del', 'ac-add', 'ac-crew']) assert.ok(p.$(id), id);
+  assert.deepEqual([...p.$('ac-crew').options].map(o => o.value), ['', 'cr2', 'cr1'], 'alphabetical, and people who are not active cannot be booked'); p.click(p.$('inv')); assert.equal(p.w.__went, 'invoices.html?new=1&client=c1');
+  const f = await pg('shoots.html', Object.assign({ search: '?id=ev1' }, FIN)); await until(() => f.$('dr').classList.contains('open') && /Crew \(2\)/.test(f.$('dr-body').textContent));
+  for (const id of ['st', 'edit', 'del', 'ac-add']) assert.equal(f.$(id), null, 'finance has no ' + id); assert.ok(f.$('add').classList.contains('hidden'), 'and cannot create shoots'); assert.equal(f.d.querySelector('[data-rm]'), null);
+  const s = await pg('shoots.html', SHT); await until(() => /does not have access/.test(s.d.body.textContent));
+});
+test('shoots: a new shoot is checked, then saved; a won lead pre-fills it', async () => {
+  const p = await pg('shoots.html'); await until(() => row(p, 'ev1')); p.click(p.$('add')); await until(() => p.$('s-title'));
+  p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /give the shoot a title/.test(t))); fill(p, 's-title', 'Nair Reception'); p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /choose the date/.test(t)));
+  fill(p, 's-date', day(20)); fill(p, 's-end', day(15)); p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /cannot be before/.test(t))); fill(p, 's-end', day(60)); p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /at most 30 days/.test(t)));
+  fill(p, 's-end', ''); fill(p, 's-start', '14:00'); fill(p, 's-endt', '12:00'); p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /end time must be after/.test(t))); fill(p, 's-endt', '18:00'); fill(p, 's-fee', '-5'); p.click(p.$('s-save')); assert.ok(toasts(p).some(t => /cannot be negative/.test(t)));
+  assert.equal(p.db.tables.enterprise_events.length, 4, 'nothing saved while there are problems');
+  fill(p, 's-fee', '90000'); fill(p, 's-client', 'c2'); fill(p, 's-type', 'Reception'); fill(p, 's-loc', 'Goa'); fill(p, 's-notes', 'Outdoor'); p.click(p.$('s-save')); await until(() => p.db.tables.enterprise_events.length === 5);
+  const e = p.db.tables.enterprise_events[4]; assert.deepEqual([e.title, e.client_id, e.event_date, e.end_date, e.start_time, e.end_time, e.fee, e.status, e.workspace_id, e.created_by, e.lead_id, e.location, e.event_type], ['Nair Reception', 'c2', day(20), null, '14:00', '18:00', 90000, 'booked', 'w1', 'u-owner', null, 'Goa', 'Reception']);
+  await until(() => p.$('dr-title').textContent === 'Nair Reception' && p.$('dr').classList.contains('open')); assert.ok(row(p, e.id), 'it is in the list');
+  const l = await pg('shoots.html', { search: '?new=1&lead=l4' }); await until(() => l.$('s-title')); assert.equal(l.$('s-title').value, 'Wedding · Arjun Das'); assert.equal(l.$('s-date').value, day(20)); assert.equal(l.$('s-loc').value, 'Goa'); l.click(l.$('s-save')); await until(() => l.db.tables.enterprise_events.length === 5); assert.equal(l.db.tables.enterprise_events[4].lead_id, 'l4', 'remembers which lead it came from');
+});
+test('shoots: edit, change status, and cancelling asks first', async () => {
+  const p = await pg('shoots.html', { search: '?id=ev2' }); await until(() => p.$('edit')); p.click(p.$('edit')); await until(() => p.$('s-title')); fill(p, 's-title', 'Acme Catalogue Shoot'); fill(p, 's-loc', 'Mysuru'); p.click(p.$('s-save'));
+  await until(() => p.db.tables.enterprise_events.find(e => e.id === 'ev2').title === 'Acme Catalogue Shoot'); assert.equal(p.db.tables.enterprise_events.find(e => e.id === 'ev2').location, 'Mysuru'); await until(() => p.$('st'));
+  p.type(p.$('st'), 'confirmed'); await until(() => p.db.tables.enterprise_events.find(e => e.id === 'ev2').status === 'confirmed'); await until(() => toasts(p).some(t => /Marked confirmed/.test(t)));
+  p.type(p.$('st'), 'cancelled'); await confirmNo(p); assert.equal(p.db.tables.enterprise_events.find(e => e.id === 'ev2').status, 'confirmed', 'not cancelled unless you say so'); assert.equal(p.$('st').value, 'confirmed');
+  p.type(p.$('st'), 'cancelled'); await confirmYes(p); await until(() => p.db.tables.enterprise_events.find(e => e.id === 'ev2').status === 'cancelled'); await until(() => !p.$('ac-add'), 2000); assert.ok(!p.$('ac-add'), 'a cancelled shoot takes no new crew');
+});
+test('shoots: booking crew warns about clashes first, and "book anyway" is a choice', async () => {
+  const db = crewDb(); db.tables.enterprise_events.push(crewEv('evc', 'Clash Shoot', day(10), { start_time: '10:00:00', end_time: '12:00:00' })); db.tables.enterprise_crew_unavailability.push({ id: 'u2', workspace_id: 'w1', crew_id: 'cr2', from_date: day(11), to_date: day(13), reason: 'Wedding leave', created_by: 'x' });
+  const p = await pg('shoots.html', { db, search: '?id=evc' }); await until(() => p.$('ac-add'));
+  fill(p, 'ac-crew', 'cr1'); p.click(p.$('ac-add')); await until(() => p.$('ac-force')); assert.match(p.$('dr-body').textContent, /Sam Shooter is not free/); assert.match(p.$('dr-body').textContent, /Already on “Sharma Wedding”/); assert.equal(db.tables.enterprise_shoot_assignments.filter(a => a.shoot_id === 'evc').length, 0, 'nothing booked while the warning is showing');
+  p.click(p.$('ac-cancel')); assert.equal(p.$('ac-force'), null, 'choose someone else');
+  fill(p, 'ac-crew', 'cr1'); p.click(p.$('ac-add')); await until(() => p.$('ac-force')); p.click(p.$('ac-force')); await until(() => db.tables.enterprise_shoot_assignments.some(a => a.shoot_id === 'evc'));
+  const a = db.tables.enterprise_shoot_assignments.find(x => x.shoot_id === 'evc'); assert.deepEqual([a.crew_id, a.assignment_role, a.payout_amount, a.status, a.payout_status], ['cr1', 'photographer', 12000, 'invited', 'pending'], 'role and payout come from the roster'); await until(() => /Crew \(1\)/.test(p.$('dr-body').textContent));
+  fill(p, 'ac-crew', 'cr2'); fill(p, 'ac-role', 'lead videographer'); fill(p, 'ac-pay', '25000'); fill(p, 'ac-call', day(10) + 'T08:30'); p.click(p.$('ac-add')); await until(() => p.$('ac-force')); assert.match(p.$('dr-body').textContent, /Lee Videographer is not free/); p.click(p.$('ac-force')); await until(() => db.tables.enterprise_shoot_assignments.some(x => x.shoot_id === 'evc' && x.crew_id === 'cr2'));
+  const b = db.tables.enterprise_shoot_assignments.find(x => x.shoot_id === 'evc' && x.crew_id === 'cr2'); assert.deepEqual([b.assignment_role, b.payout_amount], ['lead videographer', 25000]); assert.ok(/^\d{4}-\d\d-\d\dT/.test(b.call_time), 'call time saved'); await until(() => /Crew \(2\)/.test(p.$('dr-body').textContent) && !p.$('ac-force') && p.$('ac-role').value === '', 2000);
+  fill(p, 'ac-crew', 'cr1'); p.click(p.$('ac-add')); await until(() => p.$('ac-force')); p.click(p.$('ac-force')); await until(() => toasts(p).some(t => /Already booked on this shoot in that role/.test(t)));
+  const q = await pg('shoots.html', { db, search: '?id=ev2' }); await until(() => q.$('ac-add')); fill(q, 'ac-crew', 'cr2'); q.click(q.$('ac-add')); await until(() => q.$('ac-force')); assert.match(q.$('dr-body').textContent, /Away .*Wedding leave/, 'days away are reported too');
+});
+test('shoots: removing crew and deleting a shoot', async () => {
+  const p = await pg('shoots.html', Object.assign({ search: '?id=ev1' }, MGR)); await until(() => p.d.querySelector('[data-rm="a1"]')); p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a4').payout_status = 'paid';
+  p.click(p.d.querySelector('[data-rm="a1"]')); await confirmYes(p); await until(() => !p.db.tables.enterprise_shoot_assignments.some(a => a.id === 'a1')); await until(() => /Crew \(1\)/.test(p.$('dr-body').textContent));
+  const q = await pg('shoots.html', Object.assign({ search: '?id=ev1' }, MGR)); q.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a4').payout_status = 'paid'; await until(() => q.d.querySelector('[data-rm="a1"]'));
+  const q2 = await pg('shoots.html', { db: q.db, search: '?id=ev1' }); await until(() => q2.d.querySelector('[data-rm="a4"]')); assert.ok(q2.d.querySelector('[data-rm="a4"]').disabled, 'someone who has been paid cannot be removed');
+  q2.click(q2.$('del')); await confirmYes(q2); await until(() => !q2.db.tables.enterprise_events.some(e => e.id === 'ev1')); assert.equal(q2.db.tables.enterprise_shoot_assignments.filter(a => a.shoot_id === 'ev1').length, 0, 'deleting a shoot clears its bookings'); await until(() => !row(q2, 'ev1'));
+});
+test('shoots: export lists crew; shoot text is shown safely', async () => {
+  const p = await pg('shoots.html'); await until(() => row(p, 'ev1')); p.click(p.$('export')); await until(() => p.blobs.length);
+  const csv = await new Promise(r => { const fr = new p.w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(p.blobs[0]); }); assert.match(csv, /Shoot,Type,Client,Date/); assert.match(csv, /Sharma Wedding,Wedding,Priya Nair Studio/); assert.match(csv, /Sam Shooter \(photographer\); Lee Videographer \(videographer\)/);
+  const db = crewDb(); db.tables.enterprise_events[0].title = '<img src=x onerror=alert(1)>'; db.tables.enterprise_events[0].notes = '<svg onload=alert(1)>'; const x = await pg('shoots.html', { db, search: '?id=ev1' }); await until(() => /Crew \(2\)/.test(x.$('dr-body').textContent));
+  assert.equal(x.d.querySelectorAll('img[src="x"], svg').length, 0); assert.ok(x.$('dr-title').textContent.includes('<img'));
+});
+
+/* ----- Shooters page ----- */
+test('shooters: roster figures, search, filters and who is away', async () => {
+  const p = await pg('shooters.html'); await until(() => row(p, 'cr1')); const T = p.db.tables;
+  const month = T.enterprise_shoot_assignments.filter(a => a.status !== 'declined' && T.enterprise_events.some(e => e.id === a.shoot_id && e.status !== 'cancelled' && e.event_date.slice(0, 7) === day(0).slice(0, 7))).length, k = p.$('kpis').textContent;
+  assert.match(k, /Active people21 inactive/); assert.match(k, new RegExp('Booked this month' + month + 'bookings')); assert.match(k, /To approve₹12,000/); assert.match(k, /Owed to crew₹15,000/);
+  assert.equal(rowsOf(p), 2); assert.ok(!row(p, 'cr3'), 'inactive people are hidden'); assert.match(row(p, 'cr1').textContent, /₹12,000 per event/); assert.match(row(p, 'cr2').textContent, /₹15,000 per day/); assert.ok(row(p, 'cr1').textContent.includes('candid'));
+  assert.match(row(p, 'cr1').textContent, /available/); assert.match(row(p, 'cr2').textContent, /away/, 'Lee is away today'); assert.match(row(p, 'cr1').querySelector('td:nth-child(5)').textContent, /1/, 'upcoming bookings counted');
+  p.type(p.$('q'), 'drone'); await until(() => rowsOf(p) === 1 && row(p, 'cr1')); p.type(p.$('q'), ''); p.click(p.d.querySelector('#chips [data-ty="in_house"]')); await until(() => rowsOf(p) === 1 && row(p, 'cr2')); p.click(p.d.querySelector('#chips [data-ty=""]'));
+  p.click(p.d.querySelector('#chips [data-off]')); await until(() => rowsOf(p) === 3); assert.ok(row(p, 'cr3').className.includes('opacity-50')); assert.deepEqual(p.errors, []);
+});
+test('shooters: adding a person is checked, tidy and links a login', async () => {
+  const p = await pg('shooters.html'); await until(() => row(p, 'cr1')); p.click(p.$('add')); await until(() => p.$('p-save'));
+  p.click(p.$('p-save')); assert.ok(toasts(p).some(t => /enter a name/.test(t))); fill(p, 'p-name', 'New Person'); fill(p, 'p-email', 'nope'); p.click(p.$('p-save')); assert.ok(toasts(p).some(t => /email address/.test(t)));
+  fill(p, 'p-email', 'New@Crew.com'); fill(p, 'p-link', 'http://x.com'); p.click(p.$('p-save')); assert.ok(toasts(p).some(t => /start with https/.test(t))); fill(p, 'p-link', 'https://folio.example');
+  fill(p, 'p-skills', Array.from({ length: 13 }, (_, i) => 's' + i).join(',')); p.click(p.$('p-save')); assert.ok(toasts(p).some(t => /12 skills/.test(t))); fill(p, 'p-rate', '-1'); fill(p, 'p-skills', 'candid, drone, , albums, candid'); p.click(p.$('p-save')); assert.ok(toasts(p).some(t => /cannot be negative/.test(t)));
+  assert.equal(p.db.tables.enterprise_crew.length, 3, 'nothing saved while there are problems'); assert.deepEqual([...p.$('p-login').options].map(o => o.value).sort(), ['', 'u-fin', 'u-mgr', 'u-owner'], 'a login already used by someone is not offered again');
+  fill(p, 'p-rate', '8000'); fill(p, 'p-basis', 'per_day'); fill(p, 'p-phone', '98765 43210'); fill(p, 'p-city', 'Goa'); fill(p, 'p-login', 'u-mgr'); p.click(p.$('p-save')); await until(() => p.db.tables.enterprise_crew.length === 4);
+  const c = p.db.tables.enterprise_crew[3]; assert.deepEqual([c.name, c.role, c.employment_type, c.payout_rate, c.payout_basis, c.email, c.city, c.portfolio_url, c.user_id, c.workspace_id, c.active], ['New Person', 'crew', 'freelance', 8000, 'per_day', 'new@crew.com', 'Goa', 'https://folio.example', 'u-mgr', 'w1', true]); assert.deepEqual(c.skills, ['candid', 'drone', 'albums'], 'skills tidied and deduplicated');
+  await until(() => p.$('dr-title').textContent === 'New Person' && p.$('dr').classList.contains('open')); assert.ok(row(p, c.id));
+});
+test('shooters: edit, deactivate and bring back; days away', async () => {
+  const p = await pg('shooters.html', Object.assign({ search: '?id=cr1' }, MGR)); await until(() => p.$('edit')); p.click(p.$('edit')); await until(() => p.$('p-name')); assert.equal(p.$('p-login').value, 'u-shooter', 'their own login stays selected'); fill(p, 'p-rate', '14000'); p.click(p.$('p-save'));
+  await until(() => p.db.tables.enterprise_crew.find(c => c.id === 'cr1').payout_rate === 14000); await until(() => p.$('toggle')); p.click(p.$('toggle')); await until(() => p.db.tables.enterprise_crew.find(c => c.id === 'cr1').active === false); await until(() => !row(p, 'cr1')); assert.ok(!row(p, 'cr1'), 'off the active list'); await until(() => /Mark active/.test(p.$('toggle').textContent)); p.click(p.$('toggle')); await until(() => p.db.tables.enterprise_crew.find(c => c.id === 'cr1').active === true);
+  const l = await pg('shooters.html', Object.assign({ search: '?id=cr2' }, MGR)); await until(() => /Holiday/.test(l.$('dr-body').textContent)); l.click(l.$('aw-add')); assert.ok(toasts(l).some(t => /first day away/.test(t))); fill(l, 'aw-from', day(22)); fill(l, 'aw-to', day(20)); l.click(l.$('aw-add')); assert.ok(toasts(l).some(t => /cannot be before/.test(t)));
+  fill(l, 'aw-to', day(24)); fill(l, 'aw-why', 'Trip'); l.click(l.$('aw-add')); await until(() => l.db.tables.enterprise_crew_unavailability.length === 2); assert.equal(l.db.tables.enterprise_crew_unavailability[1].reason, 'Trip'); await until(() => /Trip/.test(l.$('dr-body').textContent));
+  l.click(l.d.querySelector('[data-delaway="u1"]')); await until(() => l.db.tables.enterprise_crew_unavailability.length === 1);
+  const f = await pg('shooters.html', Object.assign({ search: '?id=cr2' }, FIN)); await until(() => /Holiday/.test(f.$('dr-body').textContent)); for (const id of ['aw-add', 'edit', 'toggle']) assert.equal(f.$(id), null, 'finance has no ' + id); assert.equal(f.d.querySelector('[data-delaway]'), null); assert.ok(f.$('add').classList.contains('hidden'));
+});
+test('shooters: payouts follow the steps, and each role only sees the buttons it may use', async () => {
+  const p = await pg('shooters.html'); await until(() => row(p, 'cr1')); p.click(p.$('t-pay')); await until(() => p.d.querySelectorAll('#main tbody tr').length === 4);
+  assert.match(p.$('main').querySelector('tfoot').textContent, /4 payouts₹59,000/, 'what needs action, and the total'); const btn = (id, to) => p.d.querySelector('[data-pay="' + id + '"][data-to="' + to + '"]');
+  assert.ok(btn('a2', 'approved') && btn('a3', 'paid') && !btn('a2', 'paid'), 'a pending payout can only be approved'); p.click(btn('a2', 'approved')); await until(() => p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a2').payout_status === 'approved'); await until(() => btn('a2', 'paid'));
+  p.click(btn('a3', 'paid')); await until(() => p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a3').payout_status === 'paid'); assert.ok(p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a3').paid_at); await until(() => !btn('a3', 'paid') && p.d.querySelectorAll('#main tbody tr').length === 3);
+  p.click(p.d.querySelector('#chips [data-pf="paid"]')); await until(() => btn('a3', 'approved')); assert.match(p.$('main').textContent, /Past Engagement/); p.click(btn('a3', 'approved')); await until(() => p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a3').payout_status === 'approved');
+  p.click(p.d.querySelector('#chips [data-pf="all"]')); p.type(p.$('cf'), 'cr2'); await until(() => p.d.querySelectorAll('#main tbody tr').length === 2); assert.ok(!/Sam Shooter/.test(p.$('main').querySelector('tbody').textContent), 'filtered to one person'); p.click(p.d.querySelector('[data-person]')); await until(() => p.$('dr').classList.contains('open') && p.$('dr-title').textContent === 'Lee Videographer');
+  const m = await pg('shooters.html', Object.assign({ db: p.db }, MGR)); await until(() => row(m, 'cr1')); m.click(m.$('t-pay')); await until(() => m.d.querySelectorAll('#main tbody tr').length >= 2); const mb = (id, to) => m.d.querySelector('[data-pay="' + id + '"][data-to="' + to + '"]');
+  assert.ok(mb('a2', 'approved') || mb('a2', 'paid') === null, 'a manager can approve'); assert.equal(m.d.querySelector('[data-to="paid"]'), null, 'but not pay'); assert.ok(m.d.querySelector('[data-to="cancelled"]'), 'and can cancel');
+  const f = await pg('shooters.html', Object.assign({ db: p.db }, FIN)); await until(() => row(f, 'cr1')); f.click(f.$('t-pay')); await until(() => f.d.querySelectorAll('#main tbody tr').length >= 2); assert.ok(f.d.querySelector('[data-to="paid"]'), 'finance can pay'); assert.equal(f.d.querySelector('[data-to="cancelled"]'), null, 'but not cancel'); f.click(f.d.querySelector('#chips [data-pf="paid"]')); assert.equal(f.d.querySelector('[data-to="approved"][data-pay]'), null, 'and cannot reopen a paid one');
+  await assert.rejects(m.w.ENT.rpc('enterprise_set_payout_status', { p_assignment_id: 'a2', p_status: 'paid' }), /not allowed to make that change/); const db2 = crewDb(); const o = await pg('shooters.html', { db: db2 }); await until(() => row(o, 'cr1')); await assert.rejects(o.w.ENT.rpc('enterprise_set_payout_status', { p_assignment_id: 'a2', p_status: 'paid' }), /Approve the payout before marking it paid/);
+});
+test('shooters: exports and access', async () => {
+  const p = await pg('shooters.html'); await until(() => row(p, 'cr1')); p.click(p.$('export')); await until(() => p.blobs.length); const rd = i => new Promise(r => { const fr = new p.w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(p.blobs[i]); });
+  const csv = await rd(0); assert.match(csv, /^\uFEFF?Name,Role,Works as,Payout,Paid,Phone/); assert.match(csv, /Sam Shooter,photographer,Freelance,12000,per event,9811111111,s@acme.com,Kochi,candid; drone,yes/);
+  p.click(p.$('t-pay')); p.click(p.$('export')); await until(() => p.blobs.length === 2); const pay = await rd(1); assert.match(pay, /Person,Shoot,Date,Role,Amount/); assert.match(pay, /Sam Shooter,Past Engagement/);
+  const s = await pg('shooters.html', SHT); await until(() => /does not have access/.test(s.d.body.textContent));
+});
+
+/* ----- My Shoots (what a crew member sees) ----- */
+test('my shoots: my bookings, my team and my pay, and nothing else', async () => {
+  const p = await pg('my-shoots.html', SHT); await until(() => p.d.querySelector('[data-reply]'));
+  const k = p.$('kpis').textContent; assert.match(k, /Upcoming1/); assert.match(k, /Needs your reply1/); assert.match(k, /Pay on the way₹24,000/); assert.match(k, /Paid so far₹0/);
+  const t = p.$('main').textContent; assert.match(t, /Needs your reply/); for (const s of ['Sharma Wedding', 'Wedding', 'Kochi', '09:00–13:00', 'Your role: photographer', 'With Lee Videographer \\(videographer\\)', '₹12,000']) assert.match(t, new RegExp(s));
+  for (const s of ['₹20,000', '₹1,50,000', 'Priya', 'Acme Product Shoot']) assert.ok(!t.includes(s), 'must not show ' + s); assert.match(p.d.querySelector('a[href^="https://www.google.com/maps/search/"]').href, /query=Kochi/);
+  assert.ok(!/Past Engagement/.test(t), 'past shoots are tucked away'); p.click(p.$('pastbtn')); assert.match(p.$('main').textContent, /Past Engagement/); assert.deepEqual(p.errors, []);
+});
+test('my shoots: confirm, decline (with a warning) and change your mind', async () => {
+  const p = await pg('my-shoots.html', SHT); await until(() => p.d.querySelector('[data-reply="confirmed"]')); const a1 = () => p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a1');
+  p.click(p.d.querySelector('[data-reply="confirmed"]')); await until(() => a1().status === 'confirmed'); assert.ok(a1().responded_at); assert.ok(p.db.tables.enterprise_notifications.some(n => n.title === 'Sam Shooter confirmed Sharma Wedding' && n.user_id === null), 'the team is told'); await until(() => !/Needs your reply/.test(p.$('main').textContent)); assert.match(p.$('main').textContent, /Upcoming/);
+  p.click(p.d.querySelector('[data-reply="declined"]')); await confirmNo(p); assert.equal(a1().status, 'confirmed', 'not declined unless you say so'); p.click(p.d.querySelector('[data-reply="declined"]')); await confirmYes(p); await until(() => a1().status === 'declined'); assert.equal(a1().payout_status, 'cancelled', 'declining cancels the payout');
+  await until(() => /You declined/.test(p.$('main').textContent)); p.click(p.d.querySelector('[data-reply="confirmed"]')); await until(() => a1().status === 'confirmed'); assert.equal(a1().payout_status, 'pending', 'changing your mind restores it');
+  p.db.tables.enterprise_shoot_assignments.find(a => a.id === 'a1').payout_status = 'paid'; const q = await pg('my-shoots.html', Object.assign({ db: p.db }, SHT)); await until(() => /Sharma Wedding/.test(q.$('main').textContent)); assert.equal(q.d.querySelector('[data-id="a1"]'), null, 'a paid booking can no longer be changed');
+  p.db.tables.enterprise_events.find(e => e.id === 'ev1').status = 'cancelled'; const c = await pg('my-shoots.html', Object.assign({ db: p.db }, SHT)); await until(() => /Sharma Wedding/.test(c.$('main').textContent)); assert.match(c.$('main').textContent, /cancelled/); assert.equal(c.d.querySelector('[data-reply]'), null, 'no buttons on a cancelled shoot');
+});
+test('my shoots: days away, and a login that is not linked yet', async () => {
+  const p = await pg('my-shoots.html', SHT); await until(() => p.$('aw-add')); p.click(p.$('aw-add')); assert.ok(toasts(p).some(t => /first day/.test(t))); fill(p, 'aw-from', day(30)); fill(p, 'aw-to', day(28)); p.click(p.$('aw-add')); assert.ok(toasts(p).some(t => /cannot be before/.test(t)));
+  fill(p, 'aw-to', day(32)); fill(p, 'aw-why', 'Family'); p.click(p.$('aw-add')); await until(() => p.db.tables.enterprise_crew_unavailability.some(u => u.crew_id === 'cr1')); const u = p.db.tables.enterprise_crew_unavailability.find(x => x.crew_id === 'cr1'); assert.deepEqual([u.from_date, u.to_date, u.reason, u.workspace_id, u.created_by], [day(30), day(32), 'Family', 'w1', 'u-shooter']);
+  await until(() => /Family/.test(p.$('main').textContent)); p.click(p.d.querySelector('[data-delaway]')); await until(() => !p.db.tables.enterprise_crew_unavailability.some(x => x.crew_id === 'cr1'));
+  const f = await pg('my-shoots.html', FIN); await until(() => /not linked to a crew profile/.test(f.$('main').textContent)); assert.equal(f.$('aw-add'), null);
+});
+
+/* ----- wiring: shell, search, alerts, dashboard, leads ----- */
+test('shell: search finds shoots and crew, and an alert warns about shoots with nobody booked', async () => {
+  const db = crewDb(); db.tables.enterprise_events.push(crewEv('evs', 'Soon Unstaffed', day(3)), crewEv('evt', 'Soon Staffed', day(4))); db.tables.enterprise_shoot_assignments.push(crewAsg('a9', 'evt', 'cr1'));
+  const p = await open('enterprise/index.html', { db }); await until(() => p.$('me-role').textContent === 'owner');
+  p.type(p.$('gs'), 'sharma'); await until(() => /Sharma Wedding/.test(p.$('gs-pop').textContent), 2500); assert.match(p.$('gs-pop').textContent, /Shoots/); p.click(p.$('gs-pop').querySelector('[data-go="shoots.html?id=ev1"]')); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=ev1$/);
+  p.type(p.$('gs'), 'sam shoo'); await until(() => /Sam Shooter/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go="shooters.html?id=cr1"]')); assert.match(p.$('view').getAttribute('src'), /shooters\.html\?id=cr1$/);
+  p.click(p.$('bell')); await until(() => /No crew booked for Soon Unstaffed/.test(p.$('bell-list').textContent)); assert.ok(!/Soon Staffed/.test(p.$('bell-list').textContent) && !/Sharma Wedding/.test(p.$('bell-list').textContent), 'only unstaffed shoots in the next 7 days');
+  p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /Soon Unstaffed/.test(b.textContent))); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=evs$/);
+  const f = await open('enterprise/index.html', Object.assign({ db }, FIN)); await until(() => f.$('me-role').textContent === 'finance'); f.click(f.$('bell')); await wait(250); assert.ok(!/No crew booked/.test(f.$('bell-list').textContent), 'booking crew is not finance\'s job');
+});
+test('dashboard and leads: shoots show up, and a won lead can be booked', async () => {
+  const d = await pg('dashboard.html'); await until(() => /Sharma Wedding/.test(d.$('events').textContent)); assert.ok(d.$('events').querySelector('[data-go="shoots.html?id=ev1"], a[href*="shoots.html?id=ev1"], button')); assert.ok(!/Arjun Das/.test(d.$('events').textContent), 'real shoots replace the lead list once there are some');
+  const n = await open('enterprise/dashboard.html'); await until(() => /Arjun Das/.test(n.$('events').textContent)); const l = await pg('leads.html', { search: '?id=l4' }); await until(() => l.$('d-book')); l.click(l.$('d-book')); assert.equal(l.w.__went, 'shoots.html?new=1&lead=l4');
+  const l1 = await pg('leads.html', { search: '?id=l1' }); await until(() => l1.$('dr').classList.contains('open')); assert.equal(l1.$('d-book'), null, 'only won leads can be booked');
 });

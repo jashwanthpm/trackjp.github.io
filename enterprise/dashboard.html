@@ -42,7 +42,7 @@
       <div id="followups" class="p-2"></div>
     </section>
     <section class="e-card">
-      <div class="px-5 pt-4"><h2 class="text-sm font-bold text-white">Upcoming events</h2><p class="e-sub">Booked (won) enquiries</p></div>
+      <div class="px-5 pt-4"><h2 class="text-sm font-bold text-white">Upcoming events</h2><p class="e-sub">Your next booked shoots</p></div>
       <div id="events" class="p-2"></div>
     </section>
     <section class="e-card">
@@ -70,11 +70,12 @@
   const badge = s => '<span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span>';
 
   try {
-    const [leads, invoices, forms, members] = await Promise.all([
+    const [leads, invoices, forms, members, shoots] = await Promise.all([
       ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&select=id,contact_name,event_type,event_date,budget,status,created_at,follow_up_at,source&order=created_at.desc&limit=1000'),
       ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=id,invoice_number,status,total,amount_paid,due_date&limit=1000'),
       ENT.sb('enterprise_inquiry_forms?workspace_id=eq.' + W + '&select=id&limit=1'),
-      ENT.sb('enterprise_workspace_members?workspace_id=eq.' + W + '&select=id&limit=50')
+      ENT.sb('enterprise_workspace_members?workspace_id=eq.' + W + '&select=id&limit=50'),
+      ENT.sb('enterprise_events?workspace_id=eq.' + W + '&status=neq.cancelled&event_date=gte.' + ENT.todayStr() + '&select=id,title,event_type,event_date,end_date,location&order=event_date.asc&limit=5').catch(() => [])
     ]);
     const L = leads || [], I = invoices || [], today = ENT.todayStr(), now = Date.now();
     const weekAgo = now - 7 * 864e5, monthStart = today.slice(0, 8) + '01';
@@ -112,8 +113,10 @@
     const fu = open.filter(l => l.follow_up_at && new Date(l.follow_up_at) <= new Date(now + 864e5)).sort((a, b) => new Date(a.follow_up_at) - new Date(b.follow_up_at)).slice(0, 5);
     $('followups').innerHTML = fu.length ? fu.map(l => row(l.contact_name || 'Unnamed', (new Date(l.follow_up_at) < now ? 'Overdue ' : 'Due ') + ENT.ago(l.follow_up_at).replace(' ago', ''), '<i class="ti ti-phone-call text-[#c9a96e]"></i>', 'leads.html?id=' + l.id)).join('') : empty('ti-circle-check', 'No follow-ups waiting.');
 
+    const real = shoots || [];
+    if (real.length) $('events').innerHTML = real.map(s => row(s.title, [s.event_type, s.location].filter(Boolean).join(' · ') || 'Shoot', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.span(s.event_date, s.end_date) + '</span>', 'shoots.html?id=' + s.id)).join('');
     const ev = L.filter(l => l.status === 'won' && l.event_date && l.event_date >= today).sort((a, b) => a.event_date.localeCompare(b.event_date)).slice(0, 5);
-    $('events').innerHTML = ev.length ? ev.map(l => row(l.contact_name || 'Unnamed', l.event_type || 'Event', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.dayShort(l.event_date) + '</span>', 'leads.html?id=' + l.id)).join('') : empty('ti-calendar-event', 'No upcoming booked events.');
+    if (!real.length) $('events').innerHTML = ev.length ? ev.map(l => row(l.contact_name || 'Unnamed', l.event_type || 'Event', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.dayShort(l.event_date) + '</span>', 'leads.html?id=' + l.id)).join('') : empty('ti-calendar-event', 'No upcoming booked events.');
 
     const od = owing.filter(i => i.due_date && i.due_date < today).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 5);
     $('overdue').innerHTML = od.length ? od.map(i => row(i.invoice_number, 'Due ' + ENT.dayShort(i.due_date), '<span class="text-[12px] font-bold text-[#f87171]">' + ENT.money(i.total - i.amount_paid, cur) + '</span>', 'invoices.html?id=' + i.id)).join('') : empty('ti-circle-check', 'Nothing overdue. Nice.');
