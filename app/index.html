@@ -6333,16 +6333,30 @@ async function deleteEditJob() {
           ? `<option value="year_${year}">${year}</option>`
           : `<option value="fy_${year}">FY ${year}-${String(year + 1).slice(2)}</option>`;
       }).join('');
-      return currentOption + futureOptions + pastOptions + '<option value="custom">Custom Range</option><option value="all">All Time (Full)</option>';
+      // Put booked future periods first (newest to oldest), then the current
+      // period, followed by the two previous periods. Future options only exist
+      // when at least one shoot is actually booked in that period.
+      return futureOptions + currentOption + pastOptions + '<option value="custom">Custom Range</option><option value="all">All Time (Full)</option>';
     }
 
     function refreshShootsYearFilterOptions() {
-      const select = document.getElementById('shoots-filter-fy');
-      if (!select) return;
       const mode = _profile.timeFrameMode === 'calendar' ? 'calendar' : 'financial';
-      const previousValue = select.value;
-      select.innerHTML = buildTimeFilterOptions(mode, true);
-      if ([...select.options].some(option => option.value === previousValue)) select.value = previousValue;
+      // Keep every year selector in sync with the same set of booked future years.
+      ['dash', 'shoots', 'pay'].forEach(prefix => {
+        const select = document.getElementById(`${prefix}-filter-fy`);
+        if (!select) return;
+        const previousValue = select.value;
+        select.innerHTML = buildTimeFilterOptions(mode, true);
+        if ([...select.options].some(option => option.value === previousValue)) {
+          select.value = previousValue;
+        } else {
+          const currentYear = new Date().getFullYear();
+          const currentPeriodYear = mode === 'calendar'
+            ? currentYear
+            : (new Date().getMonth() >= 3 ? currentYear : currentYear - 1);
+          select.value = mode === 'calendar' ? `year_${currentPeriodYear}` : `fy_${currentPeriodYear}`;
+        }
+      });
     }
 
     function getNextShootsPeriodBounds(prefix) {
@@ -6367,7 +6381,7 @@ async function deleteEditJob() {
         const select = document.getElementById(`${prefix}-filter-fy`);
         if (select) {
           const previousValue = select.value;
-          select.innerHTML = prefix === 'shoots' ? buildTimeFilterOptions(mode, true) : optionsHtml;
+          select.innerHTML = buildTimeFilterOptions(mode, true);
           if (previousValue && [...select.options].some(option => option.value === previousValue)) select.value = previousValue;
         }
       });
