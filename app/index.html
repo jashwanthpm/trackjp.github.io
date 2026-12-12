@@ -6506,66 +6506,79 @@ if (daCard) {
       renderTopCompanies();
     }
 
-    function getCompanyPaymentSummary(company) {
-      const rows = _shoots
-        .filter(s => (s.company || 'Direct') === company)
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      const total = rows.reduce((sum, s) => sum + Number(s.amount || 0), 0);
-      const received = rows.reduce((sum, s) => {
-        const amount = Number(s.amount || 0);
-        return sum + (s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0);
-      }, 0);
+    let _companyViewMode = 'all';
+
+    function getCompanyRecords(company, mode = _companyViewMode) {
+      const rows = [];
+      if (mode === 'all' || mode === 'shoots') {
+        _shoots.filter(s => (s.company || 'Direct') === company).forEach(s => {
+          const amount = Number(s.amount || 0);
+          const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
+          rows.push({ kind:'shoot', name:s.name || 'Untitled shoot', work:s.event || 'Shoot', date:s.date || '', amount, paid, balance:Math.max(amount-paid,0), status:s.payStatus || 'pending', expense:Number(s.expense || 0), expenseStatus:s.expenseStatus || 'pending' });
+        });
+      }
+      if (mode === 'all' || mode === 'edits') {
+        _edits.filter(j => (j.company_name || 'Direct') === company).forEach(j => {
+          const amount = Number(j.amount || 0);
+          const paid = j.pay_status === 'done' ? amount : j.pay_status === 'part' ? Math.min(Number(j.part_paid || 0), amount) : 0;
+          rows.push({ kind:'edit', name:j.client_name || 'Untitled edit', work:[j.job_type || 'Editing', j.event_name].filter(Boolean).join(' · '), date:j.date || j.created || '', amount, paid, balance:Math.max(amount-paid,0), status:j.pay_status || 'pending', expense:0, expenseStatus:'', workStatus:j.work_status || '' });
+        });
+      }
+      return rows.sort((a,b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function getCompanyPaymentSummary(company, mode = _companyViewMode) {
+      const rows = getCompanyRecords(company, mode);
+      const total = rows.reduce((sum, r) => sum + r.amount, 0);
+      const received = rows.reduce((sum, r) => sum + r.paid, 0);
       const due = Math.max(total - received, 0);
       return { rows, total, received, due, paidPct: total ? Math.min(100, received / total * 100) : 0 };
     }
 
     function openCompanyPaymentDetails(encodedCompany) {
       const company = decodeURIComponent(encodedCompany);
-      const summary = getCompanyPaymentSummary(company);
-      const statusLabel = s => s.payStatus === 'done' ? 'Paid' : s.payStatus === 'part' ? 'Part-paid' : 'Pending';
-      const statusClass = s => s.payStatus === 'done'
+      const mode = _companyViewMode;
+      const summary = getCompanyPaymentSummary(company, mode);
+      const modeLabel = mode === 'all' ? 'Shoots & Editing' : mode === 'edits' ? 'Editing jobs' : 'Shoots';
+      const statusLabel = r => r.status === 'done' ? 'Paid' : r.status === 'part' ? 'Part-paid' : 'Pending';
+      const statusClass = r => r.status === 'done'
         ? 'bg-emerald-950/50 border-emerald-900/60 text-emerald-400'
-        : s.payStatus === 'part'
+        : r.status === 'part'
           ? 'bg-purple-950/50 border-purple-900/60 text-purple-400'
           : 'bg-neutral-900 border-neutral-800 text-neutral-400';
-      const shootRows = summary.rows.length ? summary.rows.map(s => {
-        const amount = Number(s.amount || 0);
-        const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
-        const balance = Math.max(amount - paid, 0);
-        const dateLabel = s.date ? ddMmm(s.date) : {dd:'—',mmm:''};
+      const workRows = summary.rows.length ? summary.rows.map(r => {
+        const d = r.date ? new Date(r.date.length === 10 ? r.date + 'T00:00:00' : r.date) : null;
+        const dateLabel = d && !isNaN(d) ? d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : 'Date not set';
         return `
           <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-white truncate">${escapeHtml(s.name || 'Untitled shoot')}</p>
-                <p class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(s.event || 'Shoot')} · ${dateLabel.dd} ${dateLabel.mmm} ${s.date ? escapeHtml(s.date.slice(0,4)) : ''}</p>
+                <div class="flex items-center gap-2 flex-wrap"><p class="text-sm font-semibold text-white truncate">${escapeHtml(r.name)}</p><span class="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#c9a96e]/10 text-[#c9a96e]">${r.kind === 'edit' ? 'Edit' : 'Shoot'}</span></div>
+                <p class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(r.work)} · ${dateLabel}</p>
               </div>
-              <span class="shrink-0 text-[9px] uppercase tracking-wide font-bold px-2 py-1 rounded-md border ${statusClass(s)}">${statusLabel(s)}</span>
+              <span class="shrink-0 text-[9px] uppercase tracking-wide font-bold px-2 py-1 rounded-md border ${statusClass(r)}">${statusLabel(r)}</span>
             </div>
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-900">
-              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Shoot value</p><p class="text-xs font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(amount)}</p></div>
-              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Received</p><p class="text-xs font-bold text-emerald-400 privacy-target mt-1">${fmtAmt(paid)}</p></div>
-              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Balance</p><p class="text-xs font-bold ${balance > 0 ? 'text-red-400' : 'text-neutral-400'} privacy-target mt-1">${fmtAmt(balance)}</p></div>
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Work value</p><p class="text-xs font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(r.amount)}</p></div>
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Received</p><p class="text-xs font-bold text-emerald-400 privacy-target mt-1">${fmtAmt(r.paid)}</p></div>
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Balance</p><p class="text-xs font-bold ${r.balance > 0 ? 'text-red-400' : 'text-neutral-400'} privacy-target mt-1">${fmtAmt(r.balance)}</p></div>
             </div>
+            ${r.kind === 'shoot' && r.expense > 0 ? `<div class="text-[10px] text-neutral-500 border-t border-neutral-900 pt-2">Shoot expense · <span class="${r.expenseStatus === 'settled' ? 'text-emerald-400' : 'text-amber-400'}">${fmtAmt(r.expense)} · ${r.expenseStatus === 'settled' ? 'Settled' : 'Pending'}</span></div>` : ''}
           </div>`;
-      }).join('') : '<div class="text-center py-10 text-xs text-neutral-500">No shoots recorded for this company.</div>';
+      }).join('') : `<div class="text-center py-10 text-xs text-neutral-500">No ${mode === 'edits' ? 'editing jobs' : 'work'} recorded for this company.</div>`;
 
-      const existing = document.getElementById('company-payment-details-backdrop');
-      if (existing) existing.remove();
+      document.getElementById('company-payment-details-backdrop')?.remove();
       document.body.insertAdjacentHTML('beforeend', `
         <div id="company-payment-details-backdrop" class="fixed inset-0 z-[90] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeCompanyPaymentDetails()">
           <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[88vh] overflow-hidden shadow-2xl flex flex-col">
             <div class="p-5 border-b border-neutral-900 flex items-start gap-3 shrink-0">
               <div class="w-10 h-10 rounded-full bg-[#c9a96e]/10 border border-[#c9a96e]/30 text-[#c9a96e] flex items-center justify-center shrink-0"><i class="ti ti-building text-lg"></i></div>
-              <div class="min-w-0 flex-1">
-                <h2 class="text-base font-bold text-white truncate">${escapeHtml(company)}</h2>
-                <p class="text-[11px] text-neutral-500 mt-0.5">${summary.rows.length} shoot${summary.rows.length !== 1 ? 's' : ''} · All-time payment summary</p>
-              </div>
+              <div class="min-w-0 flex-1"><h2 class="text-base font-bold text-white truncate">${escapeHtml(company)}</h2><p class="text-[11px] text-neutral-500 mt-0.5">${summary.rows.length} record${summary.rows.length !== 1 ? 's' : ''} · ${modeLabel}</p></div>
               <button onclick="closeCompanyPaymentDetails()" class="text-neutral-500 hover:text-white p-1"><i class="ti ti-x text-xl"></i></button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4">
               <div class="grid grid-cols-3 gap-2">
-                <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Shoot value</p><p class="text-sm sm:text-base font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(summary.total)}</p></div>
+                <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Total value</p><p class="text-sm sm:text-base font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(summary.total)}</p></div>
                 <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Paid</p><p class="text-sm sm:text-base font-bold text-emerald-400 privacy-target mt-1">${fmtAmt(summary.received)}</p></div>
                 <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Remaining</p><p class="text-sm sm:text-base font-bold text-red-400 privacy-target mt-1">${fmtAmt(summary.due)}</p></div>
               </div>
@@ -6574,8 +6587,8 @@ if (daCard) {
                 <div class="h-2 rounded-full bg-neutral-800 overflow-hidden"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${summary.paidPct}%"></div></div>
                 <div class="flex items-center justify-between text-[10px]"><span class="text-emerald-400 privacy-target">Paid · ${fmtAmt(summary.received)}</span><span class="text-red-400 privacy-target">Remaining · ${fmtAmt(summary.due)}</span></div>
               </div>
-              <div class="flex items-center justify-between pt-1"><h3 class="text-sm font-bold text-white">Shoot-wise payments</h3><span class="text-[10px] text-neutral-600">Newest first</span></div>
-              <div class="space-y-2.5">${shootRows}</div>
+              <div class="flex items-center justify-between pt-1"><h3 class="text-sm font-bold text-white">Work-wise payments</h3><span class="text-[10px] text-neutral-600">Newest first</span></div>
+              <div class="space-y-2.5">${workRows}</div>
             </div>
           </div>
         </div>`);
@@ -6586,77 +6599,95 @@ if (daCard) {
       document.getElementById('company-payment-details-backdrop')?.remove();
     }
 
-    function renderTopCompanies() {
-      const companyStats = {};
-      const sourceData = typeof _dashFilteredShoots !== 'undefined' ? _dashFilteredShoots : _shoots;
-      sourceData.forEach(s => {
-        const comp = s.company || 'Direct';
-        if (!companyStats[comp]) companyStats[comp] = { shoots: 0, revenue: 0, pending: 0 };
-        companyStats[comp].shoots++;
-        companyStats[comp].revenue += Number(s.amount || 0);
+    function getCompanyStatsForMode(mode = _companyViewMode) {
+      const stats = {};
+      const add = (company, amount, paid, kind) => {
+        const name = company || 'Direct';
+        if (!stats[name]) stats[name] = { shoots:0, edits:0, revenue:0, paid:0, due:0 };
+        stats[name][kind]++;
+        stats[name].revenue += amount;
+        stats[name].paid += paid;
+        stats[name].due += Math.max(amount-paid,0);
+      };
+      if (mode === 'all' || mode === 'shoots') _shoots.forEach(s => {
+        const amount=Number(s.amount||0), paid=s.payStatus==='done'?amount:s.payStatus==='part'?Math.min(Number(s.partPaid||0),amount):0;
+        add(s.company,amount,paid,'shoots');
       });
-      _shoots.forEach(s => {
-        const comp = s.company || 'Direct';
-        if (!companyStats[comp]) return;
-        const amount = Number(s.amount || 0);
-        const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
-        companyStats[comp].pending += Math.max(amount - paid, 0);
+      if (mode === 'all' || mode === 'edits') _edits.forEach(j => {
+        const amount=Number(j.amount||0), paid=j.pay_status==='done'?amount:j.pay_status==='part'?Math.min(Number(j.part_paid||0),amount):0;
+        add(j.company_name,amount,paid,'edits');
       });
+      return stats;
+    }
 
-      const topCompanies = Object.entries(companyStats)
-        .map(([name, data]) => ({ name, ...data }))
-        .sort((a, b) => b.revenue - a.revenue)
-        .slice(0, 5);
+    function getAvailableCompanyModes() {
+      const hasShoots = _shoots.length > 0;
+      const hasEdits = _edits.length > 0;
+      if (hasShoots && hasEdits) return ['all','shoots','edits'];
+      if (hasShoots) return ['shoots'];
+      if (hasEdits) return ['edits'];
+      return ['all'];
+    }
+
+    function setCompanyViewMode(mode) {
+      if (!getAvailableCompanyModes().includes(mode)) return;
+      _companyViewMode = mode;
+      renderTopCompanies();
+      if (document.getElementById('all-companies-backdrop')) showAllCompanies();
+    }
+
+    function renderCompanyModeControls() {
+      const modes = getAvailableCompanyModes();
+      const labels = {all:'View All',shoots:'Shoots',edits:'Edits'};
+      if (modes.length === 1) return `<span class="ml-auto text-[10px] text-neutral-600 px-2 py-1 rounded-lg border border-neutral-900">${labels[modes[0]]}</span>`;
+      return `<div class="ml-auto flex items-center gap-1 p-1 rounded-lg bg-neutral-950 border border-neutral-900">${modes.map(mode => `<button type="button" onclick="setCompanyViewMode('${mode}')" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition ${_companyViewMode===mode?'bg-[#c9a96e]/15 text-[#c9a96e] border border-[#c9a96e]/30':'text-neutral-500 hover:text-neutral-200 border border-transparent'}">${labels[mode]}</button>`).join('')}</div>`;
+    }
+
+    function renderTopCompanies() {
       const container = document.getElementById('dash-top-companies');
       if (!container) return;
+      const stats = getCompanyStatsForMode(_companyViewMode);
+      const topCompanies = Object.entries(stats).map(([name,data]) => ({name,...data})).sort((a,b)=>b.revenue-a.revenue).slice(0,5);
+      const header = document.querySelector('#dash-top-companies')?.parentElement?.querySelector('h3')?.parentElement;
+      if (header) {
+        const old = document.getElementById('dash-company-mode-controls');
+        if (old) old.remove();
+        const controls = document.createElement('div');
+        controls.id = 'dash-company-mode-controls';
+        controls.className = 'ml-auto flex items-center gap-2';
+        controls.innerHTML = renderCompanyModeControls();
+        const viewAll = header.querySelector('button[onclick="showAllCompanies()"]');
+        if (viewAll) { viewAll.classList.remove('ml-auto'); controls.appendChild(viewAll); }
+        header.appendChild(controls);
+      }
       if (!topCompanies.length) {
         container.innerHTML = '<div class="text-center py-4 text-xs text-neutral-500">No company data</div>';
         return;
       }
-      container.innerHTML = topCompanies.map((c, i) => `
+      container.innerHTML = topCompanies.map((c,i)=>`
         <button type="button" onclick="openCompanyPaymentDetails('${encodeURIComponent(c.name)}')" class="w-full text-left bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-[#c9a96e]/50 transition cursor-pointer">
           <div class="flex items-start justify-between gap-3">
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-white truncate">${i + 1}. ${escapeHtml(c.name)}</p>
-              <p class="text-xs text-neutral-500">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''} · Tap to view payments</p>
-            </div>
-            <div class="text-right shrink-0">
-              <p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p>
-              <p class="text-xs ${c.pending > 0 ? 'text-red-400' : 'text-emerald-400'} privacy-target">${c.pending > 0 ? fmtAmt(c.pending) + ' due' : 'Fully paid'}</p>
-            </div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-white truncate">${i+1}. ${escapeHtml(c.name)}</p><p class="text-xs text-neutral-500">${c.shoots ? c.shoots+' shoot'+(c.shoots!==1?'s':'') : ''}${c.shoots && c.edits ? ' · ' : ''}${c.edits ? c.edits+' edit'+(c.edits!==1?'s':'') : ''} · Tap to view payments</p></div>
+            <div class="text-right shrink-0"><p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p><p class="text-xs ${c.due>0?'text-red-400':'text-emerald-400'} privacy-target">${c.due>0?fmtAmt(c.due)+' due':'Fully paid'}</p></div>
           </div>
         </button>`).join('');
       applyPrivacyUIVisibility();
     }
 
     function showAllCompanies() {
-      const companyStats = {};
-      _shoots.forEach(s => {
-        const comp = s.company || 'Direct';
-        if (!companyStats[comp]) companyStats[comp] = { shoots: 0, revenue: 0 };
-        companyStats[comp].shoots++;
-        companyStats[comp].revenue += Number(s.amount || 0);
-      });
-      const allCompanies = Object.entries(companyStats)
-        .map(([name, data]) => ({ name, ...data, ...getCompanyPaymentSummary(name) }))
-        .sort((a, b) => b.revenue - a.revenue);
-      const existing = document.getElementById('all-companies-backdrop');
-      if (existing) existing.remove();
-      const list = allCompanies.length ? allCompanies.map((c, i) => `
+      const stats = getCompanyStatsForMode(_companyViewMode);
+      const allCompanies = Object.entries(stats).map(([name,data])=>({name,...data,...getCompanyPaymentSummary(name,_companyViewMode)})).sort((a,b)=>b.revenue-a.revenue);
+      document.getElementById('all-companies-backdrop')?.remove();
+      const list = allCompanies.length ? allCompanies.map((c,i)=>`
         <button type="button" onclick="openCompanyPaymentDetails('${encodeURIComponent(c.name)}')" class="w-full text-left bg-neutral-950 border border-neutral-900 rounded-xl p-4 hover:border-[#c9a96e]/50 transition">
-          <div class="flex items-start justify-between gap-3 mb-2">
-            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-white">${i + 1}. ${escapeHtml(c.name)}</p><p class="text-xs text-neutral-500 mt-1">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''} · Tap to view payments</p></div>
-            <div class="text-right shrink-0"><p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p><p class="text-xs ${c.due > 0 ? 'text-red-400' : 'text-emerald-400'} privacy-target">${c.due > 0 ? fmtAmt(c.due) + ' due' : 'Fully paid'}</p></div>
-          </div>
+          <div class="flex items-start justify-between gap-3 mb-2"><div class="min-w-0 flex-1"><p class="text-sm font-bold text-white">${i+1}. ${escapeHtml(c.name)}</p><p class="text-xs text-neutral-500 mt-1">${c.shoots?c.shoots+' shoots':''}${c.shoots&&c.edits?' · ':''}${c.edits?c.edits+' edits':''} · Tap to view payments</p></div><div class="text-right shrink-0"><p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p><p class="text-xs ${c.due>0?'text-red-400':'text-emerald-400'} privacy-target">${c.due>0?fmtAmt(c.due)+' due':'Fully paid'}</p></div></div>
           <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${c.paidPct}%"></div></div>
         </button>`).join('') : '<div class="text-center py-8 text-xs text-neutral-500">No company data yet.</div>';
-      document.body.insertAdjacentHTML('beforeend', `
+      const modeLabel = {all:'View All',shoots:'Shoots',edits:'Edits'}[_companyViewMode] || 'View All';
+      document.body.insertAdjacentHTML('beforeend',`
         <div id="all-companies-backdrop" class="fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-[80] p-0 sm:p-4" onclick="if(event.target===this) closeAllCompanies()">
           <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-hidden flex flex-col shadow-2xl">
-            <div class="sticky top-0 bg-[#0f0f0f] border-b border-neutral-900 p-5 flex items-center justify-between shrink-0">
-              <div><h2 class="text-base font-bold text-white">All Companies</h2><p class="text-[11px] text-neutral-500 mt-0.5">${allCompanies.length} companies · Select any company for its payment details</p></div>
-              <button onclick="closeAllCompanies()" class="text-neutral-500 hover:text-white text-xl p-1"><i class="ti ti-x"></i></button>
-            </div>
+            <div class="sticky top-0 bg-[#0f0f0f] border-b border-neutral-900 p-5 flex items-center justify-between shrink-0"><div><h2 class="text-base font-bold text-white">All Companies</h2><p class="text-[11px] text-neutral-500 mt-0.5">${allCompanies.length} companies · ${modeLabel}</p></div><button onclick="closeAllCompanies()" class="text-neutral-500 hover:text-white text-xl p-1"><i class="ti ti-x"></i></button></div>
             <div class="p-5 space-y-3 overflow-y-auto">${list}</div>
           </div>
         </div>`);
