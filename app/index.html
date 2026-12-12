@@ -6644,6 +6644,8 @@ if (daCard) {
     }
 
     function renderTopCompanies() {
+      const availableModes = getAvailableCompanyModes();
+      if (!availableModes.includes(_companyViewMode)) _companyViewMode = availableModes[0];
       const container = document.getElementById('dash-top-companies');
       if (!container) return;
       const stats = getCompanyStatsForMode(_companyViewMode);
