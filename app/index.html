@@ -1040,6 +1040,10 @@
                 <i class="ti ti-credit-card text-lg"></i>
                 <span>Payment</span>
               </button>
+              <button onclick="switchAccountTab('timeframe')" class="account-sidebar-item" data-tab="timeframe">
+                <i class="ti ti-calendar-time text-lg"></i>
+                <span>Time Frame</span>
+              </button>
               <button onclick="switchAccountTab('appearance')" class="account-sidebar-item" data-tab="appearance">
                 <i class="ti ti-palette text-lg"></i>
                 <span>Appearance</span>
@@ -1171,6 +1175,33 @@
                     <button onclick="saveProfileSettings()" class="flex items-center gap-2 bg-[#c9a96e] hover:bg-[#dab77e] text-black px-4 py-2 rounded-lg text-xs font-bold transition-colors">
                       <i class="ti ti-device-floppy"></i> Save Changes
                     </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="account-timeframe" class="account-content-section">
+              <div class="bg-[#0d0d0d] border border-neutral-900 rounded-xl p-5 space-y-4">
+                <div class="border-b border-neutral-800 pb-4">
+                  <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="ti ti-calendar-time text-[#c9a96e]"></i> Time Frame Preferences
+                  </h3>
+                  <p class="text-xs text-neutral-500 mt-1">Choose how dates and reporting periods are grouped across your workspace.</p>
+                </div>
+                <div class="bg-neutral-950/50 border border-neutral-800 rounded-lg p-4 space-y-3">
+                  <div>
+                    <label for="acc-timeframe-mode" class="text-[10px] uppercase font-bold text-neutral-400 tracking-wider">Reporting year</label>
+                    <select id="acc-timeframe-mode" class="mt-2 w-full sm:max-w-sm bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-3 text-sm text-white outline-none focus:border-[#c9a96e]">
+                      <option value="financial">Financial Year (April – March)</option>
+                      <option value="calendar">Calendar Year (January – December)</option>
+                    </select>
+                  </div>
+                  <p class="text-xs text-neutral-500 leading-relaxed">Financial Year groups records from April to March (for example, FY 2026–27). Calendar Year groups records from January to December (for example, 2026).</p>
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                    <button onclick="saveTimeFramePreference()" class="inline-flex items-center justify-center gap-2 bg-[#c9a96e] hover:bg-[#dab77e] text-black px-4 py-2.5 rounded-lg text-xs font-bold transition-colors">
+                      <i class="ti ti-device-floppy"></i> Save Time Frame
+                    </button>
+                    <span id="acc-timeframe-current" class="text-[11px] text-neutral-500">Applies to Dashboard, Shoots and Payments.</span>
                   </div>
                 </div>
               </div>
@@ -6276,32 +6307,65 @@ async function deleteEditJob() {
     // ==========================================
     let _dashFilteredShoots = []; 
 
+    function buildTimeFilterOptions(mode) {
+      const today = new Date();
+      const currentYear = today.getFullYear();
+      const financialStartYear = today.getMonth() >= 3 ? currentYear : currentYear - 1;
+      if (mode === 'calendar') {
+        return [0, 1, 2].map(offset => {
+          const year = currentYear - offset;
+          return `<option value="year_${year}">${year}${offset === 0 ? ' (Current)' : ''}</option>`;
+        }).join('') + '<option value="custom">Custom Range</option><option value="all">All Time (Full)</option>';
+      }
+      return [0, 1, 2].map(offset => {
+        const year = financialStartYear - offset;
+        return `<option value="fy_${year}">FY ${year}-${String(year + 1).slice(2)}${offset === 0 ? ' (Current)' : ''}</option>`;
+      }).join('') + '<option value="custom">Custom Range</option><option value="all">All Time (Full)</option>';
+    }
+
     function initTimeFilters() {
       const today = new Date();
       const currentYear = today.getFullYear();
-      // Indian Financial Year starts in April
-      const fyStartYear = today.getMonth() >= 3 ? currentYear : currentYear - 1;
-      
-      const optionsHtml = `
-        <option value="fy_${fyStartYear}">FY ${fyStartYear}-${(fyStartYear+1).toString().slice(2)} (Current)</option>
-        <option value="fy_${fyStartYear-1}">FY ${fyStartYear-1}-${fyStartYear.toString().slice(2)}</option>
-        <option value="fy_${fyStartYear-2}">FY ${fyStartYear-2}-${(fyStartYear-1).toString().slice(2)}</option>
-        <option value="custom">Custom Range</option>
-        <option value="all">All Time (Full)</option>
-      `;
-
-      // Inject dropdowns into all 3 tabs
+      const mode = _profile.timeFrameMode === 'calendar' ? 'calendar' : 'financial';
+      const optionsHtml = buildTimeFilterOptions(mode);
       ['dash', 'shoots', 'pay'].forEach(prefix => {
         const select = document.getElementById(`${prefix}-filter-fy`);
-        if (select) select.innerHTML = optionsHtml;
+        if (select) {
+          const previousValue = select.value;
+          select.innerHTML = optionsHtml;
+          if (previousValue && [...select.options].some(option => option.value === previousValue)) select.value = previousValue;
+        }
       });
-
-      // Set default custom dates to the current month
+      const modeSelect = document.getElementById('acc-timeframe-mode');
+      if (modeSelect) modeSelect.value = mode;
       const firstDay = new Date(currentYear, today.getMonth(), 1).toISOString().split('T')[0];
       const lastDay = new Date(currentYear, today.getMonth() + 1, 0).toISOString().split('T')[0];
-      
       document.querySelectorAll('.custom-start-date').forEach(el => el.value = firstDay);
       document.querySelectorAll('.custom-end-date').forEach(el => el.value = lastDay);
+    }
+
+    async function saveTimeFramePreference() {
+      const mode = document.getElementById('acc-timeframe-mode')?.value === 'calendar' ? 'calendar' : 'financial';
+      _profile.timeFrameMode = mode;
+      await saveSettingToDB('profile', _profile);
+      const currentValue = mode === 'calendar'
+        ? `year_${new Date().getFullYear()}`
+        : (() => { const now = new Date(); return `fy_${now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1}`; })();
+      initTimeFilters();
+      ['dash', 'shoots', 'pay'].forEach(prefix => {
+        const select = document.getElementById(`${prefix}-filter-fy`);
+        if (select) select.value = currentValue;
+        const customWrap = document.getElementById(`${prefix}-custom-dates`);
+        if (customWrap) { customWrap.classList.add('hidden'); customWrap.classList.remove('flex'); }
+      });
+      if (typeof renderDashboard === 'function') renderDashboard();
+      if (typeof renderShootsList === 'function') renderShootsList();
+      if (typeof renderPaymentsList === 'function') renderPaymentsList();
+      const label = document.getElementById('acc-timeframe-current');
+      if (label) label.textContent = mode === 'calendar'
+        ? 'Calendar Year is now active across Dashboard, Shoots and Payments.'
+        : 'Financial Year is now active across Dashboard, Shoots and Payments.';
+      showToast(mode === 'calendar' ? 'Calendar Year preference saved.' : 'Financial Year preference saved.');
     }
 
    function handleTimeFilterChange(sourcePrefix, renderFn) {
@@ -6350,6 +6414,11 @@ async function deleteEditJob() {
         const fyYear = parseInt(filterVal.split('_')[1]);
         const startDate = `${fyYear}-04-01`;
         const endDate = `${fyYear + 1}-03-31`;
+        return shootsArray.filter(s => s.date >= startDate && s.date <= endDate);
+      } else if (filterVal.startsWith('year_')) {
+        const year = parseInt(filterVal.split('_')[1]);
+        const startDate = `${year}-01-01`;
+        const endDate = `${year}-12-31`;
         return shootsArray.filter(s => s.date >= startDate && s.date <= endDate);
       } else if (filterVal === 'custom') {
         const startDate = document.getElementById(`${prefix}-start-date`).value;
