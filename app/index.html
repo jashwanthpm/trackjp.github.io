@@ -261,6 +261,30 @@
     }
     body[data-theme="minimal"] .account-sidebar-item:hover { color: #111827 !important; background-color: rgba(243, 244, 246, 0.7) !important; }
     body[data-theme="minimal"] .account-sidebar-item.active { background-color: #f9fafb !important; color: #111827 !important; border-color: #e5e7eb !important; }
+
+    /* Align the New Shoot calendar control consistently across browsers. */
+    #f-shoot-date.shoot-date-input {
+      min-height: 42px;
+      padding-right: 2.75rem;
+      color-scheme: dark;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    #f-shoot-date.shoot-date-input::-webkit-calendar-picker-indicator {
+      opacity: 0;
+      position: absolute;
+      right: 0.65rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      cursor: pointer;
+    }
+    #f-shoot-date.shoot-date-input::-webkit-date-and-time-value {
+      text-align: left;
+    }
+    @media (max-width: 640px) {
+      #f-shoot-date.shoot-date-input { min-height: 44px; }
+    }
+
   </style>
 </head>
 <body data-theme="midnight" class="min-h-screen pb-32 transition-colors duration-300">
@@ -1964,8 +1988,8 @@
             <div class="flex flex-col gap-1.5">
               <label class="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">Date *</label>
               <div class="relative">
-                <input type="date" id="f-shoot-date" class="w-full bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"/>
-                <button type="button" onclick="toggleDatePicker()" class="absolute right-2 top-2.5 p-1.5 text-neutral-500 hover:text-[#c9a96e] transition">
+                <input type="date" id="f-shoot-date" class="shoot-date-input w-full bg-neutral-950 border border-neutral-900 rounded-lg pl-3 pr-11 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"/>
+                <button type="button" aria-label="Open calendar" onclick="toggleDatePicker()" class="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[#c9a96e] hover:bg-neutral-900 transition z-10">
                   <i class="ti ti-calendar text-lg"></i>
                 </button>
                 <div id="date-picker-dropdown" class="hidden absolute top-full right-0 mt-2 bg-[#0f0f0f] border border-neutral-900 rounded-lg shadow-xl p-3 z-50">
