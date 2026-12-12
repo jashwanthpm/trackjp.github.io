@@ -862,8 +862,8 @@
             <input type="text" id="pay-search" placeholder="Filter by name..." class="w-full bg-transparent text-sm border-none outline-none text-white placeholder-neutral-600" oninput="debouncedPaySearch()"/>
           </div>
           <select class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition" id="pay-filter-stage" onchange="renderPaymentsList()" title="Choose which shoots to show in the ledger">
-            <option value="completed" selected>Completed Shoots</option>
             <option value="">All Shoots</option>
+            <option value="completed" selected>Completed Shoots</option>
             <option value="upcoming">Upcoming Shoots</option>
           </select>
           <select class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition" id="pay-filter-company" onchange="renderPaymentsList()">
