@@ -50,7 +50,9 @@
   const esc = window.ENT && ENT.esc ? ENT.esc : (v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
   if (!window.ENT || !window.EF) throw new Error('A required Enterprise script did not load. Refresh the page to try again.');
   $('ef-css').textContent = EF.CSS;
-  const ctx = await withTimeout(ENT.init(), 15000, 'Workspace sign-in is taking too long. Please try again.');
+  let parentContext = null;
+  try { if (window.parent && window.parent !== window) parentContext = window.parent.ENT_CTX || null; } catch (e) { /* use the local session fallback */ }
+  const ctx = parentContext || await withTimeout(ENT.loadContext(), 15000, 'Workspace sign-in is taking too long. Please try again.');
   if (!ctx || !ctx.ws || !ctx.user) throw new Error('Your Enterprise workspace session is unavailable. Please return to Enterprise and open Enquiry Forms again.');
   if (!ENT.can(ctx.role, 'forms')) { $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-lock"></i>Only owners, admins and managers can edit enquiry forms.</div>'; return; }
   const W = ctx.ws.id, me = ctx.user.id, host = location.host || 'sakkhi.co.in';
@@ -69,9 +71,17 @@
       if (!rows.length) rows = await withTimeout(ENT.sb('enterprise_inquiry_forms', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, created_by: me } }), 15000, 'Creating the enquiry form timed out.');
       if (!rows || !rows[0]) throw new Error('No enquiry form was returned by the database. Please try again.');
       form = rows[0]; draft = fromForm(form); snap = JSON.stringify(draft);
-      const since = new Date(Date.now() - 30 * 864e5).toISOString();
-      count30 = ((await withTimeout(ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&form_id=eq.' + form.id + '&created_at=gte.' + encodeURIComponent(since) + '&select=id'), 15000, 'Loading recent enquiry counts timed out.')) || []).length;
+      // Open the editor as soon as the saved form is available. The analytics count
+      // is secondary and must never keep the whole studio on its loading skeleton.
       draw(); drawPreview(); sync();
+      const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      withTimeout(ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&form_id=eq.' + form.id + '&created_at=gte.' + encodeURIComponent(since) + '&select=id'), 15000, 'Loading recent enquiry counts timed out.')
+        .then(rows => {
+          count30 = (rows || []).length;
+          const count = $('ef-count30');
+          if (count) count.textContent = String(count30);
+        })
+        .catch(e => console.warn('[Enquiry Form Studio] Recent enquiry count unavailable:', e));
     } catch (e) {
       const message = 'Could not load your form: ' + (e && e.message ? e.message : 'Please try again.');
       $('main').innerHTML = '<div class="e-card e-empty" role="alert" style="grid-column:1/-1;padding:28px;text-align:center"><i class="ti ti-alert-triangle" style="font-size:24px;color:var(--warn)"></i><h2 class="text-sm font-bold text-white mt-3">Could not load your enquiry form</h2><p class="e-sub mt-2" id="ef-load-error" style="line-height:1.6"></p><button type="button" class="e-btn primary mt-4" id="ef-load-retry">Try again</button></div>';
@@ -104,7 +114,7 @@
       (form.slug && draft.slug !== form.slug ? '<div class="text-[12px] mt-1" style="color:var(--warn)">Changing the link: the old name stops working once you publish. Links that use the older code keep working.</div>' : '') +
       '<div class="grid grid-cols-2 gap-2 mt-3"><button class="e-btn" id="copy"><i class="ti ti-copy"></i> Copy link</button><a class="e-btn" id="open" target="_blank" rel="noopener" href="' + esc(link()) + '"><i class="ti ti-external-link"></i> Open</a>' +
       '<a class="e-btn" id="share" target="_blank" rel="noopener" href="https://wa.me/?text=' + ENT.q('Planning an event with ' + ctx.ws.name + '? Tell us about it here: ' + link()) + '"><i class="ti ti-brand-whatsapp"></i> Share</a><button class="e-btn" id="embed"><i class="ti ti-code"></i> Copy embed code</button></div>' +
-      '<div class="e-sub mt-3"><i class="ti ti-inbox" style="color:var(--gold)"></i> <b class="text-white">' + count30 + '</b> enquiries from this form in the last 30 days</div>' +
+      '<div class="e-sub mt-3"><i class="ti ti-inbox" style="color:var(--gold)"></i> <b class="text-white" id="ef-count30">' + count30 + '</b> enquiries from this form in the last 30 days</div>' +
       '<details class="mt-3"><summary class="e-sub cursor-pointer">Older code link</summary><div class="mt-2 flex gap-2"><input class="e-input" readonly value="' + esc(location.origin + '/enquiry/' + form.token) + '" aria-label="Older code link"><button class="e-btn sm" id="copytok">Copy</button><button class="e-btn danger sm" id="resettok">Reset</button></div></details>';
   }
 
