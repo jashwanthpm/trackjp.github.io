@@ -6938,7 +6938,7 @@ if (daCard) {
   const isApproved = s.bookingStatus === 'confirmed';
   
   return `
-    <div class="group relative flex items-center gap-2">
+    <div class="group relative flex w-full items-center gap-3">
     <div onclick="openEditShootModal('${s.id}')" class="flex-1 min-w-0 bg-neutral-950 border ${isApproved ? 'border-neutral-900' : 'border-amber-900/40'} rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="w-12 h-12 bg-[#0f0f0f] border border-neutral-800 rounded-lg flex flex-col items-center justify-center flex-shrink-0">
@@ -8049,7 +8049,7 @@ async function toggleBlockDate(dateStr) {
                 const expenseLabel = s.expenseStatus === 'settled' ? 'Settled' : 'Pending';
 
                 return `
-                  <div class="group relative flex items-center gap-2">
+                  <div class="group relative flex w-full items-center gap-3">
                   <div class="flex-1 min-w-0 bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" onclick="openEditShootModal('${s.id}')">
                     <div class="flex items-center gap-3 min-w-0 flex-1">
                       <div class="w-12 h-12 bg-[#0f0f0f] border border-neutral-800 rounded-lg flex flex-col items-center justify-center flex-shrink-0">
