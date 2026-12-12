@@ -6633,17 +6633,19 @@ if (daCard) {
       if (!getAvailableCompanyModes().includes(mode)) return;
       _companyViewMode = mode;
       renderTopCompanies();
-      if (document.getElementById('all-companies-backdrop')) showAllCompanies();
     }
 
     function renderCompanyModeControls() {
       const modes = getAvailableCompanyModes();
-      const labels = {all:'View All',shoots:'Shoots',edits:'Edits'};
-      if (modes.length === 1) return `<span class="ml-auto text-[10px] text-neutral-600 px-2 py-1 rounded-lg border border-neutral-900">${labels[modes[0]]}</span>`;
-      return `<div class="ml-auto flex items-center gap-1 p-1 rounded-lg bg-neutral-950 border border-neutral-900">${modes.map(mode => `<button type="button" onclick="setCompanyViewMode('${mode}')" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition ${_companyViewMode===mode?'bg-[#c9a96e]/15 text-[#c9a96e] border border-[#c9a96e]/30':'text-neutral-500 hover:text-neutral-200 border border-transparent'}">${labels[mode]}</button>`).join('')}</div>`;
+      const labels = {shoots:'Shoots',edits:'Edits'};
+      const filters = modes.filter(mode => mode !== 'all');
+      return `<div class="flex items-center gap-1 p-1 rounded-xl bg-neutral-950 border border-neutral-800">
+        ${filters.map(mode => `<button type="button" onclick="setCompanyViewMode('${mode}')" class="px-3 py-1.5 rounded-lg text-[10px] font-semibold transition ${_companyViewMode===mode?'bg-[#c9a96e]/15 text-[#c9a96e] border border-[#c9a96e]/30':'text-neutral-500 hover:text-neutral-200 border border-transparent'}">${labels[mode]}</button>`).join('')}
+        <button type="button" onclick="showAllCompanies()" class="px-3 py-1.5 rounded-lg text-[10px] font-semibold transition ${_companyViewMode==='all'?'bg-[#c9a96e]/15 text-[#c9a96e] border border-[#c9a96e]/30':'text-neutral-500 hover:text-neutral-200 border border-transparent'}">View All</button>
+      </div>`;
     }
 
-    function renderTopCompanies() {
+        function renderTopCompanies() {
       const availableModes = getAvailableCompanyModes();
       if (!availableModes.includes(_companyViewMode)) _companyViewMode = availableModes[0];
       const container = document.getElementById('dash-top-companies');
@@ -6654,12 +6656,12 @@ if (daCard) {
       if (header) {
         const old = document.getElementById('dash-company-mode-controls');
         if (old) old.remove();
+        const oldViewAll = header.querySelector('button[onclick="showAllCompanies()"]');
+        if (oldViewAll) oldViewAll.remove();
         const controls = document.createElement('div');
         controls.id = 'dash-company-mode-controls';
-        controls.className = 'ml-auto flex items-center gap-2';
+        controls.className = 'ml-auto';
         controls.innerHTML = renderCompanyModeControls();
-        const viewAll = header.querySelector('button[onclick="showAllCompanies()"]');
-        if (viewAll) { viewAll.classList.remove('ml-auto'); controls.appendChild(viewAll); }
         header.appendChild(controls);
       }
       if (!topCompanies.length) {
@@ -6678,17 +6680,17 @@ if (daCard) {
 
     function showAllCompanies() {
       const stats = getCompanyStatsForMode(_companyViewMode);
-      const allCompanies = Object.entries(stats).map(([name,data])=>({name,...data,...getCompanyPaymentSummary(name,_companyViewMode)})).sort((a,b)=>b.revenue-a.revenue);
+      const allCompanies = Object.entries(stats).map(([name,data])=>({name,...data,...getCompanyPaymentSummary(name,'all')})).sort((a,b)=>b.revenue-a.revenue);
       document.getElementById('all-companies-backdrop')?.remove();
       const list = allCompanies.length ? allCompanies.map((c,i)=>`
         <button type="button" onclick="openCompanyPaymentDetails('${encodeURIComponent(c.name)}')" class="w-full text-left bg-neutral-950 border border-neutral-900 rounded-xl p-4 hover:border-[#c9a96e]/50 transition">
           <div class="flex items-start justify-between gap-3 mb-2"><div class="min-w-0 flex-1"><p class="text-sm font-bold text-white">${i+1}. ${escapeHtml(c.name)}</p><p class="text-xs text-neutral-500 mt-1">${c.shoots?c.shoots+' shoots':''}${c.shoots&&c.edits?' · ':''}${c.edits?c.edits+' edits':''} · Tap to view payments</p></div><div class="text-right shrink-0"><p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p><p class="text-xs ${c.due>0?'text-red-400':'text-emerald-400'} privacy-target">${c.due>0?fmtAmt(c.due)+' due':'Fully paid'}</p></div></div>
           <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${c.paidPct}%"></div></div>
         </button>`).join('') : '<div class="text-center py-8 text-xs text-neutral-500">No company data yet.</div>';
-      const modeLabel = {all:'View All',shoots:'Shoots',edits:'Edits'}[_companyViewMode] || 'View All';
+      const modeLabel = 'Shoots & Editing';
       document.body.insertAdjacentHTML('beforeend',`
-        <div id="all-companies-backdrop" class="fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-[80] p-0 sm:p-4" onclick="if(event.target===this) closeAllCompanies()">
-          <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-hidden flex flex-col shadow-2xl">
+        <div id="all-companies-backdrop" class="fixed inset-0 bg-black/80 flex items-start justify-center z-[80] p-3 pt-10 sm:p-6 sm:pt-14" onclick="if(event.target===this) closeAllCompanies()">
+          <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[82vh] overflow-hidden flex flex-col shadow-2xl">
             <div class="sticky top-0 bg-[#0f0f0f] border-b border-neutral-900 p-5 flex items-center justify-between shrink-0"><div><h2 class="text-base font-bold text-white">All Companies</h2><p class="text-[11px] text-neutral-500 mt-0.5">${allCompanies.length} companies · ${modeLabel}</p></div><button onclick="closeAllCompanies()" class="text-neutral-500 hover:text-white text-xl p-1"><i class="ti ti-x"></i></button></div>
             <div class="p-5 space-y-3 overflow-y-auto">${list}</div>
           </div>
