@@ -6315,7 +6315,7 @@ async function deleteEditJob() {
       const currentPeriodYear = mode === 'calendar' ? currentYear : (today.getMonth() >= 3 ? currentYear : currentYear - 1);
       const futureYears = includeFutureShoots
         ? [...new Set((_shoots || []).map(s => {
-            if (!/^\\d{4}-\\d{2}-\\d{2}/.test(s.date || '')) return null;
+            if (!/^\d{4}-\d{2}-\d{2}/.test(s.date || '')) return null;
             const year = parseInt(s.date.slice(0, 4), 10);
             const month = parseInt(s.date.slice(5, 7), 10);
             return mode === 'calendar' ? year : (month >= 4 ? year : year - 1);
