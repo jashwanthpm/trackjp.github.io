@@ -4616,8 +4616,10 @@ if (newBookings.length > 0 && !isDemoMode) {
             })
           });
         }
+        return true;
       } catch (e) {
         showToast('Settings Save Error: ' + e.message, 'error');
+        return false;
       }
     }
 
@@ -6346,8 +6348,20 @@ async function deleteEditJob() {
 
     async function saveTimeFramePreference() {
       const mode = document.getElementById('acc-timeframe-mode')?.value === 'calendar' ? 'calendar' : 'financial';
+      const previousMode = _profile.timeFrameMode || 'financial';
       _profile.timeFrameMode = mode;
-      await saveSettingToDB('profile', _profile);
+
+      // Persist this preference in the signed-in user's cloud profile so it is
+      // restored on every device/browser after that user signs in.
+      const saved = await saveSettingToDB('profile', _profile);
+      if (saved === false) {
+        _profile.timeFrameMode = previousMode;
+        const modeSelect = document.getElementById('acc-timeframe-mode');
+        if (modeSelect) modeSelect.value = previousMode;
+        showToast('Could not save your time frame. Please try again.', 'error');
+        return;
+      }
+
       const currentValue = mode === 'calendar'
         ? `year_${new Date().getFullYear()}`
         : (() => { const now = new Date(); return `fy_${now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1}`; })();
@@ -6363,9 +6377,9 @@ async function deleteEditJob() {
       if (typeof renderPaymentsList === 'function') renderPaymentsList();
       const label = document.getElementById('acc-timeframe-current');
       if (label) label.textContent = mode === 'calendar'
-        ? 'Calendar Year is now active across Dashboard, Shoots and Payments.'
-        : 'Financial Year is now active across Dashboard, Shoots and Payments.';
-      showToast(mode === 'calendar' ? 'Calendar Year preference saved.' : 'Financial Year preference saved.');
+        ? 'Calendar Year is now active across Dashboard, Shoots and Payments on all your devices.'
+        : 'Financial Year is now active across Dashboard, Shoots and Payments on all your devices.';
+      showToast(mode === 'calendar' ? 'Calendar Year preference saved to your account.' : 'Financial Year preference saved to your account.');
     }
 
    function handleTimeFilterChange(sourcePrefix, renderFn) {
@@ -6635,15 +6649,17 @@ if (daCard) {
 
     function getCompanyRecords(company, mode = _companyViewMode) {
       const rows = [];
+      const dashboardShoots = applyTimeFilter([..._shoots], 'dash');
+      const dashboardEdits = applyTimeFilter([..._edits], 'dash');
       if (mode === 'all' || mode === 'shoots') {
-        _shoots.filter(s => (s.company || 'Direct') === company).forEach(s => {
+        dashboardShoots.filter(s => (s.company || 'Direct') === company).forEach(s => {
           const amount = Number(s.amount || 0);
           const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
           rows.push({ kind:'shoot', name:s.name || 'Untitled shoot', work:s.event || 'Shoot', date:s.date || '', amount, paid, balance:Math.max(amount-paid,0), status:s.payStatus || 'pending', expense:Number(s.expense || 0), expenseStatus:s.expenseStatus || 'pending' });
         });
       }
       if (mode === 'all' || mode === 'edits') {
-        _edits.filter(j => (j.company_name || 'Direct') === company).forEach(j => {
+        dashboardEdits.filter(j => (j.company_name || 'Direct') === company).forEach(j => {
           const amount = Number(j.amount || 0);
           const paid = j.pay_status === 'done' ? amount : j.pay_status === 'part' ? Math.min(Number(j.part_paid || 0), amount) : 0;
           rows.push({ kind:'edit', name:j.client_name || 'Untitled edit', work:[j.job_type || 'Editing', j.event_name].filter(Boolean).join(' · '), date:j.date || j.created || '', amount, paid, balance:Math.max(amount-paid,0), status:j.pay_status || 'pending', expense:0, expenseStatus:'', workStatus:j.work_status || '' });
@@ -6734,11 +6750,16 @@ if (daCard) {
         stats[name].paid += paid;
         stats[name].due += Math.max(amount-paid,0);
       };
-      if (mode === 'all' || mode === 'shoots') _shoots.forEach(s => {
+
+      // Company rankings must follow the exact period currently selected on
+      // the Dashboard (FY, calendar year, custom range, or all time).
+      const dashboardShoots = applyTimeFilter([..._shoots], 'dash');
+      const dashboardEdits = applyTimeFilter([..._edits], 'dash');
+      if (mode === 'all' || mode === 'shoots') dashboardShoots.forEach(s => {
         const amount=Number(s.amount||0), paid=s.payStatus==='done'?amount:s.payStatus==='part'?Math.min(Number(s.partPaid||0),amount):0;
         add(s.company,amount,paid,'shoots');
       });
-      if (mode === 'all' || mode === 'edits') _edits.forEach(j => {
+      if (mode === 'all' || mode === 'edits') dashboardEdits.forEach(j => {
         const amount=Number(j.amount||0), paid=j.pay_status==='done'?amount:j.pay_status==='part'?Math.min(Number(j.part_paid||0),amount):0;
         add(j.company_name,amount,paid,'edits');
       });
