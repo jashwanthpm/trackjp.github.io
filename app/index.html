@@ -896,6 +896,16 @@
     <!-- Populated by JS -->
   </div>
 
+ <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">
+    <select id="edit-filter-fy" onchange="handleEditTimeFilterChange()" class="bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-[#c9a96e] font-bold outline-none focus:border-[#c9a96e] transition w-full sm:w-auto">
+      <option value="all">All Time (Full)</option>
+    </select>
+    <div id="edit-custom-dates" class="hidden items-center gap-1.5 bg-neutral-950 border border-neutral-800 rounded-lg p-1.5 px-2">
+      <input type="date" id="edit-start-date" onchange="renderEditingList()" class="custom-start-date bg-transparent text-[10px] font-bold text-white outline-none cursor-pointer w-[95px] uppercase [color-scheme:dark]"/>
+      <span class="text-neutral-600 text-xs">-</span>
+      <input type="date" id="edit-end-date" onchange="renderEditingList()" class="custom-end-date bg-transparent text-[10px] font-bold text-white outline-none cursor-pointer w-[95px] uppercase [color-scheme:dark]"/>
+    </div>
+  </div>
  <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2">
     <div class="flex items-center gap-2 bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 focus-within:border-[#c9a96e] transition">
       <i class="ti ti-search text-neutral-500"></i>
@@ -5589,7 +5599,18 @@ async function saveEditorToggle() {
 }
 
 // Render the Editing View (Now grouped by Month)
+function handleEditTimeFilterChange() {
+  const selectedValue = document.getElementById('edit-filter-fy')?.value || 'all';
+  const customWrap = document.getElementById('edit-custom-dates');
+  if (customWrap) {
+    customWrap.classList.toggle('hidden', selectedValue !== 'custom');
+    customWrap.classList.toggle('flex', selectedValue === 'custom');
+  }
+  renderEditingList();
+}
+
 function renderEditingList() {
+  refreshShootsYearFilterOptions();
   // Read current filters FIRST — the 4 stat cards below reflect whatever is
   // currently filtered/searched, not the entire job list.
   const q = (document.getElementById('edit-search')?.value || '').toLowerCase();
@@ -5598,7 +5619,20 @@ function renderEditingList() {
   const fc = document.getElementById('edit-filter-company')?.value || '';
   const fst = document.getElementById('edit-filter-stage')?.value || ''; // '', 'completed' or 'inprogress'
 
+  const editPeriod = document.getElementById('edit-filter-fy')?.value || 'all';
   let filtered = [..._edits];
+  const getEditDate = e => e.date || e.created || '';
+  if (editPeriod.startsWith('fy_')) {
+    const year = parseInt(editPeriod.slice(3), 10);
+    filtered = filtered.filter(e => getEditDate(e) >= `${year}-04-01` && getEditDate(e) <= `${year + 1}-03-31`);
+  } else if (editPeriod.startsWith('year_')) {
+    const year = parseInt(editPeriod.slice(5), 10);
+    filtered = filtered.filter(e => getEditDate(e) >= `${year}-01-01` && getEditDate(e) <= `${year}-12-31`);
+  } else if (editPeriod === 'custom') {
+    const startDate = document.getElementById('edit-start-date')?.value || '';
+    const endDate = document.getElementById('edit-end-date')?.value || '';
+    if (startDate && endDate) filtered = filtered.filter(e => getEditDate(e) >= startDate && getEditDate(e) <= endDate);
+  }
   if (q) filtered = filtered.filter(e => `${e.client_name || ''} ${e.company_name || ''} ${e.event_name || ''} ${e.job_type || ''}`.toLowerCase().includes(q));
   if (fw === 'active') filtered = filtered.filter(e => e.work_status !== 'completed');
   else if (fw) filtered = filtered.filter(e => e.work_status === fw);
@@ -5607,7 +5641,7 @@ function renderEditingList() {
   if (fst === 'completed') filtered = filtered.filter(e => e.work_status === 'completed');
   else if (fst === 'inprogress') filtered = filtered.filter(e => e.work_status !== 'completed');
 
-  const hasActiveFilter = !!(q || fw || fp || fc || fst);
+  const hasActiveFilter = !!(q || fw || fp || fc || fst || (editPeriod && editPeriod !== 'all'));
 
   const totalAmount = filtered.reduce((a, b) => b.pay_status === 'done' ? a + Number(b.amount || 0) : b.pay_status === 'part' ? a + Number(b.part_paid || 0) : a, 0);
   // Same rule as shoots: payment is only "pending" once the job is completed.
@@ -6309,15 +6343,16 @@ async function deleteEditJob() {
     // ==========================================
     let _dashFilteredShoots = []; 
 
-    function buildTimeFilterOptions(mode, includeFutureShoots = false) {
+    function buildTimeFilterOptions(mode, includeFutureShoots = false, sourceRecords = _shoots) {
       const today = new Date();
       const currentYear = today.getFullYear();
       const currentPeriodYear = mode === 'calendar' ? currentYear : (today.getMonth() >= 3 ? currentYear : currentYear - 1);
       const futureYears = includeFutureShoots
-        ? [...new Set((_shoots || []).map(s => {
-            if (!/^\d{4}-\d{2}-\d{2}/.test(s.date || '')) return null;
-            const year = parseInt(s.date.slice(0, 4), 10);
-            const month = parseInt(s.date.slice(5, 7), 10);
+        ? [...new Set((sourceRecords || []).map(s => {
+            const recordDate = s.date || s.created || '';
+            if (!/^\d{4}-\d{2}-\d{2}/.test(recordDate)) return null;
+            const year = parseInt(recordDate.slice(0, 4), 10);
+            const month = parseInt(recordDate.slice(5, 7), 10);
             return mode === 'calendar' ? year : (month >= 4 ? year : year - 1);
           }).filter(year => Number.isInteger(year) && year > currentPeriodYear))].sort((a, b) => a - b)
         : [];
@@ -6342,18 +6377,17 @@ async function deleteEditJob() {
     function refreshShootsYearFilterOptions() {
       const mode = _profile.timeFrameMode === 'calendar' ? 'calendar' : 'financial';
       // Keep every year selector in sync with the same set of booked future years.
-      ['dash', 'shoots', 'pay'].forEach(prefix => {
+      ['dash', 'shoots', 'pay', 'edit'].forEach(prefix => {
         const select = document.getElementById(`${prefix}-filter-fy`);
         if (!select) return;
         const previousValue = select.value;
-        select.innerHTML = buildTimeFilterOptions(mode, true);
+        const records = prefix === 'edit' ? _edits : _shoots;
+        select.innerHTML = buildTimeFilterOptions(mode, true, records);
         if ([...select.options].some(option => option.value === previousValue)) {
           select.value = previousValue;
         } else {
           const currentYear = new Date().getFullYear();
-          const currentPeriodYear = mode === 'calendar'
-            ? currentYear
-            : (new Date().getMonth() >= 3 ? currentYear : currentYear - 1);
+          const currentPeriodYear = mode === 'calendar' ? currentYear : (new Date().getMonth() >= 3 ? currentYear : currentYear - 1);
           select.value = mode === 'calendar' ? `year_${currentPeriodYear}` : `fy_${currentPeriodYear}`;
         }
       });
@@ -6377,11 +6411,12 @@ async function deleteEditJob() {
       const currentYear = today.getFullYear();
       const mode = _profile.timeFrameMode === 'calendar' ? 'calendar' : 'financial';
       const optionsHtml = buildTimeFilterOptions(mode);
-      ['dash', 'shoots', 'pay'].forEach(prefix => {
+      ['dash', 'shoots', 'pay', 'edit'].forEach(prefix => {
         const select = document.getElementById(`${prefix}-filter-fy`);
         if (select) {
           const previousValue = select.value;
-          select.innerHTML = buildTimeFilterOptions(mode, true);
+          const records = prefix === 'edit' ? _edits : _shoots;
+          select.innerHTML = buildTimeFilterOptions(mode, true, records);
           if (previousValue && [...select.options].some(option => option.value === previousValue)) select.value = previousValue;
         }
       });
