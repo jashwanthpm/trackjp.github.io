@@ -6492,6 +6492,7 @@ async function deleteEditJob() {
     }
     
     function renderDashboard() {
+      refreshShootsYearFilterOptions();
       // ---> NEW FILTER APPLY <---
       let shoots = applyTimeFilter([..._shoots], 'dash');
       _dashFilteredShoots = shoots; // Save for Top Companies
@@ -7599,6 +7600,7 @@ async function toggleBlockDate(dateStr) {
     }
 
     function renderPaymentsList() {
+      refreshShootsYearFilterOptions();
       const q = (document.getElementById('pay-search')?.value || '').toLowerCase();
       const fs = document.getElementById('pay-filter-status')?.value || '';
       const fc = document.getElementById('pay-filter-company')?.value || '';
