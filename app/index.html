@@ -6506,54 +6506,126 @@ if (daCard) {
       renderTopCompanies();
     }
 
+    function getCompanyPaymentSummary(company) {
+      const rows = _shoots
+        .filter(s => (s.company || 'Direct') === company)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const total = rows.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+      const received = rows.reduce((sum, s) => {
+        const amount = Number(s.amount || 0);
+        return sum + (s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0);
+      }, 0);
+      const due = Math.max(total - received, 0);
+      return { rows, total, received, due, paidPct: total ? Math.min(100, received / total * 100) : 0 };
+    }
+
+    function openCompanyPaymentDetails(encodedCompany) {
+      const company = decodeURIComponent(encodedCompany);
+      const summary = getCompanyPaymentSummary(company);
+      const statusLabel = s => s.payStatus === 'done' ? 'Paid' : s.payStatus === 'part' ? 'Part-paid' : 'Pending';
+      const statusClass = s => s.payStatus === 'done'
+        ? 'bg-emerald-950/50 border-emerald-900/60 text-emerald-400'
+        : s.payStatus === 'part'
+          ? 'bg-purple-950/50 border-purple-900/60 text-purple-400'
+          : 'bg-neutral-900 border-neutral-800 text-neutral-400';
+      const shootRows = summary.rows.length ? summary.rows.map(s => {
+        const amount = Number(s.amount || 0);
+        const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
+        const balance = Math.max(amount - paid, 0);
+        const dateLabel = s.date ? ddMmm(s.date) : {dd:'—',mmm:''};
+        return `
+          <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-white truncate">${escapeHtml(s.name || 'Untitled shoot')}</p>
+                <p class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(s.event || 'Shoot')} · ${dateLabel.dd} ${dateLabel.mmm} ${s.date ? escapeHtml(s.date.slice(0,4)) : ''}</p>
+              </div>
+              <span class="shrink-0 text-[9px] uppercase tracking-wide font-bold px-2 py-1 rounded-md border ${statusClass(s)}">${statusLabel(s)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-900">
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Shoot value</p><p class="text-xs font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(amount)}</p></div>
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Received</p><p class="text-xs font-bold text-emerald-400 privacy-target mt-1">${fmtAmt(paid)}</p></div>
+              <div><p class="text-[9px] uppercase tracking-wider text-neutral-600">Balance</p><p class="text-xs font-bold ${balance > 0 ? 'text-red-400' : 'text-neutral-400'} privacy-target mt-1">${fmtAmt(balance)}</p></div>
+            </div>
+          </div>`;
+      }).join('') : '<div class="text-center py-10 text-xs text-neutral-500">No shoots recorded for this company.</div>';
+
+      const existing = document.getElementById('company-payment-details-backdrop');
+      if (existing) existing.remove();
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="company-payment-details-backdrop" class="fixed inset-0 z-[90] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeCompanyPaymentDetails()">
+          <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[88vh] overflow-hidden shadow-2xl flex flex-col">
+            <div class="p-5 border-b border-neutral-900 flex items-start gap-3 shrink-0">
+              <div class="w-10 h-10 rounded-full bg-[#c9a96e]/10 border border-[#c9a96e]/30 text-[#c9a96e] flex items-center justify-center shrink-0"><i class="ti ti-building text-lg"></i></div>
+              <div class="min-w-0 flex-1">
+                <h2 class="text-base font-bold text-white truncate">${escapeHtml(company)}</h2>
+                <p class="text-[11px] text-neutral-500 mt-0.5">${summary.rows.length} shoot${summary.rows.length !== 1 ? 's' : ''} · All-time payment summary</p>
+              </div>
+              <button onclick="closeCompanyPaymentDetails()" class="text-neutral-500 hover:text-white p-1"><i class="ti ti-x text-xl"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Shoot value</p><p class="text-sm sm:text-base font-bold text-[#c9a96e] privacy-target mt-1">${fmtAmt(summary.total)}</p></div>
+                <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Paid</p><p class="text-sm sm:text-base font-bold text-emerald-400 privacy-target mt-1">${fmtAmt(summary.received)}</p></div>
+                <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3"><p class="text-[9px] uppercase tracking-wider text-neutral-600">Remaining</p><p class="text-sm sm:text-base font-bold text-red-400 privacy-target mt-1">${fmtAmt(summary.due)}</p></div>
+              </div>
+              <div class="bg-neutral-950 border border-neutral-900 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-3"><span class="text-xs text-neutral-400">Payment progress</span><span class="text-xs font-bold text-emerald-400">${summary.paidPct.toFixed(0)}% paid</span></div>
+                <div class="h-2 rounded-full bg-neutral-800 overflow-hidden"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${summary.paidPct}%"></div></div>
+                <div class="flex items-center justify-between text-[10px]"><span class="text-emerald-400 privacy-target">Paid · ${fmtAmt(summary.received)}</span><span class="text-red-400 privacy-target">Remaining · ${fmtAmt(summary.due)}</span></div>
+              </div>
+              <div class="flex items-center justify-between pt-1"><h3 class="text-sm font-bold text-white">Shoot-wise payments</h3><span class="text-[10px] text-neutral-600">Newest first</span></div>
+              <div class="space-y-2.5">${shootRows}</div>
+            </div>
+          </div>
+        </div>`);
+      applyPrivacyUIVisibility();
+    }
+
+    function closeCompanyPaymentDetails() {
+      document.getElementById('company-payment-details-backdrop')?.remove();
+    }
+
     function renderTopCompanies() {
-  const companyStats = {};
-  const sourceData = typeof _dashFilteredShoots !== 'undefined' ? _dashFilteredShoots : _shoots;
-  
-  sourceData.forEach(s => {
+      const companyStats = {};
+      const sourceData = typeof _dashFilteredShoots !== 'undefined' ? _dashFilteredShoots : _shoots;
+      sourceData.forEach(s => {
         const comp = s.company || 'Direct';
-        if (!companyStats[comp]) {
-          companyStats[comp] = { shoots: 0, revenue: 0, pending: 0 };
-        }
+        if (!companyStats[comp]) companyStats[comp] = { shoots: 0, revenue: 0, pending: 0 };
         companyStats[comp].shoots++;
         companyStats[comp].revenue += Number(s.amount || 0);
       });
-
-  // "Due" per company is a running balance, not a per-period figure — so it's
-  // calculated from ALL shoots for that company, not just the FY-filtered set.
-  _shoots.forEach(s => {
+      _shoots.forEach(s => {
         const comp = s.company || 'Direct';
-        if (s.payStatus !== 'done' && s.date < today() && companyStats[comp]) {
-          companyStats[comp].pending += Number(s.amount || 0) - (s.payStatus === 'part' ? Number(s.partPaid || 0) : 0);
-        }
+        if (!companyStats[comp]) return;
+        const amount = Number(s.amount || 0);
+        const paid = s.payStatus === 'done' ? amount : s.payStatus === 'part' ? Math.min(Number(s.partPaid || 0), amount) : 0;
+        companyStats[comp].pending += Math.max(amount - paid, 0);
       });
 
       const topCompanies = Object.entries(companyStats)
         .map(([name, data]) => ({ name, ...data }))
         .sort((a, b) => b.revenue - a.revenue)
         .slice(0, 5);
-
       const container = document.getElementById('dash-top-companies');
+      if (!container) return;
       if (!topCompanies.length) {
         container.innerHTML = '<div class="text-center py-4 text-xs text-neutral-500">No company data</div>';
         return;
       }
-
       container.innerHTML = topCompanies.map((c, i) => `
-        <div class="bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer">
-          <div class="flex items-start justify-between mb-2">
-            <div class="flex-1">
-              <p class="text-sm font-semibold text-white">${i + 1}. ${escapeHtml(c.name)}</p>
-              <p class="text-xs text-neutral-500">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''}</p>
+        <button type="button" onclick="openCompanyPaymentDetails('${encodeURIComponent(c.name)}')" class="w-full text-left bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-[#c9a96e]/50 transition cursor-pointer">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-white truncate">${i + 1}. ${escapeHtml(c.name)}</p>
+              <p class="text-xs text-neutral-500">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''} · Tap to view payments</p>
             </div>
-            <div class="text-right">
+            <div class="text-right shrink-0">
               <p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p>
-              <p class="text-xs text-red-400 privacy-target" style="display: ${c.pending > 0 ? 'block' : 'none'}">${fmtAmt(c.pending)} due</p>
+              <p class="text-xs ${c.pending > 0 ? 'text-red-400' : 'text-emerald-400'} privacy-target">${c.pending > 0 ? fmtAmt(c.pending) + ' due' : 'Fully paid'}</p>
             </div>
           </div>
-        </div>
-      `).join('');
-
+        </button>`).join('');
       applyPrivacyUIVisibility();
     }
 
@@ -6561,51 +6633,38 @@ if (daCard) {
       const companyStats = {};
       _shoots.forEach(s => {
         const comp = s.company || 'Direct';
-        if (!companyStats[comp]) {
-          companyStats[comp] = { shoots: 0, revenue: 0, pending: 0 };
-        }
+        if (!companyStats[comp]) companyStats[comp] = { shoots: 0, revenue: 0 };
         companyStats[comp].shoots++;
         companyStats[comp].revenue += Number(s.amount || 0);
-        if (s.payStatus !== 'done' && s.date < today()) {
-          companyStats[comp].pending += Number(s.amount || 0) - (s.payStatus === 'part' ? Number(s.partPaid || 0) : 0);
-        }
       });
-
       const allCompanies = Object.entries(companyStats)
-        .map(([name, data]) => ({ name, ...data }))
+        .map(([name, data]) => ({ name, ...data, ...getCompanyPaymentSummary(name) }))
         .sort((a, b) => b.revenue - a.revenue);
-
-      const modalContent = `
-        <div class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onclick="if(event.target === this) this.remove()">
-          <div class="bg-[#0f0f0f] border border-neutral-900 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-            <div class="sticky top-0 bg-[#0f0f0f] border-b border-neutral-900 p-5 flex items-center justify-between">
-              <h2 class="text-xl font-bold text-white">All Companies (${allCompanies.length})</h2>
-              <button onclick="this.closest('.fixed').remove()" class="text-neutral-500 hover:text-white text-2xl">&times;</button>
-            </div>
-            <div class="p-5 space-y-3">
-              ${allCompanies.map((c, i) => `
-                <div class="bg-neutral-950 border border-neutral-900 rounded-lg p-4 hover:border-neutral-700 transition">
-                  <div class="flex items-start justify-between mb-2">
-                    <div class="flex-1">
-                      <p class="text-sm font-bold text-white">${i + 1}. ${escapeHtml(c.name)}</p>
-                      <p class="text-xs text-neutral-500 mt-1">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''}</p>
-                    </div>
-                    <div class="text-right">
-                      <p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p>
-                      <p class="text-xs text-red-400 privacy-target">${c.pending > 0 ? fmtAmt(c.pending) + ' due' : 'Settled'}</p>
-                    </div>
-                  </div>
-                  <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden">
-                    <div class="h-full bg-[#c9a96e]" style="width: ${(c.revenue / (allCompanies[0]?.revenue || 1) * 100)}%"></div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+      const existing = document.getElementById('all-companies-backdrop');
+      if (existing) existing.remove();
+      const list = allCompanies.length ? allCompanies.map((c, i) => `
+        <button type="button" onclick="openCompanyPaymentDetails('${encodeURIComponent(c.name)}')" class="w-full text-left bg-neutral-950 border border-neutral-900 rounded-xl p-4 hover:border-[#c9a96e]/50 transition">
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-white">${i + 1}. ${escapeHtml(c.name)}</p><p class="text-xs text-neutral-500 mt-1">${c.shoots} shoot${c.shoots !== 1 ? 's' : ''} · Tap to view payments</p></div>
+            <div class="text-right shrink-0"><p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(c.revenue)}</p><p class="text-xs ${c.due > 0 ? 'text-red-400' : 'text-emerald-400'} privacy-target">${c.due > 0 ? fmtAmt(c.due) + ' due' : 'Fully paid'}</p></div>
           </div>
-        </div>
-      `;
-      document.body.insertAdjacentHTML('beforeend', modalContent);
+          <div class="w-full h-1.5 bg-neutral-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${c.paidPct}%"></div></div>
+        </button>`).join('') : '<div class="text-center py-8 text-xs text-neutral-500">No company data yet.</div>';
+      document.body.insertAdjacentHTML('beforeend', `
+        <div id="all-companies-backdrop" class="fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-[80] p-0 sm:p-4" onclick="if(event.target===this) closeAllCompanies()">
+          <div class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-hidden flex flex-col shadow-2xl">
+            <div class="sticky top-0 bg-[#0f0f0f] border-b border-neutral-900 p-5 flex items-center justify-between shrink-0">
+              <div><h2 class="text-base font-bold text-white">All Companies</h2><p class="text-[11px] text-neutral-500 mt-0.5">${allCompanies.length} companies · Select any company for its payment details</p></div>
+              <button onclick="closeAllCompanies()" class="text-neutral-500 hover:text-white text-xl p-1"><i class="ti ti-x"></i></button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">${list}</div>
+          </div>
+        </div>`);
       applyPrivacyUIVisibility();
+    }
+
+    function closeAllCompanies() {
+      document.getElementById('all-companies-backdrop')?.remove();
     }
 
     function getShootRowHtmlTemplate(s, isDashboardFrame) {
