@@ -28,7 +28,7 @@
   </div>
   <div id="main" class="studio"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
-<script src="assets/ent.js"></script>
+<script src="/enterprise/assets/ent.js"></script>
 <script src="/enquiry/form-engine.js"></script>
 <script>
 (async function () {
@@ -48,7 +48,7 @@
     main.querySelector('#ef-retry').onclick = () => location.reload();
   };
   const esc = window.ENT && ENT.esc ? ENT.esc : (v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-  if (!window.ENT || !window.EF) throw new Error('A required Enterprise script did not load. Refresh the page to try again.');
+  if (!window.ENT || !window.EF) { const missing = [!window.ENT && 'Enterprise runtime (/enterprise/assets/ent.js)', !window.EF && 'Enquiry form engine (/enquiry/form-engine.js)'].filter(Boolean).join(' and '); throw new Error('Could not load: ' + missing + '. Check the connection and refresh.'); }
   $('ef-css').textContent = EF.CSS;
   let parentContext = null;
   try { if (window.parent && window.parent !== window) parentContext = window.parent.ENT_CTX || null; } catch (e) { /* use the local session fallback */ }
