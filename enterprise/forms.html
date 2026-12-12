@@ -32,9 +32,26 @@
 <script src="/enquiry/form-engine.js"></script>
 <script>
 (async function () {
-  const $ = id => document.getElementById(id), esc = ENT.esc;
+  const $ = id => document.getElementById(id);
+  const withTimeout = (promise, ms, message) => {
+    let timer;
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })
+    ]).finally(() => clearTimeout(timer));
+  };
+  const showBootError = (message) => {
+    const main = $('main');
+    if (!main) return;
+    main.innerHTML = '<div class="e-card e-empty" role="alert" style="grid-column:1/-1;padding:28px;text-align:center"><i class="ti ti-alert-triangle" style="font-size:24px;color:var(--warn)"></i><h2 class="text-sm font-bold text-white mt-3">Enquiry Form Studio could not start</h2><p class="e-sub mt-2" style="line-height:1.6"></p><button type="button" class="e-btn primary mt-4" id="ef-retry">Try again</button></div>';
+    main.querySelector('.e-sub').textContent = message || 'Please check your connection and try again.';
+    main.querySelector('#ef-retry').onclick = () => location.reload();
+  };
+  const esc = window.ENT && ENT.esc ? ENT.esc : (v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+  if (!window.ENT || !window.EF) throw new Error('A required Enterprise script did not load. Refresh the page to try again.');
   $('ef-css').textContent = EF.CSS;
-  const ctx = await ENT.init();
+  const ctx = await withTimeout(ENT.init(), 15000, 'Workspace sign-in is taking too long. Please try again.');
+  if (!ctx || !ctx.ws || !ctx.user) throw new Error('Your Enterprise workspace session is unavailable. Please return to Enterprise and open Enquiry Forms again.');
   if (!ENT.can(ctx.role, 'forms')) { $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-lock"></i>Only owners, admins and managers can edit enquiry forms.</div>'; return; }
   const W = ctx.ws.id, me = ctx.user.id, host = location.host || 'sakkhi.co.in';
   const SLUG_OK = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
@@ -48,13 +65,19 @@
 
   async function load() {
     try {
-      let rows = await ENT.sb('enterprise_inquiry_forms?workspace_id=eq.' + W + '&select=*&order=created_at.asc&limit=1');
-      if (!rows.length) rows = await ENT.sb('enterprise_inquiry_forms', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, created_by: me } });
+      let rows = await withTimeout(ENT.sb('enterprise_inquiry_forms?workspace_id=eq.' + W + '&select=*&order=created_at.asc&limit=1'), 15000, 'The enquiry form database request timed out.');
+      if (!rows.length) rows = await withTimeout(ENT.sb('enterprise_inquiry_forms', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, created_by: me } }), 15000, 'Creating the enquiry form timed out.');
+      if (!rows || !rows[0]) throw new Error('No enquiry form was returned by the database. Please try again.');
       form = rows[0]; draft = fromForm(form); snap = JSON.stringify(draft);
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
-      count30 = ((await ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&form_id=eq.' + form.id + '&created_at=gte.' + encodeURIComponent(since) + '&select=id')) || []).length;
+      count30 = ((await withTimeout(ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&form_id=eq.' + form.id + '&created_at=gte.' + encodeURIComponent(since) + '&select=id'), 15000, 'Loading recent enquiry counts timed out.')) || []).length;
       draw(); drawPreview(); sync();
-    } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" style="grid-column:1/-1"><i class="ti ti-alert-triangle"></i>Could not load your form: ' + esc(e.message) + '</div>'; }
+    } catch (e) {
+      const message = 'Could not load your form: ' + (e && e.message ? e.message : 'Please try again.');
+      $('main').innerHTML = '<div class="e-card e-empty" role="alert" style="grid-column:1/-1;padding:28px;text-align:center"><i class="ti ti-alert-triangle" style="font-size:24px;color:var(--warn)"></i><h2 class="text-sm font-bold text-white mt-3">Could not load your enquiry form</h2><p class="e-sub mt-2" id="ef-load-error" style="line-height:1.6"></p><button type="button" class="e-btn primary mt-4" id="ef-load-retry">Try again</button></div>';
+      $('ef-load-error').textContent = message;
+      $('ef-load-retry').onclick = load;
+    }
   }
 
   /* ---------- page ---------- */
@@ -201,7 +224,16 @@
   $('discard').onclick = async () => { if (!await ENT.confirm('Your changes will be lost.', { title: 'Discard changes?', danger: true, ok: 'Discard' })) return; draft = fromForm(form); slugState = { kind: 'current' }; draw(); drawPreview(); sync(); };
   window.addEventListener('beforeunload', e => { if (form && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   load();
-})();
+})().catch(error => {
+  console.error('[Enquiry Form Studio] Startup failed:', error);
+  const main = document.getElementById('main');
+  if (main) {
+    main.innerHTML = '<div class="e-card e-empty" role="alert" style="grid-column:1/-1;padding:28px;text-align:center"><i class="ti ti-alert-triangle" style="font-size:24px;color:var(--warn)"></i><h2 class="text-sm font-bold text-white mt-3">Enquiry Form Studio could not start</h2><p class="e-sub mt-2" id="ef-boot-error" style="line-height:1.6"></p><button type="button" class="e-btn primary mt-4" id="ef-boot-retry">Try again</button></div>';
+    const detail = error && error.message ? error.message : 'Please refresh the page and try again.';
+    main.querySelector('#ef-boot-error').textContent = detail;
+    main.querySelector('#ef-boot-retry').onclick = () => location.reload();
+  }
+});
 </script>
 </body>
 </html>
