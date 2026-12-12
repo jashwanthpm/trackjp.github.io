@@ -1754,7 +1754,7 @@
       <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 text-sm pointer-events-none"></i>
       <input type="text" id="inv-search" placeholder="Search by name, serial, category or tag code" oninput="renderInventoryList()" class="w-full bg-neutral-950 border border-neutral-900 rounded-lg pl-9 pr-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"/>
     </div>
-    <div id="inventory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    <div id="inventory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0"></div>
     <div id="inventory-empty" class="hidden text-center py-10 text-neutral-600 text-xs">
       <i class="ti ti-package text-3xl mb-2 block"></i>
       <p id="inventory-empty-text">No equipment yet. Tap "Add Equipment", or print a QR sheet, stick the tags on your gear and scan each one to assign it.</p>
@@ -1947,14 +1947,14 @@
       
       <button onclick="switchTab('account')" id="tab-account" class="nav-tab flex flex-col items-center gap-1 text-neutral-500 py-1 px-3 rounded-lg text-[10px] tracking-wide font-medium transition-all"><i class="ti ti-user-circle text-xl"></i>Account</button>
     </nav>
-    <div id="shoot-modal-backdrop" class="fixed inset-0 bg-black/80 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 opacity-0 pointer-events-none transition-opacity duration-200" onclick="handleBackdropClick(event, 'shoot-modal-backdrop')">
-      <div id="shoot-modal" class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[85vh] sm:max-h-[90vh] overflow-y-auto transform translate-y-full sm:translate-y-4 transition-transform duration-200 flex flex-col">
+    <div id="shoot-modal-backdrop" class="fixed inset-0 bg-black/80 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 pb-[env(safe-area-inset-bottom)] sm:pb-4 opacity-0 pointer-events-none transition-opacity duration-200" onclick="handleBackdropClick(event, 'shoot-modal-backdrop')">
+      <div id="shoot-modal" class="bg-[#0f0f0f] border border-neutral-900 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain transform translate-y-full sm:translate-y-4 transition-transform duration-200 flex flex-col">
         <div class="flex items-center justify-between px-5 py-4 border-b border-neutral-900 sticky top-0 z-10">
           <h3 id="shoot-modal-title" class="text-base font-bold text-white tracking-wide">Shoot Information</h3>
           <button onclick="closeShootModal()" class="text-neutral-500 hover:text-white transition"><i class="ti ti-x text-xl"></i></button>
         </div>
         
-        <div class="p-5 space-y-4 flex-1">
+        <div class="p-4 sm:p-5 space-y-4 flex-1 min-w-0">
           <input type="hidden" id="edit-shoot-id"/>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
@@ -2029,12 +2029,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1.5">
-              <label class="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">Company</label>
-              <select id="f-shoot-company" onchange="handleShootCompanyChange()" class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"></select>
-            </div>
-          </div>
+
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
@@ -12170,4 +12165,11 @@ async function executeDeleteAll() {
   }
 </script>
 </body>
-</html>
+</html>          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">Company</label>
+              <select id="f-shoot-company" onchange="handleShootCompanyChange()" class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"></select>
+            </div>
+          </div>
+
+
