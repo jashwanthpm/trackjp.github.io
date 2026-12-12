@@ -5754,6 +5754,20 @@ function renderEditingList() {
                   <div class="text-right">
                     <span class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block uppercase tracking-wider ${workStyles}">${e.work_status.replace('-', ' ')}</span>
                   </div>
+                  <div class="relative ml-auto sm:ml-0">
+                    <button onclick="toggleRowQuickActions('edit','${e.id}',event)" title="Quick actions" aria-label="Quick actions" class="p-2 bg-neutral-900 border border-neutral-800 text-neutral-300 rounded-lg hover:border-[#c9a96e] hover:text-[#c9a96e]">
+                      <i class="ti ti-dots-vertical text-sm"></i>
+                    </button>
+                    <div id="quick-actions-edit-${e.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
+                      ${e.company_name ? `<button onclick="copyQuickEditCompanyBookingLink('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button>` : ''}
+                      <button onclick="openEditJobFromQuick('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-edit text-neutral-400"></i>Edit job details</button>
+                      <div class="border-t border-neutral-800 my-1"></div>
+                      <p class="px-3 pt-1 pb-1 text-[9px] uppercase tracking-widest text-neutral-500 font-bold">Payment status</p>
+                      <button onclick="quickUpdateEditPayment('${e.id}','pending',event)" class="w-full text-left px-3 py-2 text-xs text-neutral-300 hover:bg-neutral-900 rounded-lg">Mark as Pending</button>
+                      <button onclick="quickUpdateEditPayment('${e.id}','part',event)" class="w-full text-left px-3 py-2 text-xs text-purple-300 hover:bg-neutral-900 rounded-lg">Mark as Partial</button>
+                      <button onclick="quickUpdateEditPayment('${e.id}','done',event)" class="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-neutral-900 rounded-lg">Mark as Settled</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             `;
@@ -6957,9 +6971,117 @@ if (daCard) {
         <button onclick="triggerRowWhatsApp('${s.id}', event, 'reminder')" title="WhatsApp" class="p-2 bg-emerald-950/10 text-emerald-400 rounded-lg hover:bg-emerald-900/20">
           <i class="ti ti-brand-whatsapp text-sm"></i>
         </button>
+        <div class="relative">
+          <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick actions" aria-label="Quick actions" class="p-2 bg-neutral-900 border border-neutral-800 text-neutral-300 rounded-lg hover:border-[#c9a96e] hover:text-[#c9a96e]">
+            <i class="ti ti-dots-vertical text-sm"></i>
+          </button>
+          <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
+            ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button>` : ''}
+            <button onclick="openEditShootFromQuick('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-edit text-neutral-400"></i>Edit shoot details</button>
+            <div class="border-t border-neutral-800 my-1"></div>
+            <p class="px-3 pt-1 pb-1 text-[9px] uppercase tracking-widest text-neutral-500 font-bold">Payment status</p>
+            <button onclick="quickUpdateShootPayment('${s.id}','pending',event)" class="w-full text-left px-3 py-2 text-xs text-neutral-300 hover:bg-neutral-900 rounded-lg">Mark as Pending</button>
+            <button onclick="quickUpdateShootPayment('${s.id}','part',event)" class="w-full text-left px-3 py-2 text-xs text-purple-300 hover:bg-neutral-900 rounded-lg">Mark as Partial</button>
+            <button onclick="quickUpdateShootPayment('${s.id}','done',event)" class="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-neutral-900 rounded-lg">Mark as Settled</button>
+          </div>
+        </div>
       </div>
     </div>`;
 }
+
+    function toggleRowQuickActions(type, id, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      document.querySelectorAll('[id^="quick-actions-"]').forEach(menu => {
+        if (menu.id !== `quick-actions-${type}-${id}`) menu.classList.add('hidden');
+      });
+      const menu = document.getElementById(`quick-actions-${type}-${id}`);
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function closeRowQuickActions(type, id) {
+      const menu = document.getElementById(`quick-actions-${type}-${id}`);
+      if (menu) menu.classList.add('hidden');
+    }
+
+    async function copyQuickCompanyBookingLink(shootId, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const shoot = _shoots.find(x => x.id === shootId);
+      closeRowQuickActions('shoot', shootId);
+      if (!shoot || !shoot.company) return showToast('This shoot has no company assigned.', 'error');
+      await copyBookingLink(shoot.company);
+    }
+
+    async function copyQuickEditCompanyBookingLink(editId, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const job = _edits.find(x => x.id === editId);
+      closeRowQuickActions('edit', editId);
+      if (!job || !job.company_name) return showToast('This editing job has no company assigned.', 'error');
+      await copyBookingLink(job.company_name);
+    }
+
+    function openEditShootFromQuick(id, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      closeRowQuickActions('shoot', id);
+      openEditShootModal(id);
+    }
+
+    function openEditJobFromQuick(id, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      closeRowQuickActions('edit', id);
+      openEditJobModal(id);
+    }
+
+    async function quickUpdateShootPayment(id, status, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      closeRowQuickActions('shoot', id);
+      const shoot = _shoots.find(x => x.id === id);
+      if (!shoot) return;
+      let partPaid = status === 'done' ? Number(shoot.amount || 0) : status === 'pending' ? 0 : Number(shoot.partPaid || 0);
+      if (status === 'part') {
+        const entered = prompt('Enter the total amount received so far (₹):', String(partPaid || ''));
+        if (entered === null) return;
+        partPaid = Number(entered);
+        if (!Number.isFinite(partPaid) || partPaid <= 0 || partPaid >= Number(shoot.amount || 0)) return showToast('Enter an amount greater than 0 and less than the total.', 'error');
+      }
+      const previous = { ...shoot };
+      const updated = { ...shoot, payStatus: status, partPaid };
+      try {
+        await sbFetch(`shoots?id=eq.${id}&user_id=eq.${currentUser.id}`, { method: 'PATCH', body: JSON.stringify({ pay_status: status, part_paid: partPaid }) });
+        Object.assign(shoot, updated);
+        const delta = (status === 'done' ? Number(updated.amount || 0) : status === 'part' ? partPaid : 0) - (previous.payStatus === 'done' ? Number(previous.amount || 0) : previous.payStatus === 'part' ? Number(previous.partPaid || 0) : 0);
+        logActivity('payment_update', `Payment updated: ${shoot.name}`, `${status === 'done' ? 'Settled' : status === 'part' ? 'Partial payment' : 'Marked pending'} · ${shoot.company || 'Direct client'}`, { snapshot: buildShootSnapshot(shoot), delta, companySnapshot: shoot.company ? computeCompanySnapshot(shoot.company) : null });
+        refreshCurrentView();
+        showToast('Shoot payment status updated.');
+      } catch (err) {
+        showToast('Could not update payment status.', 'error');
+      }
+    }
+
+    async function quickUpdateEditPayment(id, status, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      closeRowQuickActions('edit', id);
+      const job = _edits.find(x => x.id === id);
+      if (!job) return;
+      let partPaid = status === 'done' ? Number(job.amount || 0) : status === 'pending' ? 0 : Number(job.part_paid || 0);
+      if (status === 'part') {
+        const entered = prompt('Enter the total amount received so far (₹):', String(partPaid || ''));
+        if (entered === null) return;
+        partPaid = Number(entered);
+        if (!Number.isFinite(partPaid) || partPaid <= 0 || partPaid >= Number(job.amount || 0)) return showToast('Enter an amount greater than 0 and less than the total.', 'error');
+      }
+      const previous = { ...job };
+      const updated = { ...job, pay_status: status, part_paid: partPaid };
+      try {
+        await sbFetch(`edits?id=eq.${id}&user_id=eq.${currentUser.id}`, { method: 'PATCH', body: JSON.stringify({ pay_status: status, part_paid: partPaid }) });
+        Object.assign(job, updated);
+        const delta = (status === 'done' ? Number(updated.amount || 0) : status === 'part' ? partPaid : 0) - (previous.pay_status === 'done' ? Number(previous.amount || 0) : previous.pay_status === 'part' ? Number(previous.part_paid || 0) : 0);
+        logActivity('payment_update', `Payment updated: ${job.client_name}`, `${status === 'done' ? 'Settled' : status === 'part' ? 'Partial payment' : 'Marked pending'} · ${job.company_name || 'Direct client'}`, { snapshot: buildEditSnapshot(job), delta, companySnapshot: job.company_name ? computeCompanySnapshot(job.company_name) : null });
+        renderEditingList();
+        showToast('Editing job payment status updated.');
+      } catch (err) {
+        showToast('Could not update editing payment status.', 'error');
+      }
+    }
 
     async function acceptBookingRequest(shootId, event) {
       if (event && event.stopPropagation) event.stopPropagation();
