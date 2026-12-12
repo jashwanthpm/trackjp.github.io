@@ -5731,7 +5731,7 @@ function renderEditingList() {
             const mmm = !isNaN(dateObj) ? MONTHS[dateObj.getMonth()].slice(0,3).toUpperCase() : '---';
 
             return `
-              <div class="group relative flex items-center gap-2"><div onclick="openEditJobModal('${e.id}')" class="flex-1 min-w-0 bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="group relative flex w-full items-center gap-3"><div onclick="openEditJobModal('${e.id}')" class="flex-1 min-w-0 bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
                   <div class="w-12 h-12 bg-[#0f0f0f] border border-neutral-800 rounded-lg flex flex-col items-center justify-center flex-shrink-0">
                     <span class="text-base font-bold text-[#c9a96e] leading-tight">${dd}</span>
@@ -5749,14 +5749,14 @@ function renderEditingList() {
                 <div class="flex flex-wrap items-center gap-2 sm:gap-4 flex-shrink-0">
                   <div class="text-right">
                     <p class="text-sm font-bold text-[#c9a96e] privacy-target">${fmtAmt(e.amount)}</p>
-                    <button onclick="togglePaymentStatusMenu('edit','${e.id}',event)" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${e.pay_status === 'done' ? 'bg-emerald-950 text-emerald-400' : e.pay_status === 'part' ? 'bg-purple-950 text-purple-400' : 'bg-neutral-900 text-neutral-500'}">${e.pay_status === 'done' ? 'Settled' : e.pay_status === 'part' ? 'Partial' : 'Pending'} <i class="ti ti-chevron-down ml-0.5"></i></button>
+                    <button data-status-menu-trigger onclick="togglePaymentStatusMenu('edit','${e.id}',event)" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${e.pay_status === 'done' ? 'bg-emerald-950 text-emerald-400' : e.pay_status === 'part' ? 'bg-purple-950 text-purple-400' : 'bg-neutral-900 text-neutral-500'}">${e.pay_status === 'done' ? 'Settled' : e.pay_status === 'part' ? 'Partial' : 'Pending'} <i class="ti ti-chevron-down ml-0.5"></i></button>
                   </div>
                   <div class="text-right">
-                    <span class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block uppercase tracking-wider ${workStyles}">${e.work_status.replace('-', ' ')}</span>
+                    <button type="button" data-status-menu-trigger onclick="toggleEditWorkStatusMenu('${e.id}',event)" title="Change job status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block uppercase tracking-wider ${workStyles}">${e.work_status === 'completed' ? 'Completed' : e.work_status === 'review' ? 'Review' : e.work_status === 'pending' ? 'Pending' : 'Active'} <i class="ti ti-chevron-down ml-0.5"></i></button>
                   </div>
                 </div>
               </div>
-              <div class="relative flex-shrink-0">
+              <div class="relative flex w-8 flex-shrink-0 justify-center">
                 <button onclick="toggleRowQuickActions('edit','${e.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
                 <div id="quick-actions-edit-${e.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
                   ${e.company_name ? `<button onclick="copyQuickEditCompanyBookingLink('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickEditCompanyLedgerLink('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
@@ -6959,10 +6959,9 @@ if (daCard) {
           <button onclick="rejectBookingRequest('${s.id}', event)" title="Reject" class="p-2 bg-red-950/20 text-red-400 rounded-lg hover:bg-red-900/30"><i class="ti ti-x text-sm"></i></button>
         ` : ''}
         <button onclick="triggerRowWhatsApp('${s.id}', event, 'reminder')" title="WhatsApp" class="p-2 bg-emerald-950/10 text-emerald-400 rounded-lg hover:bg-emerald-900/20"><i class="ti ti-brand-whatsapp text-sm"></i></button>
-        <button onclick="togglePaymentStatusMenu('shoot','${s.id}',event)" title="Payment status" class="text-[9px] px-2 py-1 rounded font-bold ${s.payStatus === 'done' ? 'bg-emerald-950 text-emerald-400' : s.payStatus === 'part' ? 'bg-purple-950 text-purple-300' : 'bg-neutral-900 text-neutral-400'}">${s.payStatus === 'done' ? 'Settled' : s.payStatus === 'part' ? 'Partial' : 'Pending'} <i class="ti ti-chevron-down ml-0.5"></i></button>
       </div>
     </div>
-    <div class="relative flex-shrink-0">
+    <div class="relative flex w-8 flex-shrink-0 justify-center">
       <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
       <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
         ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickCompanyLedgerLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
@@ -6972,7 +6971,7 @@ if (daCard) {
 }
 
     function closeInlineStatusMenus() {
-      document.querySelectorAll('[id^="payment-menu-"], [id^="expense-menu-"]').forEach(menu => menu.remove());
+      document.querySelectorAll('[id^="payment-menu-"], [id^="expense-menu-"], [id^="work-status-menu-"]').forEach(menu => menu.remove());
     }
 
     function placeInlineStatusMenu(menu, button) {
@@ -7006,6 +7005,11 @@ if (daCard) {
       placeInlineStatusMenu(menu, button);
     }
 
+    document.addEventListener('click', function(event) {
+      if (event.target.closest('[data-status-menu-trigger]') || event.target.closest('[id^="payment-menu-"], [id^="expense-menu-"], [id^="work-status-menu-"]')) return;
+      closeInlineStatusMenus();
+    });
+
     function togglePaymentStatusMenu(type, id, event) {
       if (event && event.stopPropagation) event.stopPropagation();
       const menuId = `payment-menu-${type}-${id}`;
@@ -7018,6 +7022,38 @@ if (daCard) {
         { value: 'part', label: 'Partial', active: 'text-purple-300' },
         { value: 'done', label: 'Settled', active: 'text-emerald-300' }
       ], value => type === 'shoot' ? quickUpdateShootPayment(id, value) : quickUpdateEditPayment(id, value));
+    }
+
+    function toggleEditWorkStatusMenu(id, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const menuId = `work-status-menu-edit-${id}`;
+      if (document.getElementById(menuId)) { closeInlineStatusMenus(); return; }
+      const job = _edits.find(x => x.id === id);
+      if (!job || !event?.currentTarget) return;
+      buildInlineStatusMenu(menuId, event.currentTarget, 'work-status', job.work_status || 'editing', [
+        { value: 'pending', label: 'Pending', active: 'text-neutral-200' },
+        { value: 'editing', label: 'Active', active: 'text-blue-300' },
+        { value: 'review', label: 'Review', active: 'text-amber-300' },
+        { value: 'completed', label: 'Completed', active: 'text-emerald-300' }
+      ], value => quickUpdateEditWorkStatus(id, value));
+    }
+
+    async function quickUpdateEditWorkStatus(id, status) {
+      const job = _edits.find(x => x.id === id);
+      if (!job) return;
+      const previous = job.work_status;
+      try {
+        await sbFetch(`edits?id=eq.${id}&user_id=eq.${currentUser.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ work_status: status })
+        });
+        job.work_status = status;
+        logActivity('edit_update', `Editing job status updated: ${job.client_name}`, `${previous || 'Active'} → ${status}`);
+        renderEditingList();
+        showToast('Editing job status updated.');
+      } catch (err) {
+        showToast('Could not update editing job status.', 'error');
+      }
     }
 
     function toggleExpenseStatusMenu(id, event) {
@@ -8033,12 +8069,12 @@ async function toggleBlockDate(dateStr) {
                     <div class="flex flex-wrap items-center gap-2 sm:gap-4 flex-shrink-0">
                       <div class="text-right">
                         <p class="text-sm font-bold text-[#c9a96e] privacy-target">Rs. ${Number(s.amount || 0).toLocaleString('en-IN')}</p>
-                        <button type="button" onclick="togglePaymentStatusMenu('shoot','${s.id}',event)" title="Payment status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${paymentBadgeColor}">${paymentLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
+                        <button type="button" data-status-menu-trigger onclick="togglePaymentStatusMenu('shoot','${s.id}',event)" title="Payment status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${paymentBadgeColor}">${paymentLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
                       </div>
                       ${Number(s.expense || 0) > 0 ? `
                       <div class="text-right">
                         <p class="text-sm font-bold text-amber-500 privacy-target">Rs. ${Number(s.expense).toLocaleString('en-IN')}</p>
-                        <button type="button" onclick="toggleExpenseStatusMenu('${s.id}',event)" title="Expense status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${expenseBadgeColor}">${expenseLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
+                        <button type="button" data-status-menu-trigger onclick="toggleExpenseStatusMenu('${s.id}',event)" title="Expense status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${expenseBadgeColor}">${expenseLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
                       </div>` : ''}
                       
                       <div class="flex items-center gap-1 sm:ml-2">
@@ -8048,7 +8084,7 @@ async function toggleBlockDate(dateStr) {
                       </div>
                     </div>
                   </div>
-                  <div class="relative flex-shrink-0">
+                  <div class="relative flex w-8 flex-shrink-0 justify-center">
                     <button onclick="toggleRowQuickActions('ledger','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
                     <div id="quick-actions-ledger-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
                       ${s.company ? `<button onclick="copyQuickLedgerBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickLedgerPortalLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
