@@ -53,7 +53,7 @@ function seed() {
 async function open(file, { db, url, user = 'u-owner', token = 'good', extra, search = '' } = {}) {
   db = db || makeDb(seed());
   db.tokenOk.add(token); db.userOf = Object.assign(db.userOf || {}, { [token]: user });
-  let html = fs.readFileSync(path.join(ROOT, file), 'utf8').replace('<script src="assets/ent.js"></script>', '<script>' + ENT_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/<script\s+src=["'](?:\/enterprise\/assets\/ent\.js|assets\/ent\.js)["']\s*><\/script>/i, '<script>' + ENT_JS + '</script>');
   html = html.replace('<script src="assets/invoice.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice.js'), 'utf8') + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const blobs = [];
