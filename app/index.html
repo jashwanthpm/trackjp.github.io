@@ -5757,7 +5757,7 @@ function renderEditingList() {
                 </div>
               </div>
               <div class="relative flex-shrink-0">
-                <button onclick="toggleRowQuickActions('edit','${e.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
+                <button onclick="toggleRowQuickActions('edit','${e.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
                 <div id="quick-actions-edit-${e.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
                   ${e.company_name ? `<button onclick="copyQuickEditCompanyBookingLink('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickEditCompanyLedgerLink('${e.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
                 </div>
@@ -6967,29 +6967,99 @@ if (daCard) {
       <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
         ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickCompanyLedgerLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
       </div>
+    </div>
     </div>`;
 }
 
+    function closeInlineStatusMenus() {
+      document.querySelectorAll('[id^="payment-menu-"], [id^="expense-menu-"]').forEach(menu => menu.remove());
+    }
+
+    function placeInlineStatusMenu(menu, button) {
+      const rect = button.getBoundingClientRect();
+      menu.style.position = 'fixed';
+      menu.style.top = (rect.bottom + 4) + 'px';
+      menu.style.left = Math.max(8, Math.min(rect.right - 144, window.innerWidth - 152)) + 'px';
+      menu.style.zIndex = '9999';
+      menu.style.maxHeight = 'min(180px, calc(100vh - ' + (rect.bottom + 12) + 'px))';
+      menu.style.overflowY = 'auto';
+    }
+
+    function buildInlineStatusMenu(id, button, kind, status, choices, onSelect) {
+      closeInlineStatusMenus();
+      const menu = document.createElement('div');
+      menu.id = id;
+      menu.className = 'min-w-[136px] bg-[#0a0a0a] border border-neutral-800 rounded-lg shadow-2xl p-1';
+      menu.addEventListener('click', e => e.stopPropagation());
+      menu.innerHTML = choices.map(choice => `
+        <button type="button" class="w-full text-left px-3 py-2 text-xs rounded hover:bg-neutral-900 ${status === choice.value ? choice.active : 'text-neutral-300'}">${choice.label}</button>
+      `).join('');
+      [...menu.querySelectorAll('button')].forEach((item, index) => {
+        item.addEventListener('click', e => {
+          e.stopPropagation();
+          const choice = choices[index];
+          closeInlineStatusMenus();
+          onSelect(choice.value, e);
+        });
+      });
+      document.body.appendChild(menu);
+      placeInlineStatusMenu(menu, button);
+    }
+
     function togglePaymentStatusMenu(type, id, event) {
       if (event && event.stopPropagation) event.stopPropagation();
-      document.querySelectorAll('[id^="payment-menu-"]').forEach(menu => {
-        if (menu.id !== `payment-menu-${type}-${id}`) menu.classList.add('hidden');
-      });
-      const menu = document.getElementById(`payment-menu-${type}-${id}`);
-      if (menu) menu.classList.toggle('hidden');
-      else {
-        const record = type === 'shoot' ? _shoots.find(x => x.id === id) : _edits.find(x => x.id === id);
-        if (!record) return;
-        const status = type === 'shoot' ? record.payStatus : record.pay_status;
-        const button = event.currentTarget;
-        const wrap = document.createElement('div');
-        wrap.id = `payment-menu-${type}-${id}`;
-        wrap.className = 'absolute z-[95] mt-1 right-0 min-w-[132px] bg-[#0a0a0a] border border-neutral-800 rounded-lg shadow-xl p-1';
-        wrap.innerHTML = `<button class="w-full text-left px-3 py-2 text-xs rounded hover:bg-neutral-900 ${status === 'pending' ? 'text-[#c9a96e]' : 'text-neutral-300'}" onclick="quickUpdate${type === 'shoot' ? 'Shoot' : 'Edit'}Payment('${id}','pending',event)">Pending</button><button class="w-full text-left px-3 py-2 text-xs rounded hover:bg-neutral-900 ${status === 'part' ? 'text-purple-300' : 'text-neutral-300'}" onclick="quickUpdate${type === 'shoot' ? 'Shoot' : 'Edit'}Payment('${id}','part',event)">Partial</button><button class="w-full text-left px-3 py-2 text-xs rounded hover:bg-neutral-900 ${status === 'done' ? 'text-emerald-300' : 'text-neutral-300'}" onclick="quickUpdate${type === 'shoot' ? 'Shoot' : 'Edit'}Payment('${id}','done',event)">Settled</button>`;
-        button.parentElement.style.position = 'relative';
-        button.parentElement.appendChild(wrap);
+      const menuId = `payment-menu-${type}-${id}`;
+      if (document.getElementById(menuId)) { closeInlineStatusMenus(); return; }
+      const record = type === 'shoot' ? _shoots.find(x => x.id === id) : _edits.find(x => x.id === id);
+      if (!record || !event?.currentTarget) return;
+      const status = type === 'shoot' ? record.payStatus : record.pay_status;
+      buildInlineStatusMenu(menuId, event.currentTarget, 'payment', status, [
+        { value: 'pending', label: 'Pending', active: 'text-[#c9a96e]' },
+        { value: 'part', label: 'Partial', active: 'text-purple-300' },
+        { value: 'done', label: 'Settled', active: 'text-emerald-300' }
+      ], value => type === 'shoot' ? quickUpdateShootPayment(id, value) : quickUpdateEditPayment(id, value));
+    }
+
+    function toggleExpenseStatusMenu(id, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const menuId = `expense-menu-${id}`;
+      if (document.getElementById(menuId)) { closeInlineStatusMenus(); return; }
+      const shoot = _shoots.find(x => x.id === id);
+      if (!shoot || !event?.currentTarget) return;
+      buildInlineStatusMenu(menuId, event.currentTarget, 'expense', shoot.expenseStatus || 'pending', [
+        { value: 'pending', label: 'Pending', active: 'text-amber-300' },
+        { value: 'settled', label: 'Settled', active: 'text-emerald-300' }
+      ], value => quickUpdateShootExpenseStatus(id, value));
+    }
+
+    async function quickUpdateShootExpenseStatus(id, status) {
+      const shoot = _shoots.find(x => x.id === id);
+      if (!shoot) return;
+      try {
+        await sbFetch(`shoots?id=eq.${id}&user_id=eq.${currentUser.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ expense_status: status })
+        });
+        shoot.expenseStatus = status;
+        logActivity('expense_update', `Expense status updated: ${shoot.name}`, status === 'settled' ? 'Expense marked settled' : 'Expense marked pending');
+        refreshCurrentView();
+        showToast('Expense status updated.');
+      } catch (err) {
+        showToast('Could not update expense status.', 'error');
       }
     }
+
+    document.addEventListener('click', function(event) {
+      if (!event.target.closest('[id^="payment-menu-"], [id^="expense-menu-"]') &&
+          !event.target.closest('button[title="Payment status"], button[title="Expense status"]')) {
+        closeInlineStatusMenus();
+      }
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') closeInlineStatusMenus();
+    });
+    window.addEventListener('resize', closeInlineStatusMenus);
+    window.addEventListener('scroll', closeInlineStatusMenus, true);
 
     async function copyQuickCompanyLedgerLink(shootId, event) {
       if (event && event.stopPropagation) event.stopPropagation();
@@ -7927,7 +7997,8 @@ async function toggleBlockDate(dateStr) {
                 const expenseLabel = s.expenseStatus === 'settled' ? 'Settled' : 'Pending';
 
                 return `
-                  <div class="bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" onclick="openEditShootModal('${s.id}')">
+                  <div class="group relative flex items-center gap-2">
+                  <div class="flex-1 min-w-0 bg-neutral-950 border border-neutral-900 rounded-lg p-3 hover:border-neutral-700 transition cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" onclick="openEditShootModal('${s.id}')">
                     <div class="flex items-center gap-3 min-w-0 flex-1">
                       <div class="w-12 h-12 bg-[#0f0f0f] border border-neutral-800 rounded-lg flex flex-col items-center justify-center flex-shrink-0">
                         <span class="text-base font-bold text-[#c9a96e] leading-tight">${dd}</span>
@@ -7946,12 +8017,12 @@ async function toggleBlockDate(dateStr) {
                     <div class="flex flex-wrap items-center gap-2 sm:gap-4 flex-shrink-0">
                       <div class="text-right">
                         <p class="text-sm font-bold text-[#c9a96e] privacy-target">Rs. ${Number(s.amount || 0).toLocaleString('en-IN')}</p>
-                        <span class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${paymentBadgeColor}">${paymentLabel}</span>
+                        <button type="button" onclick="togglePaymentStatusMenu('shoot','${s.id}',event)" title="Payment status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${paymentBadgeColor}">${paymentLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
                       </div>
                       ${Number(s.expense || 0) > 0 ? `
                       <div class="text-right">
                         <p class="text-sm font-bold text-amber-500 privacy-target">Rs. ${Number(s.expense).toLocaleString('en-IN')}</p>
-                        <span class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${expenseBadgeColor}">${expenseLabel}</span>
+                        <button type="button" onclick="toggleExpenseStatusMenu('${s.id}',event)" title="Expense status" class="text-[9px] px-2 py-1 font-bold rounded mt-1 inline-block ${expenseBadgeColor}">${expenseLabel} <i class="ti ti-chevron-down ml-0.5"></i></button>
                       </div>` : ''}
                       
                       <div class="flex items-center gap-1 sm:ml-2">
@@ -7960,6 +8031,13 @@ async function toggleBlockDate(dateStr) {
                         </button>
                       </div>
                     </div>
+                  </div>
+                  <div class="relative flex-shrink-0">
+                    <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
+                    <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
+                      ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickCompanyLedgerLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
+                    </div>
+                  </div>
                   </div>
                 `;
               }).join('')}
