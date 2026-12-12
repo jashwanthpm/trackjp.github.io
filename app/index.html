@@ -861,9 +861,9 @@
             <i class="ti ti-search text-neutral-500"></i>
             <input type="text" id="pay-search" placeholder="Filter by name..." class="w-full bg-transparent text-sm border-none outline-none text-white placeholder-neutral-600" oninput="debouncedPaySearch()"/>
           </div>
-          <select class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition" id="pay-filter-stage" onchange="renderPaymentsList()" title="Completed shoots are the ones whose payment is due">
+          <select class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition" id="pay-filter-stage" onchange="renderPaymentsList()" title="Choose which shoots to show in the ledger">
+            <option value="completed" selected>Completed Shoots</option>
             <option value="">All Shoots</option>
-            <option value="completed">Completed Shoots</option>
             <option value="upcoming">Upcoming Shoots</option>
           </select>
           <select class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition" id="pay-filter-company" onchange="renderPaymentsList()">
@@ -7500,15 +7500,9 @@ async function toggleBlockDate(dateStr) {
       const fe = document.getElementById('pay-filter-expenses')?.value || '';
       const fst = document.getElementById('pay-filter-stage')?.value || ''; // '', 'completed' or 'upcoming'
 
-      // ---> NEW FILTER APPLY <---
-      // Pending dues don't expire when a financial year ends. If the user is
-      // specifically looking for pending payments or pending expenses, show
-      // them regardless of which FY / custom date range is selected — a
-      // shoot from 2 years ago that's still unpaid is still relevant today.
-      const showingPendingOnly = fs === 'pending' || fs === 'part' || fe === 'pending';
-      let baseShoots = showingPendingOnly
-        ? _shoots.filter(s => s.amount)
-        : applyTimeFilter(_shoots.filter(s => s.amount), 'pay');
+      // Keep the selected Financial/Calendar Year in control of the ledger,
+      // including when the user filters for pending payments or expenses.
+      let baseShoots = applyTimeFilter(_shoots.filter(s => s.amount), 'pay');
 
       // ONLY DECLARE THIS ONCE
       let filtered = baseShoots.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -7547,21 +7541,16 @@ async function toggleBlockDate(dateStr) {
       const expenses = filtered.reduce((a, s) => a + Number(s.expense || 0), 0);
       const expensesSettled = filtered.reduce((a, s) => s.expenseStatus === 'settled' ? a + Number(s.expense || 0) : a, 0);
 
-      // Pending money doesn't expire when a financial year ends, so the
-      // headline "Amount Pending" / "Pending" expense figures are always
-      // computed across ALL TIME (still respecting company/search filters,
-      // just never the FY/date range) — a due from 2 years ago should never
-      // silently vanish just because you're viewing a newer FY.
-      let pendingBase = _shoots.filter(s => s.amount);
+      // Amount Pending follows the selected year and shoot-stage filter.
+      // Completed is the default; All Shoots includes both completed and upcoming.
+      let pendingBase = applyTimeFilter(_shoots.filter(s => s.amount), 'pay');
       if (q) pendingBase = pendingBase.filter(s => (s.name || '').toLowerCase().includes(q));
       if (fc) pendingBase = pendingBase.filter(s => s.company === fc);
       const tdLedger = today();
-      // By default (and for "Completed Shoots") this is what's due on shoots
-      // that are done. Choose "Upcoming Shoots" and it shows what's still
-      // pending on those instead.
-      const pendingOfUpcoming = fst === 'upcoming';
+      const pendingStageLabel = fst === 'upcoming' ? 'Upcoming Shoots' : fst === 'completed' ? 'Completed Shoots' : 'All Shoots';
       const outstanding = pendingBase.reduce((a, s) => {
-        if (pendingOfUpcoming ? s.date < tdLedger : s.date >= tdLedger) return a;
+        if (fst === 'upcoming' && s.date < tdLedger) return a;
+        if (fst === 'completed' && s.date >= tdLedger) return a;
         if (s.payStatus === 'pending') return a + Number(s.amount || 0);
         if (s.payStatus === 'part') return a + (Number(s.amount || 0) - Number(s.partPaid || 0));
         return a;
@@ -7582,10 +7571,10 @@ async function toggleBlockDate(dateStr) {
             <div class="text-2xl font-bold tracking-tight text-emerald-400 mt-1 privacy-target">${fmtAmt(captured)}</div>
             <div class="text-[10px] text-emerald-600/60 mt-auto pt-2">Settled payments</div>
           </div>
-          <div onclick="document.getElementById('pay-filter-status').value='pending'; document.getElementById('pay-filter-expenses').value=''; document.getElementById('pay-filter-stage').value=(document.getElementById('pay-filter-stage').value==='upcoming'?'upcoming':'completed'); document.getElementById('pay-filter-fy').value='all'; handleTimeFilterChange('pay','renderPaymentsList');" class="bg-neutral-950 border border-neutral-800 rounded-xl p-4 hover:border-neutral-700 hover:bg-red-950/20 transition flex flex-col cursor-pointer" title="Pending dues on completed shoots — across all time">
+          <div onclick="document.getElementById('pay-filter-status').value='pending'; document.getElementById('pay-filter-expenses').value=''; renderPaymentsList();" class="bg-neutral-950 border border-neutral-800 rounded-xl p-4 hover:border-neutral-700 hover:bg-red-950/20 transition flex flex-col cursor-pointer" title="View pending dues for the selected year and shoot filter">
             <div class="text-[10px] font-bold text-red-400 uppercase tracking-wider">Amount Pending</div>
             <div class="text-2xl font-bold tracking-tight text-red-400 mt-1 privacy-target">${fmtAmt(outstanding)}</div>
-            <div class="text-[10px] text-red-600/60 mt-auto pt-2">Pending • ${pendingOfUpcoming ? 'Upcoming Shoots' : 'Completed Shoots'}</div>
+            <div class="text-[10px] text-red-600/60 mt-auto pt-2">Pending · ${pendingStageLabel}</div>
           </div>
           <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-4 hover:border-neutral-700 transition flex flex-col cursor-pointer" onclick="document.getElementById('pay-filter-expenses').value=''; document.getElementById('pay-filter-status').value=''; document.getElementById('pay-filter-stage').value=''; renderPaymentsList();" title="View All Expenses">
             <div class="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Total Expenses</div>
