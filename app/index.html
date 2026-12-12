@@ -6679,7 +6679,9 @@ if (daCard) {
     }
 
     function showAllCompanies() {
-      const stats = getCompanyStatsForMode(_companyViewMode);
+      _companyViewMode = 'all';
+      renderTopCompanies();
+      const stats = getCompanyStatsForMode('all');
       const allCompanies = Object.entries(stats).map(([name,data])=>({name,...data,...getCompanyPaymentSummary(name,'all')})).sort((a,b)=>b.revenue-a.revenue);
       document.getElementById('all-companies-backdrop')?.remove();
       const list = allCompanies.length ? allCompanies.map((c,i)=>`
