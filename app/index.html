@@ -6963,7 +6963,7 @@ if (daCard) {
       </div>
     </div>
     <div class="relative flex-shrink-0">
-      <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
+      <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
       <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
         ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickCompanyLedgerLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
       </div>
@@ -7060,6 +7060,22 @@ if (daCard) {
     });
     window.addEventListener('resize', closeInlineStatusMenus);
     window.addEventListener('scroll', closeInlineStatusMenus, true);
+
+    async function copyQuickLedgerBookingLink(shootId, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const shoot = _shoots.find(x => x.id === shootId);
+      closeRowQuickActions('ledger', shootId);
+      if (!shoot || !shoot.company) return showToast('This shoot has no company assigned.', 'error');
+      await copyBookingLink(shoot.company);
+    }
+
+    async function copyQuickLedgerPortalLink(shootId, event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      const shoot = _shoots.find(x => x.id === shootId);
+      closeRowQuickActions('ledger', shootId);
+      if (!shoot || !shoot.company) return showToast('This shoot has no company assigned.', 'error');
+      await copyCompanyLedgerLink(shoot.company);
+    }
 
     async function copyQuickCompanyLedgerLink(shootId, event) {
       if (event && event.stopPropagation) event.stopPropagation();
@@ -8033,9 +8049,9 @@ async function toggleBlockDate(dateStr) {
                     </div>
                   </div>
                   <div class="relative flex-shrink-0">
-                    <button onclick="toggleRowQuickActions('shoot','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
-                    <div id="quick-actions-shoot-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
-                      ${s.company ? `<button onclick="copyQuickCompanyBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickCompanyLedgerLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
+                    <button onclick="toggleRowQuickActions('ledger','${s.id}',event)" title="Quick links" aria-label="Quick links" class="opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition p-2 text-neutral-500 hover:text-[#c9a96e] rounded-lg"><i class="ti ti-dots-vertical"></i></button>
+                    <div id="quick-actions-ledger-${s.id}" class="hidden absolute right-0 top-full mt-1 z-[90] w-52 bg-[#0a0a0a] border border-neutral-800 rounded-xl shadow-2xl p-1.5 text-left" onclick="event.stopPropagation()">
+                      ${s.company ? `<button onclick="copyQuickLedgerBookingLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-link text-[#c9a96e]"></i>Copy company booking link</button><button onclick="copyQuickLedgerPortalLink('${s.id}',event)" class="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-200 hover:bg-neutral-900 rounded-lg"><i class="ti ti-receipt text-[#c9a96e]"></i>Copy company ledger link</button>` : '<p class="px-3 py-2 text-xs text-neutral-500">No company links available</p>'}
                     </div>
                   </div>
                   </div>
