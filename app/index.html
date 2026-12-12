@@ -2012,7 +2012,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
               <label class="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">Company</label>
-              <select id="f-shoot-company" class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"></select>
+              <select id="f-shoot-company" onchange="handleShootCompanyChange()" class="bg-neutral-950 border border-neutral-900 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-[#c9a96e] transition"></select>
             </div>
           </div>
 
@@ -8948,6 +8948,10 @@ async function toggleBlockDate(dateStr) {
       }
 
       closeCompanySettingsModal();
+      if (isNew && _returnToShootAfterCompanyCreate) {
+        _returnToShootAfterCompanyCreate = false;
+        populateShootCompanySelect(name);
+      }
       renderSettings(); renderShootsList(); renderPayments();
       if (typeof renderEditingList === 'function') renderEditingList();
       showToast(isNew ? `${name} added.` : 'Company settings saved.', 'success');
@@ -10758,6 +10762,22 @@ async function toggleBlockDate(dateStr) {
       }
     }
 
+    let _returnToShootAfterCompanyCreate = false;
+
+    function populateShootCompanySelect(selected = '') {
+      const cSel = document.getElementById('f-shoot-company');
+      if (!cSel) return;
+      cSel.innerHTML = '<option value="">None</option>' + _companies.map(c => { const n = companyName(c); return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join('') + '<option value="__add_company__">＋ Add New Company…</option>';
+      cSel.value = selected || '';
+    }
+
+    function handleShootCompanyChange() {
+      const cSel = document.getElementById('f-shoot-company');
+      if (!cSel || cSel.value !== '__add_company__') return;
+      _returnToShootAfterCompanyCreate = true;
+      cSel.value = '';
+      openCompanySettingsModal(-1, '');
+    }
     function openAddShootModal(dateStr) {
       if (!_isSubActive && !isDemoMode) {
     showToast('Your subscription is expired. Please renew to add shoots.', 'error');
@@ -10770,10 +10790,7 @@ async function toggleBlockDate(dateStr) {
       document.getElementById('modal-whatsapp-btn').classList.add('hidden');
       clearModalFields();
       
-      const cSel = document.getElementById('f-shoot-company');
-      if (cSel) {
-        cSel.innerHTML = '<option value="">None</option>' + _companies.map(c => { const n = companyName(c); return `<option value="${n}">${n}</option>`; }).join('');
-      }
+      populateShootCompanySelect();
 
       const lSel = document.getElementById('f-shoot-loc');
       if (lSel) {
@@ -10806,11 +10823,7 @@ async function toggleBlockDate(dateStr) {
       document.getElementById('f-shoot-pay-status').value = s.payStatus || 'pending';
       document.getElementById('f-shoot-part-paid').value = s.partPaid || '';
       
-      const cSel = document.getElementById('f-shoot-company');
-      if (cSel) {
-        cSel.innerHTML = '<option value="">None</option>' + _companies.map(c => { const n = companyName(c); return `<option value="${n}">${n}</option>`; }).join('');
-        if (s && s.company) cSel.value = s.company;
-      }
+      populateShootCompanySelect(s && s.company ? s.company : '');
 
       const lSel = document.getElementById('f-shoot-loc');
       if (lSel) {
