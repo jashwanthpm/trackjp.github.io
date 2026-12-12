@@ -6322,9 +6322,9 @@ async function deleteEditJob() {
           }).filter(year => Number.isInteger(year) && year > currentPeriodYear))].sort((a, b) => a - b)
         : [];
       const currentOption = mode === 'calendar'
-        ? `<option value="year_${currentPeriodYear}">${currentPeriodYear} (Current)</option>`
-        : `<option value="fy_${currentPeriodYear}">FY ${currentPeriodYear}-${String(currentPeriodYear + 1).slice(2)} (Current)</option>`;
-      const futureOptions = futureYears.map(year => mode === 'calendar'
+        ? `<option value="year_${currentPeriodYear}" selected>${currentPeriodYear} (Current)</option>`
+        : `<option value="fy_${currentPeriodYear}" selected>FY ${currentPeriodYear}-${String(currentPeriodYear + 1).slice(2)} (Current)</option>`;
+      const futureOptions = [...futureYears].sort((a, b) => b - a).map(year => mode === 'calendar'
         ? `<option value="year_${year}">${year}${year === currentPeriodYear + 1 ? ' (Next Year)' : ''}</option>`
         : `<option value="fy_${year}">FY ${year}-${String(year + 1).slice(2)}${year === currentPeriodYear + 1 ? ' (Next)' : ''}</option>`).join('');
       const pastOptions = [1, 2].map(offset => {
@@ -7398,15 +7398,23 @@ async function toggleBlockDate(dateStr) {
       if (fc) statsFiltered = statsFiltered.filter(s => s.company === fc);
       if (fl) statsFiltered = statsFiltered.filter(s => s.location === fl);
 
-      const nextPeriodBounds = getNextShootsPeriodBounds('shoots');
-      const nextPeriodStats = nextPeriodBounds
-        ? _shoots.filter(s => s.date >= nextPeriodBounds.start && s.date <= nextPeriodBounds.end)
+      const selectedPeriodValue = document.getElementById('shoots-filter-fy')?.value || 'all';
+      const selectedPeriodYear = selectedPeriodValue.startsWith('year_') ? parseInt(selectedPeriodValue.slice(5), 10)
+        : selectedPeriodValue.startsWith('fy_') ? parseInt(selectedPeriodValue.slice(3), 10) : null;
+      const getShootPeriodYear = s => {
+        if (!/^\d{4}-\d{2}-\d{2}/.test(s.date || '')) return null;
+        const year = parseInt(s.date.slice(0, 4), 10);
+        const month = parseInt(s.date.slice(5, 7), 10);
+        return _profile.timeFrameMode === 'calendar' ? year : (month >= 4 ? year : year - 1);
+      };
+      const futurePeriodShoots = selectedPeriodYear !== null && selectedPeriodValue !== 'all'
+        ? _shoots.filter(s => getShootPeriodYear(s) > selectedPeriodYear && s.date >= td)
             .filter(s => (!q || (s.name + (s.location || '') + (s.company || '') + (s.notes || '')).toLowerCase().includes(q)))
             .filter(s => (!fc || s.company === fc))
             .filter(s => (!fl || s.location === fl))
         : [];
       const totalShoots = statsFiltered.length;
-      const upcomingShoots = statsFiltered.filter(s => s.date >= td).length + nextPeriodStats.filter(s => s.date >= td).length;
+      const upcomingShoots = statsFiltered.filter(s => s.date >= td).length + futurePeriodShoots.length;
       const completedShoots = statsFiltered.filter(s => s.date < td).length;
 
       // 2. Dynamic Label for the cards (e.g., "(Colors & Emotions)")
@@ -7446,40 +7454,34 @@ async function toggleBlockDate(dateStr) {
 
       // 5. Final list filtering (Timeline)
       let filtered = statsFiltered.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      let nextPeriodFiltered = [];
+      let futurePeriodGroups = {};
       if (ft === 'upcoming') {
         filtered = filtered.filter(s => s.date >= td).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        const selectedPeriodValue = document.getElementById('shoots-filter-fy')?.value || 'all';
-        if (nextPeriodBounds && selectedPeriodValue !== 'all') {
-          nextPeriodFiltered = nextPeriodStats.filter(s => s.date >= td)
-            .filter(s => !filtered.some(current => current.id === s.id))
-            .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        }
+        const currentIds = new Set(filtered.map(s => s.id));
+        futurePeriodShoots.forEach(s => {
+          if (currentIds.has(s.id)) return;
+          const periodYear = getShootPeriodYear(s);
+          if (!futurePeriodGroups[periodYear]) futurePeriodGroups[periodYear] = [];
+          futurePeriodGroups[periodYear].push(s);
+        });
+        Object.values(futurePeriodGroups).forEach(items => items.sort((a, b) => (a.date || '').localeCompare(b.date || '')));
       } else if (ft === 'completed') {
         filtered = filtered.filter(s => s.date < td);
       }
 
       const needsApproval = filtered.filter(s => s.bookingStatus !== 'confirmed');
       const scheduled = filtered.filter(s => s.bookingStatus === 'confirmed');
-      const nextNeedsApproval = nextPeriodFiltered.filter(s => s.bookingStatus !== 'confirmed');
-      const nextScheduled = nextPeriodFiltered.filter(s => s.bookingStatus === 'confirmed');
       const grouped = {};
       scheduled.forEach(s => {
         const monthKey = s.date.slice(0, 7);
         if (!grouped[monthKey]) grouped[monthKey] = [];
         grouped[monthKey].push(s);
       });
-      const nextGrouped = {};
-      nextScheduled.forEach(s => {
-        const monthKey = s.date.slice(0, 7);
-        if (!nextGrouped[monthKey]) nextGrouped[monthKey] = [];
-        nextGrouped[monthKey].push(s);
-      });
 
-      const targetContainer = document.getElementById('shoots-list');
+            const targetContainer = document.getElementById('shoots-list');
       if (!targetContainer) return;
       
-      if (!filtered.length && !nextPeriodFiltered.length) {
+      if (!filtered.length && !Object.keys(futurePeriodGroups).length) {
         const fySelect = document.getElementById('shoots-filter-fy');
         const fyValue = fySelect?.value || 'all';
         const fyLabel = fySelect ? (fySelect.options[fySelect.selectedIndex]?.text || 'All Time') : 'All Time';
@@ -7531,28 +7533,40 @@ async function toggleBlockDate(dateStr) {
           </div>`;
         }
         renderMonthGroups(grouped);
-        if (nextPeriodFiltered.length) {
+        Object.keys(futurePeriodGroups).sort((a, b) => a - b).forEach(periodYear => {
+          const periodShoots = futurePeriodGroups[periodYear];
+          const periodLabel = _profile.timeFrameMode === 'calendar'
+            ? String(periodYear)
+            : `FY ${periodYear}-${String(periodYear + 1).slice(2)}`;
+          const futureNeedsApproval = periodShoots.filter(s => s.bookingStatus !== 'confirmed');
+          const futureScheduled = periodShoots.filter(s => s.bookingStatus === 'confirmed');
+          const futureGrouped = {};
+          futureScheduled.forEach(s => {
+            const monthKey = s.date.slice(0, 7);
+            if (!futureGrouped[monthKey]) futureGrouped[monthKey] = [];
+            futureGrouped[monthKey].push(s);
+          });
           html += `<div class="mb-4 mt-8 px-3 py-3 bg-amber-950/20 border border-amber-900/40 rounded-xl">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-amber-300"><i class="ti ti-calendar-arrow-right mr-1"></i> Next Year Shoots</h3>
-              <span class="text-xs text-amber-400/80">${nextPeriodBounds.label} · ${nextPeriodFiltered.length} shoot${nextPeriodFiltered.length !== 1 ? 's' : ''}</span>
+              <h3 class="text-sm font-bold text-amber-300"><i class="ti ti-calendar-arrow-right mr-1"></i> ${periodYear === selectedPeriodYear + 1 ? 'Next Year Shoots' : 'Future Shoots'} </h3>
+              <span class="text-xs text-amber-400/80">${periodLabel} · ${periodShoots.length} shoot${periodShoots.length !== 1 ? 's' : ''}</span>
             </div>
           </div>`;
-          if (nextNeedsApproval.length) {
+          if (futureNeedsApproval.length) {
             html += `<div class="mb-6">
               <div class="px-3 py-2 bg-amber-950/20 border-b border-amber-900/40 mb-3 rounded-t-lg">
                 <div class="flex justify-between items-center">
                   <h3 class="text-sm font-bold text-amber-400 flex items-center gap-1.5"><i class="ti ti-clock-hour-4"></i> Needs Approval</h3>
-                  <span class="text-xs text-amber-500/70">${nextNeedsApproval.length} request${nextNeedsApproval.length !== 1 ? 's' : ''}</span>
+                  <span class="text-xs text-amber-500/70">${futureNeedsApproval.length} request${futureNeedsApproval.length !== 1 ? 's' : ''}</span>
                 </div>
               </div>
               <div class="space-y-2">
-                ${nextNeedsApproval.map(s => getShootRowHtmlTemplate(s, false)).join('')}
+                ${futureNeedsApproval.map(s => getShootRowHtmlTemplate(s, false)).join('')}
               </div>
             </div>`;
           }
-          renderMonthGroups(nextGrouped);
-        }
+          renderMonthGroups(futureGrouped);
+        });
         targetContainer.innerHTML = html;
   
       applyPrivacyUIVisibility();
