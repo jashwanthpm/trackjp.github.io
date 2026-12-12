@@ -455,7 +455,7 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 const FS_JS = fs.readFileSync(path.join(ROOT, 'enquiry/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace('<script src="assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="/enquiry/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script\s+src=["']\/enterprise\/assets\/ent\.js["']\s*><\/script>/i, () => '<script>' + ENT_JS + '</script>').replace(/<script\s+src=["']\/enquiry\/form-engine\.js["']\s*><\/script>/i, () => '<script>' + FS_JS + '</script>').replace(/<script\s+src=["']\/enterprise\/forms-studio\.js["']\s*><\/script>/i, () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/forms-studio.js'), 'utf8') + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
