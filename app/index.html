@@ -262,27 +262,56 @@
     body[data-theme="minimal"] .account-sidebar-item:hover { color: #111827 !important; background-color: rgba(243, 244, 246, 0.7) !important; }
     body[data-theme="minimal"] .account-sidebar-item.active { background-color: #f9fafb !important; color: #111827 !important; border-color: #e5e7eb !important; }
 
-    /* Align the New Shoot calendar control consistently across browsers. */
+    /* Keep the New Shoot date field and its custom calendar button aligned.
+       Hide the browser's second native calendar glyph so it cannot overlap or
+       appear offset behind the Sakkhi calendar button. */
     #f-shoot-date.shoot-date-input {
+      display: block;
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
       min-height: 42px;
-      padding-right: 2.75rem;
+      padding-right: 3rem;
       color-scheme: dark;
       -webkit-appearance: none;
       appearance: none;
+      line-height: 1.25rem;
     }
     #f-shoot-date.shoot-date-input::-webkit-calendar-picker-indicator {
+      display: none !important;
+      -webkit-appearance: none;
       opacity: 0;
-      position: absolute;
-      right: 0.65rem;
-      width: 1.5rem;
-      height: 1.5rem;
-      cursor: pointer;
+      width: 0;
+      height: 0;
+    }
+    #f-shoot-date.shoot-date-input::-webkit-inner-spin-button {
+      display: none;
     }
     #f-shoot-date.shoot-date-input::-webkit-date-and-time-value {
+      min-height: 1.25rem;
       text-align: left;
+      line-height: 1.25rem;
+    }
+    #shoot-modal .shoot-date-input + button[aria-label="Open calendar"] {
+      top: 50%;
+      right: 0.35rem;
+      transform: translateY(-50%);
+      z-index: 2;
+    }
+    #date-picker-dropdown {
+      z-index: 80;
+      min-width: 17rem;
+      max-width: calc(100vw - 2rem);
     }
     @media (max-width: 640px) {
-      #f-shoot-date.shoot-date-input { min-height: 44px; }
+      #f-shoot-date.shoot-date-input {
+        min-height: 44px;
+        font-size: 16px;
+      }
+      #date-picker-dropdown {
+        right: 0;
+        left: auto;
+      }
     }
 
   </style>
