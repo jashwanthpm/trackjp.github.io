@@ -82,7 +82,7 @@ async function load(){
   const values={name:ws.name||legacy.name||'',email:ws.email||legacy.email||'',phone:ws.phone||legacy.phone||'',website:legacy.website||'',currency:ws.currency||legacy.currency||'INR',terms:ws.invoice_terms||legacy.terms||'',address:ws.address||legacy.address||'',footer:legacy.footer||''};
   Object.keys(values).forEach(k=>{const el=document.getElementById('studio-'+k);if(el)el.value=values[k]});
   const currency=document.getElementById('studio-currency');
-  if(currency){const code=String(values.currency||'INR').toUpperCase().split(/\\s/)[0];currency.value=({INR:'INR (₹)',USD:'USD ($)',EUR:'EUR (€)'})[code]||'INR (₹)';}
+  if(currency){const code=String(values.currency||'INR').toUpperCase().split(/\s/)[0];currency.value=({INR:'INR (₹)',USD:'USD ($)',EUR:'EUR (€)'})[code]||'INR (₹)';}
   document.getElementById('settings-status').textContent='Connected. Company identity is synced with enquiry forms and quotations.';
   document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
  }catch(e){document.getElementById('settings-status').textContent='Could not load settings: '+e.message;}
@@ -104,8 +104,10 @@ document.getElementById('settings-form').onsubmit=async e=>{
  if(!body.name)return toast('Please enter your studio / company name.');
  try{
   await api('enterprise_workspaces?id=eq.'+enc(activeWorkspaceId),{method:'PATCH',headers:authHeaders({'Prefer':'return=representation'}),body:body});
-  const previous=await getSetting('enterprise_profile',{});
-  await setSetting('enterprise_profile',Object.assign({},previous,legacy,{name:body.name,email:body.email||'',phone:body.phone||'',currency:body.currency,terms:body.invoice_terms||'',address:body.address||''}));
+  try{
+   const previous=await getSetting('enterprise_profile',{});
+   await setSetting('enterprise_profile',Object.assign({},previous,legacy,{name:body.name,email:body.email||'',phone:body.phone||'',currency:body.currency,terms:body.invoice_terms||'',address:body.address||''}));
+  }catch(legacyError){ /* Workspace profile is the source of truth; legacy-only fields are optional. */ }
   document.getElementById('settings-status').textContent='Saved to your company workspace. Enquiry forms and quotations will use the updated company details.';
   document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
   toast('Company settings saved and synced');
