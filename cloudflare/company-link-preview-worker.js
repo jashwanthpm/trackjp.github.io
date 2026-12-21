@@ -37,7 +37,7 @@ async function enquiryInfo(env, key) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const enquiry = url.pathname.match(/^\/enquiry\/([^\/]+)\/?$/);
+    const enquiry = url.pathname.match(/^\/enquiry\/([^\/.]+)\/?$/);
     if (enquiry && request.method === 'GET' && !/^index\.html?$/i.test(enquiry[1])) {
       // The company's own link. Serve the static form page (it reads the company name from the address) with a proper preview.
       const page = await fetch(new Request(url.origin + '/enquiry/', {headers: request.headers}));

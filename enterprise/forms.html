@@ -18,6 +18,17 @@
     .ibtn{width:28px;height:28px;border-radius:8px;border:1px solid #262626;background:#0f0f0f;color:#a3a3a3;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}.ibtn:hover:not(:disabled){color:#fff;border-color:#404040}.ibtn:disabled{opacity:.3;cursor:default}.ibtn.del:hover{color:var(--bad);border-color:rgba(248,113,113,.4)}
     .mini{background:#050505;border:1px solid #262626;border-radius:8px;padding:5px 8px;font-size:11px;color:#d4d4d4;outline:none}
     .slugbox{display:flex;align-items:center;background:#050505;border:1px solid #262626;border-radius:12px;overflow:hidden}.slugbox:focus-within{border-color:var(--gold)}.slugbox span{padding:0 4px 0 12px;color:#737373;font-size:13px;white-space:nowrap}.slugbox input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font:600 13px ui-monospace,monospace;padding:11px 12px 11px 0}
+    .seg{display:flex;gap:4px;padding:4px;background:#0c0c0c;border:1px solid #1f1f1f;border-radius:14px}
+    .seg button{flex:1;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:700;color:#8a8a8a;white-space:nowrap}
+    .seg button.on{background:#c9a96e;color:#0a0a0a}
+    #main:not([data-tab=q]) [data-sec=q],#main:not([data-tab=look]) [data-sec=look],#main:not([data-tab=share]) [data-sec=share]{display:none}
+    .stage{--acc:#c9a96e;border:1px solid #1f1f1f;border-radius:24px;padding:14px;background:radial-gradient(90% 45% at 50% 0,color-mix(in srgb,var(--acc) 22%,transparent),transparent),#070707}
+    .stage .pvframe{border-radius:30px;border:6px solid #161616;padding:6px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+    .addr{margin:0 auto 10px;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#a3a3a3;background:#0f0f0f;border:1px solid #222;border-radius:999px;padding:5px 14px}
+    .frow{transition:border-color .15s}.frow:focus-within{border-color:#c9a96e66}
+    .vsw{display:none}
+    @media(min-width:1024px){.studio.wide{grid-template-columns:minmax(0,1fr) 560px}}
+    @media(max-width:1023px){.vsw{display:flex}#main[data-view=edit]>aside,#main[data-view=preview]>.ed{display:none}.sticky-pv{position:static}}
   </style>
 </head>
 <body class="ent">
@@ -26,10 +37,11 @@
     <div><h1 class="e-h1">Enquiry Form Studio</h1><p class="e-sub mt-1">Design the form your clients fill in, step by step, with your own link.</p></div>
     <div class="flex items-center gap-2"><span id="dirty" class="e-sub hidden" style="color:var(--warn)">Unsaved changes</span><button id="discard" class="e-btn hidden">Discard</button><button id="save" class="e-btn primary" disabled><i class="ti ti-rocket"></i> Save &amp; publish</button></div>
   </div>
-  <div id="main" class="studio"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
+  <div class="seg vsw mb-3"><button class="on" data-view="edit">Edit</button><button data-view="preview">Preview</button></div>
+  <div id="main" class="studio" data-tab="q" data-view="edit"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
 <script src="/enterprise/assets/ent.js"></script>
-<script src="/enquiry/form-engine.js"></script>
+<script src="/enterprise/assets/form-engine.js"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -48,7 +60,7 @@
     main.querySelector('#ef-retry').onclick = () => location.reload();
   };
   const esc = window.ENT && ENT.esc ? ENT.esc : (v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-  if (!window.ENT || !window.EF) { const missing = [!window.ENT && 'Enterprise runtime (/enterprise/assets/ent.js)', !window.EF && 'Enquiry form engine (/enquiry/form-engine.js)'].filter(Boolean).join(' and '); throw new Error('Could not load: ' + missing + '. Check the connection and refresh.'); }
+  if (!window.ENT || !window.EF) { const missing = [!window.ENT && 'Enterprise runtime (/enterprise/assets/ent.js)', !window.EF && 'Enquiry form engine (/enterprise/assets/form-engine.js)'].filter(Boolean).join(' and '); throw new Error('Could not load: ' + missing + '. Check the connection and refresh.'); }
   $('ef-css').textContent = EF.CSS;
   let parentContext = null;
   try { if (window.parent && window.parent !== window) parentContext = window.parent.ENT_CTX || null; } catch (e) { /* use the local session fallback */ }
@@ -58,6 +70,10 @@
   const W = ctx.ws.id, me = ctx.user.id, host = location.host || 'sakkhi.co.in';
   const SLUG_OK = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
   const ICON = { text: 'ti-cursor-text', long: 'ti-align-left', phone: 'ti-phone', email: 'ti-mail', date: 'ti-calendar', budget: 'ti-currency-rupee', chips: 'ti-circle-dot', multi: 'ti-checkbox', select: 'ti-selector' };
+  const TPL = {
+    wedding: { name: 'Wedding', accent: 'gold', title: 'Tell us about your wedding', intro: 'A few details and we will get back to you with ideas and pricing.', events: ['Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Other'], q: 'What would you like covered?', opts: ['Photography', 'Films', 'Both'] },
+    brand: { name: 'Commercial', accent: 'sky', title: 'Tell us about your project', intro: 'Share the brief and we will reply with a plan and a quote.', events: ['Product shoot', 'Corporate event', 'Brand film', 'Other'], q: 'Where will this be used?', opts: ['Social media', 'Website', 'Print', 'Advertising'] },
+    party: { name: 'Celebrations', accent: 'rose', title: 'Let us capture your celebration', intro: 'Tell us the occasion and the date.', events: ['Birthday', 'Baby shower', 'Anniversary', 'Other'], q: 'How many guests?', opts: ['Under 50', '50 to 150', 'Over 150'] } };
   let form = null, draft = null, snap = '', count30 = 0, ctrl = null, pvStep = 0, slugState = { kind: 'current' }, slugTimer = null, pvTimer = null;
   const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
   const link = () => location.origin + '/enquiry/' + draft.slug;
@@ -92,16 +108,17 @@
 
   /* ---------- page ---------- */
   function draw() {
-    $('main').innerHTML = '<div class="space-y-4 min-w-0">' +
-      '<section class="e-card p-5" id="card-link"></section>' +
-      '<section class="e-card p-5"><h2 class="text-sm font-bold text-white mb-4">Look &amp; messages</h2>' +
+    $('main').innerHTML = '<div class="ed space-y-4 min-w-0"><nav class="seg" aria-label="Studio sections">' + [['q', 'Questions'], ['look', 'Look and words'], ['share', 'Share']].map(([k, l]) => '<button type="button" data-tab="' + k + '"' + (main.dataset.tab === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</nav>' +
+      '<section class="e-card p-5" id="card-link" data-sec="share"></section>' +
+      '<section class="e-card p-5" data-sec="look"><h2 class="text-sm font-bold text-white mb-4">Look &amp; messages</h2>' +
         '<div class="e-label">Colour</div><div class="flex gap-3 mb-4" id="swatches">' + Object.entries(EF.ACCENTS).map(([k, a]) => '<button class="swatch' + (draft.config.accent === k ? ' on' : '') + '" data-accent="' + k + '" title="' + a.name + '" aria-label="' + a.name + '" style="background:' + a.a + '"></button>').join('') + '</div>' +
         '<div class="mb-3"><label class="e-label" for="f-title">Heading</label><input id="f-title" class="e-input" maxlength="90" value="' + esc(draft.title) + '"></div>' +
         '<div class="mb-3"><label class="e-label" for="f-intro">Short introduction</label><textarea id="f-intro" class="e-textarea" maxlength="300" style="min-height:70px">' + esc(draft.intro) + '</textarea></div>' +
         '<div><label class="e-label" for="f-ok">Message after sending</label><textarea id="f-ok" class="e-textarea" maxlength="300" style="min-height:70px">' + esc(draft.success) + '</textarea></div></section>' +
-      '<section class="e-card p-5"><div class="flex items-center justify-between mb-1"><h2 class="text-sm font-bold text-white">Steps &amp; questions</h2><button class="e-btn sm" id="reset"><i class="ti ti-restore"></i> Reset to default</button></div><p class="e-sub mb-4">Clients answer one step at a time. Your name question is always asked, and clients must be able to give a phone number or an email.</p><div id="steps" class="space-y-3"></div>' +
+      '<section class="e-card p-5" data-sec="q"><div class="flex flex-wrap items-center gap-2 mb-4"><span class="e-sub">Start from a template</span>' + Object.entries(TPL).map(([k, v]) => '<button type="button" class="e-btn sm" data-tpl="' + k + '">' + v.name + '</button>').join('') + '</div><div class="flex items-center justify-between mb-1"><h2 class="text-sm font-bold text-white">Steps &amp; questions</h2><button class="e-btn sm" id="reset"><i class="ti ti-restore"></i> Reset to default</button></div><p class="e-sub mb-4">Clients answer one step at a time. Your name question is always asked, and clients must be able to give a phone number or an email.</p><div id="steps" class="space-y-3"></div>' +
         '<button class="e-btn mt-3 w-full" id="addstep"' + (draft.config.steps.length >= 6 ? ' disabled' : '') + '><i class="ti ti-plus"></i> Add a step</button></section></div>' +
-      '<aside class="sticky-pv"><div class="e-card p-4"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-white">Live preview</h2><span class="e-sub">What clients see</span></div><div id="pvchips" class="flex gap-2 flex-wrap mb-3"></div><div class="pvframe"><div id="pv"></div></div></div></aside>';
+      '<aside class="sticky-pv"><div class="stage" id="stage"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-white">Live preview</h2><div class="seg"><button type="button" class="on" data-dev="phone">Phone</button><button type="button" data-dev="wide">Wide</button></div></div><div class="addr" id="addr"></div><div id="pvchips" class="flex gap-2 flex-wrap justify-center mb-3"></div><div class="pvframe"><div id="pv"></div></div></div></aside>';
+    main.classList.remove('wide');
     drawLink(); drawSteps();
   }
 
@@ -148,6 +165,7 @@
   function drawPreview() {
     if (ctrl) { pvStep = ctrl.step(); ctrl.destroy(); }
     ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep });
+    $('stage').style.setProperty('--acc', (EF.ACCENTS[draft.config.accent] || EF.ACCENTS.gold).a); $('addr').textContent = host + '/enquiry/' + draft.slug;
     $('pvchips').innerHTML = Array.from({ length: ctrl.count() + 1 }, (_, i) => '<button class="e-chip' + (i === ctrl.step() ? ' on' : '') + '" data-pv="' + i + '">' + (i < ctrl.count() ? 'Step ' + (i + 1) : 'Review') + '</button>').join('');
   }
   const schedulePreview = () => { clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 220); };
@@ -196,6 +214,11 @@
   });
   main.addEventListener('click', async e => {
     const t = e.target.closest('button, a'); if (!t) return;
+    if (t.dataset.tab) { main.dataset.tab = t.dataset.tab; main.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); return; }
+    if (t.dataset.dev) { main.classList.toggle('wide', t.dataset.dev === 'wide'); main.querySelectorAll('[data-dev]').forEach(x => x.classList.toggle('on', x === t)); return; }
+    if (t.dataset.tpl) { const p = TPL[t.dataset.tpl]; if (!await ENT.confirm('This replaces your questions, heading and introduction. Nothing goes live until you publish.', { title: 'Use the ' + p.name + ' template?', ok: 'Use template' })) return;
+      const cfg = EF.defaultConfig({ event_types: p.events }); cfg.accent = p.accent; cfg.steps[2].fields.unshift({ id: EF.uid(), type: 'chips', label: p.q, options: p.opts, required: false, visible: true });
+      draft.config = EF.normalize(cfg); draft.title = p.title; draft.intro = p.intro; draw(); drawPreview(); sync(); return; }
     if (t.dataset.accent) { draft.config.accent = t.dataset.accent; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === t)); schedulePreview(); sync(); return; }
     if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
     const copy = async (v, m) => { try { await navigator.clipboard.writeText(v); ENT.toast(m, 'ok'); } catch (x) { ENT.toast(v); } };
@@ -231,6 +254,8 @@
     } catch (e) { sync(); ENT.toast(/duplicate key|unique/i.test(e.message) ? 'That link name was just taken. Please try another.' : 'Could not save: ' + e.message, 'err'); }
   }
   $('save').onclick = save;
+  document.querySelector('.vsw').onclick = e => { const b = e.target.closest('button'); if (!b) return; main.dataset.view = b.dataset.view; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (form) save(); } });
   $('discard').onclick = async () => { if (!await ENT.confirm('Your changes will be lost.', { title: 'Discard changes?', danger: true, ok: 'Discard' })) return; draft = fromForm(form); slugState = { kind: 'current' }; draw(); drawPreview(); sync(); };
   window.addEventListener('beforeunload', e => { if (form && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   load();
