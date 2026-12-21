@@ -151,21 +151,17 @@
 
   function drawSteps() {
     const steps = draft.config.steps;
-    activeStepIndex = Math.max(0, Math.min(activeStepIndex, steps.length - 1));
-    const si = activeStepIndex, s = steps[si], hasStd = s.fields.some(f => EF.STD[f.id]);
-    $('steps').innerHTML = '<div class="q-workspace">' +
-      '<nav class="q-stepnav" aria-label="Form steps">' +
-        steps.map((x, i) => '<button type="button" data-step-select="' + i + '"' + (i === si ? ' class="on" aria-current="step"' : '') + '><span class="q-stepnum">' + String(i + 1).padStart(2, '0') + '</span><span class="q-steptxt"><span class="q-steptitle">' + esc(x.title || 'Untitled step') + '</span><span class="q-stepmeta">' + x.fields.length + ' question' + (x.fields.length === 1 ? '' : 's') + '</span></span><i class="ti ti-chevron-right" style="font-size:13px;opacity:.55"></i></button>').join('') +
-        '<button type="button" id="addstep" ' + (steps.length >= 6 ? 'disabled' : '') + ' style="border-style:dashed;justify-content:center"><i class="ti ti-plus"></i><span class="text-xs font-bold">Add step</span></button>' +
-      '</nav>' +
-      '<section class="q-editor" data-si="' + si + '">' +
-        '<div class="q-editorhead"><div><div class="e-sub" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase">Step ' + (si + 1) + ' of ' + steps.length + '</div><h3 class="text-sm font-bold text-white mt-1">Build this section</h3></div>' +
-        '<div class="flex items-center gap-1"><button type="button" class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move step earlier" aria-label="Move step earlier"><i class="ti ti-arrow-up"></i></button><button type="button" class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move step later" aria-label="Move step later"><i class="ti ti-arrow-down"></i></button><button type="button" class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Move built-in questions before deleting this step"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div></div>' +
-        '<label class="e-label" for="q-step-title">Section title</label><input id="q-step-title" class="e-input mb-2" data-sf="title" maxlength="60" placeholder="e.g. Your event" value="' + esc(s.title) + '">' +
-        '<label class="e-label" for="q-step-subtitle">Short description <span style="color:#737373;font-weight:400">(optional)</span></label><input id="q-step-subtitle" class="e-input mb-4" data-sf="subtitle" maxlength="120" placeholder="A little guidance for your client" value="' + esc(s.subtitle) + '">' +
-        '<div class="q-fieldlist">' + s.fields.map((field, fi) => fieldRow(field, fi, si, s, steps)).join('') + '</div>' +
-        '<div class="q-addrow"><span class="e-sub" style="font-size:11px">Add another question to this section</span><select class="mini" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>' +
-      '</section></div>';
+    $('steps').innerHTML = steps.map((s, si) => {
+      const hasStd = s.fields.some(f => EF.STD[f.id]);
+      return '<div class="e-card p-3" style="background:#0a0a0a" data-si="' + si + '"><div class="flex items-center gap-2 mb-2"><span class="e-badge qualified">Step ' + (si + 1) + '</span>' +
+        '<input class="e-input" style="padding:.4rem .6rem" data-sf="title" maxlength="60" placeholder="Step title" value="' + esc(s.title) + '" aria-label="Step title">' +
+        '<button class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move up" aria-label="Move step up"><i class="ti ti-arrow-up"></i></button><button class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move down" aria-label="Move step down"><i class="ti ti-arrow-down"></i></button>' +
+        '<button class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Built-in questions in this step must be moved first"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div>' +
+        '<input class="e-input mb-3" style="padding:.4rem .6rem;font-size:12px" data-sf="subtitle" maxlength="120" placeholder="Short helper text (optional)" value="' + esc(s.subtitle) + '" aria-label="Step helper text">' +
+        '<div class="space-y-2">' + s.fields.map((f, fi) => fieldRow(f, fi, si, s, steps)).join('') + '</div>' +
+        '<select class="mini mt-3" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question…</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>';
+    }).join('');
+    const add = $('addstep'); if (add) add.disabled = steps.length >= 6;      // the limit shows on the button itself
   }
   function fieldRow(f, fi, si, s, steps) {
     const std = !!EF.STD[f.id], locked = f.id === 'name';
