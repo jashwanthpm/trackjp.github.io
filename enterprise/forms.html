@@ -27,6 +27,20 @@
     .addr{margin:0 auto 10px;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#a3a3a3;background:#0f0f0f;border:1px solid #222;border-radius:999px;padding:5px 14px}
     .frow{transition:border-color .15s}.frow:focus-within{border-color:#c9a96e66}
     .vsw{display:none}
+    /* Questions editor: compact step navigation with one focused editor at a time. */
+    .q-workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}
+    .q-stepnav{display:grid;gap:7px;align-content:start}
+    .q-stepnav button{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:11px;border:1px solid #202020;border-radius:13px;background:#090909;color:#a3a3a3;transition:border-color .15s,background .15s}
+    .q-stepnav button:hover{border-color:#444;color:#fff}
+    .q-stepnav button.on{background:rgba(201,169,110,.09);border-color:#c9a96e;color:#fff}
+    .q-stepnum{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:9px;background:#191919;color:#c9a96e;font-size:11px;font-weight:800}
+    .q-stepnav button.on .q-stepnum{background:#c9a96e;color:#090909}
+    .q-steptxt{min-width:0;flex:1}.q-steptitle{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}.q-stepmeta{display:block;margin-top:2px;color:#737373;font-size:10px}
+    .q-editor{min-width:0;border:1px solid #242424;border-radius:17px;background:#090909;padding:15px}
+    .q-editorhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .q-fieldlist{display:grid;gap:9px}
+    .q-addrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #1e1e1e}
+    @media(max-width:640px){.q-workspace{grid-template-columns:minmax(0,1fr);gap:10px}.q-stepnav{display:flex;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin}.q-stepnav button{flex:0 0 145px;width:145px}.q-editor{padding:12px}.q-editorhead{align-items:flex-start}.q-addrow{align-items:stretch;flex-direction:column}.q-addrow select{width:100%}}
     @media(min-width:1024px){.studio.wide{grid-template-columns:minmax(0,1fr) 560px}}
     @media(max-width:1023px){.vsw{display:flex}#main[data-view=edit]>aside,#main[data-view=preview]>.ed{display:none}.sticky-pv{position:static}}
   </style>
@@ -74,7 +88,7 @@
     wedding: { name: 'Wedding', accent: 'gold', title: 'Tell us about your wedding', intro: 'A few details and we will get back to you with ideas and pricing.', events: ['Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Other'], q: 'What would you like covered?', opts: ['Photography', 'Films', 'Both'] },
     brand: { name: 'Commercial', accent: 'sky', title: 'Tell us about your project', intro: 'Share the brief and we will reply with a plan and a quote.', events: ['Product shoot', 'Corporate event', 'Brand film', 'Other'], q: 'Where will this be used?', opts: ['Social media', 'Website', 'Print', 'Advertising'] },
     party: { name: 'Celebrations', accent: 'rose', title: 'Let us capture your celebration', intro: 'Tell us the occasion and the date.', events: ['Birthday', 'Baby shower', 'Anniversary', 'Other'], q: 'How many guests?', opts: ['Under 50', '50 to 150', 'Over 150'] } };
-  let form = null, draft = null, snap = '', count30 = 0, ctrl = null, pvStep = 0, slugState = { kind: 'current' }, slugTimer = null, pvTimer = null;
+  let form = null, draft = null, snap = '', count30 = 0, ctrl = null, pvStep = 0, activeStepIndex = 0, slugState = { kind: 'current' }, slugTimer = null, pvTimer = null;
   const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
   const link = () => location.origin + '/enquiry/' + draft.slug;
   const fromForm = f => ({ slug: f.slug || '', title: f.title, intro: f.intro, success: f.success_message, active: !!f.is_active, config: EF.normalize(f.config, f) });
@@ -137,17 +151,21 @@
 
   function drawSteps() {
     const steps = draft.config.steps;
-    $('steps').innerHTML = steps.map((s, si) => {
-      const hasStd = s.fields.some(f => EF.STD[f.id]);
-      return '<div class="e-card p-3" style="background:#0a0a0a" data-si="' + si + '"><div class="flex items-center gap-2 mb-2"><span class="e-badge qualified">Step ' + (si + 1) + '</span>' +
-        '<input class="e-input" style="padding:.4rem .6rem" data-sf="title" maxlength="60" placeholder="Step title" value="' + esc(s.title) + '" aria-label="Step title">' +
-        '<button class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move up" aria-label="Move step up"><i class="ti ti-arrow-up"></i></button><button class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move down" aria-label="Move step down"><i class="ti ti-arrow-down"></i></button>' +
-        '<button class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Built-in questions in this step must be moved first"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div>' +
-        '<input class="e-input mb-3" style="padding:.4rem .6rem;font-size:12px" data-sf="subtitle" maxlength="120" placeholder="Short helper text (optional)" value="' + esc(s.subtitle) + '" aria-label="Step helper text">' +
-        '<div class="space-y-2">' + s.fields.map((f, fi) => fieldRow(f, fi, si, s, steps)).join('') + '</div>' +
-        '<select class="mini mt-3" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question…</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>';
-    }).join('');
-    const add = $('addstep'); if (add) add.disabled = steps.length >= 6;      // the limit shows on the button itself
+    activeStepIndex = Math.max(0, Math.min(activeStepIndex, steps.length - 1));
+    const si = activeStepIndex, s = steps[si], hasStd = s.fields.some(f => EF.STD[f.id]);
+    $('steps').innerHTML = '<div class="q-workspace">' +
+      '<nav class="q-stepnav" aria-label="Form steps">' +
+        steps.map((x, i) => '<button type="button" data-step-select="' + i + '"' + (i === si ? ' class="on" aria-current="step"' : '') + '><span class="q-stepnum">' + String(i + 1).padStart(2, '0') + '</span><span class="q-steptxt"><span class="q-steptitle">' + esc(x.title || 'Untitled step') + '</span><span class="q-stepmeta">' + x.fields.length + ' question' + (x.fields.length === 1 ? '' : 's') + '</span></span><i class="ti ti-chevron-right" style="font-size:13px;opacity:.55"></i></button>').join('') +
+        '<button type="button" id="addstep" ' + (steps.length >= 6 ? 'disabled' : '') + ' style="border-style:dashed;justify-content:center"><i class="ti ti-plus"></i><span class="text-xs font-bold">Add step</span></button>' +
+      '</nav>' +
+      '<section class="q-editor" data-si="' + si + '">' +
+        '<div class="q-editorhead"><div><div class="e-sub" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase">Step ' + (si + 1) + ' of ' + steps.length + '</div><h3 class="text-sm font-bold text-white mt-1">Build this section</h3></div>' +
+        '<div class="flex items-center gap-1"><button type="button" class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move step earlier" aria-label="Move step earlier"><i class="ti ti-arrow-up"></i></button><button type="button" class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move step later" aria-label="Move step later"><i class="ti ti-arrow-down"></i></button><button type="button" class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Move built-in questions before deleting this step"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div></div>' +
+        '<label class="e-label" for="q-step-title">Section title</label><input id="q-step-title" class="e-input mb-2" data-sf="title" maxlength="60" placeholder="e.g. Your event" value="' + esc(s.title) + '">' +
+        '<label class="e-label" for="q-step-subtitle">Short description <span style="color:#737373;font-weight:400">(optional)</span></label><input id="q-step-subtitle" class="e-input mb-4" data-sf="subtitle" maxlength="120" placeholder="A little guidance for your client" value="' + esc(s.subtitle) + '">' +
+        '<div class="q-fieldlist">' + s.fields.map((field, fi) => fieldRow(field, fi, si, s, steps)).join('') + '</div>' +
+        '<div class="q-addrow"><span class="e-sub" style="font-size:11px">Add another question to this section</span><select class="mini" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>' +
+      '</section></div>';
   }
   function fieldRow(f, fi, si, s, steps) {
     const std = !!EF.STD[f.id], locked = f.id === 'name';
@@ -170,7 +188,7 @@
   }
   const schedulePreview = () => { clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 220); };
   const sync = () => { const d = isDirty(); $('dirty').classList.toggle('hidden', !d); $('discard').classList.toggle('hidden', !d); $('save').disabled = !d || ['checking', 'taken', 'reserved', 'format'].includes(slugState.kind); };
-  const changed = (structure) => { draft.config = EF.normalize(draft.config, draft); if (structure) { drawSteps(); } schedulePreview(); sync(); };
+  const changed = (structure) => { draft.config = EF.normalize(draft.config, draft); activeStepIndex = Math.max(0, Math.min(activeStepIndex, draft.config.steps.length - 1)); if (structure) { drawSteps(); } schedulePreview(); sync(); };
 
   /* ---------- link name ---------- */
   const tidySlug = v => v.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 40);
@@ -194,7 +212,7 @@
     const t = e.target;
     if (t.id === 'slug') { const v = tidySlug(t.value); if (v !== t.value) t.value = v; draft.slug = v; checkSlug(); return; }
     if (t.id === 'f-title') draft.title = t.value; else if (t.id === 'f-intro') draft.intro = t.value; else if (t.id === 'f-ok') draft.success = t.value;
-    else if (t.dataset.sf) draft.config.steps[+t.closest('[data-si]').dataset.si][t.dataset.sf] = t.value;
+    else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || 'Untitled step'; } }
     else if (t.dataset.ff === 'label') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].label = t.value;
     else if (t.dataset.ff === 'options') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].options = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
     else return;
@@ -214,6 +232,7 @@
   });
   main.addEventListener('click', async e => {
     const t = e.target.closest('button, a'); if (!t) return;
+    if (t.dataset.stepSelect != null) { activeStepIndex = +t.dataset.stepSelect; drawSteps(); return; }
     if (t.dataset.tab) { main.dataset.tab = t.dataset.tab; main.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.dev) { main.classList.toggle('wide', t.dataset.dev === 'wide'); main.querySelectorAll('[data-dev]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.tpl) { const p = TPL[t.dataset.tpl]; if (!await ENT.confirm('This replaces your questions, heading and introduction. Nothing goes live until you publish.', { title: 'Use the ' + p.name + ' template?', ok: 'Use template' })) return;
@@ -227,9 +246,9 @@
     if (t.id === 'resettok') { if (!await ENT.confirm('Anyone using the older code link will see “not available”. Your named link is not affected.', { title: 'Reset the code link?', danger: true, ok: 'Reset' })) return;
       try { const token = hex(9); await ENT.sb('enterprise_inquiry_forms?id=eq.' + form.id, { method: 'PATCH', body: { token, updated_at: new Date().toISOString() } }); form.token = token; drawLink(); ENT.toast('New code link created', 'ok'); } catch (x) { ENT.toast('Could not reset: ' + x.message, 'err'); } return; }
     if (t.id === 'reset') { if (!await ENT.confirm('Your questions and steps go back to the standard form. Your link and messages stay as they are.', { title: 'Reset the form layout?', ok: 'Reset' })) return; draft.config = Object.assign(EF.defaultConfig(draft), { accent: draft.config.accent }); changed(true); return; }
-    if (t.id === 'addstep') { if (draft.config.steps.length < 6) { draft.config.steps.push({ id: 's' + Math.random().toString(36).slice(2, 6), title: 'New step', subtitle: '', fields: [{ id: EF.uid(), type: 'text', label: 'New question', required: false, visible: true }] }); changed(true); } return; }
+    if (t.id === 'addstep') { if (draft.config.steps.length < 6) { draft.config.steps.push({ id: 's' + Math.random().toString(36).slice(2, 6), title: 'New step', subtitle: '', fields: [{ id: EF.uid(), type: 'text', label: 'New question', required: false, visible: true }] }); activeStepIndex = draft.config.steps.length - 1; changed(true); } return; }
     const act = t.dataset.act; if (!act) return; const stepEl = t.closest('[data-si]'), si = +stepEl.dataset.si, steps = draft.config.steps, swap = (a, i, j) => { const x = a[i]; a[i] = a[j]; a[j] = x; };
-    if (act === 'step-up' && si > 0) swap(steps, si, si - 1); else if (act === 'step-down' && si < steps.length - 1) swap(steps, si, si + 1);
+    if (act === 'step-up' && si > 0) { swap(steps, si, si - 1); activeStepIndex = si - 1; } else if (act === 'step-down' && si < steps.length - 1) { swap(steps, si, si + 1); activeStepIndex = si + 1; }
     else if (act === 'step-del') { if (steps[si].fields.some(f => EF.STD[f.id])) return; if (steps[si].fields.length && !await ENT.confirm('This removes the step and its ' + steps[si].fields.length + ' question(s).', { title: 'Delete step?', danger: true, ok: 'Delete' })) return; steps.splice(si, 1); }
     else { const fi = +t.closest('[data-fi]').dataset.fi, a = steps[si].fields; if (act === 'f-up' && fi > 0) swap(a, fi, fi - 1); else if (act === 'f-down' && fi < a.length - 1) swap(a, fi, fi + 1); else if (act === 'f-del') a.splice(fi, 1); }
     changed(true);
