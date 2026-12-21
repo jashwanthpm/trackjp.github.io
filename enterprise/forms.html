@@ -157,7 +157,7 @@
     const review = '<button type="button" data-step-select="' + steps.length + '" class="review ' + (activeStepIndex === steps.length ? 'on' : '') + '" aria-current="' + (activeStepIndex === steps.length ? 'step' : 'false') + '"><span class="q-stepnum"><i class="ti ti-check"></i></span><span class="q-steptxt"><span class="q-steptitle">Review</span><span class="q-stepmeta">Final preview</span></span></button>';
     $('steps').innerHTML = '<div class="q-workspace"><nav class="q-stepnav" aria-label="Form steps">' + nav + review + '</nav><div class="q-editors">' + steps.map((s, si) => {
       const hasStd = s.fields.some(f => EF.STD[f.id]);
-      return '<div class="e-card p-3 q-step-card ' + (activeStepIndex === si ? 'active' : '') + '" style="background:#0a0a0a" data-si="' + si + '"><div class="flex items-center gap-2 mb-2"><span class="e-badge qualified">Step ' + (si + 1) + '</span>' +
+      return '<div class="e-card p-3 q-step-card ' + (activeStepIndex === si ? 'active' : '') + '" style="background:#0a0a0a" data-si="' + si + '"><div class="flex items-center gap-2 mb-2">' +
         '<input class="e-input" style="padding:.4rem .6rem" data-sf="title" maxlength="60" placeholder="Step title" value="' + esc(s.title) + '" aria-label="Step title">' +
         '<button class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move up" aria-label="Move step up"><i class="ti ti-arrow-up"></i></button><button class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move down" aria-label="Move step down"><i class="ti ti-arrow-down"></i></button>' +
         '<button class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Built-in questions in this step must be moved first"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div>' +
@@ -251,17 +251,19 @@
     const t = e.target.closest('button, a'); if (!t) return;
     if (t.dataset.stepSelect != null) {
       const selected = +t.dataset.stepSelect, visible = EF.visibleSteps(draft.config);
-      activeStepIndex = selected;
       if (selected >= draft.config.steps.length) pvStep = visible.length;
       else {
         let mapped = visible.findIndex(s => s._sourceIndex === selected);
         if (mapped < 0) mapped = visible.findIndex(s => s._sourceIndex > selected);
         if (mapped < 0) mapped = visible.length - 1;
-        pvStep = Math.max(0, mapped);
-        activeStepIndex = visible[pvStep]._sourceIndex;
+        pvStep = visible.length ? Math.max(0, mapped) : 0;
       }
-      updateStepNav();
+      // Keep the editor on the exact step the user selected, even when that
+      // step currently has no visible preview fields. Preview navigation may
+      // notify synchronously, so restore the editor selection after goto().
       if (ctrl) ctrl.goto(pvStep);
+      activeStepIndex = selected;
+      updateStepNav();
       return;
     }
     if (t.dataset.tab) { main.dataset.tab = t.dataset.tab; main.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); return; }
