@@ -53,7 +53,7 @@
     return out;
   }
   const allFields = cfg => cfg.steps.flatMap(s => s.fields);
-  const visibleSteps = cfg => cfg.steps.map(s => Object.assign({}, s, { fields: s.fields.filter(f => f.visible) })).filter(s => s.fields.length);
+  const visibleSteps = cfg => cfg.steps.map((s, sourceIndex) => Object.assign({}, s, { _sourceIndex: sourceIndex, fields: s.fields.filter(f => f.visible) })).filter(s => s.fields.length);
   // Keeps the older columns (still used by older links) in step with the layout.
   function legacyFromConfig(cfg) {
     const f = id => allFields(cfg).find(x => x.id === id);
@@ -147,6 +147,12 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       return '<div class="ef-field"><label class="ef-lbl" for="' + id + '">' + esc(f.label) + req + '</label>' + inp + (e ? '<div class="ef-err" role="alert">' + esc(e) + '</div>' : '') + '</div>';
     }
 
+    let lastNotifiedStep = -1;
+    function notifyStep() {
+      if (typeof o.onStepChange !== 'function' || lastNotifiedStep === idx) return;
+      lastNotifiedStep = idx;
+      o.onStepChange(idx, N, idx < N ? steps[idx]._sourceIndex : cfg.steps.length);
+    }
     function render(focus) {
       if (finished) { el.innerHTML = '<div class="ef-card"><div class="ef-done"><div class="ef-tick">✓</div><h2 class="ef-title" style="margin-top:0">' + (o.preview ? 'That is the whole form' : 'Enquiry sent') + '</h2><p class="ef-intro">' + esc(finished) + '</p>' +
         (o.preview ? '<p class="ef-intro" style="margin-top:10px;color:#737373">Preview only. Nothing was sent.</p>' : '') + (!o.preview && o.studio && o.studio.phone && waLink(o.studio.phone, o.studio.name) ? '<a class="ef-wa" target="_blank" rel="noopener" href="' + esc(waLink(o.studio.phone, o.studio.name)) + '">Chat on WhatsApp</a>' : '') + '<button type="button" class="ef-link" data-again="1">' + (o.preview ? 'Start again' : 'Send another enquiry') + '</button></div></div>'; return; }
@@ -165,6 +171,7 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       el.innerHTML = '<div class="ef-card">' + head + prog + body + hp + '<div class="ef-top" role="alert">' + esc(top) + '</div><div class="ef-nav">' + (idx > 0 ? '<button type="button" class="ef-btn" data-back="1">Back</button>' : '') +
         '<button type="button" class="ef-btn go" data-next="1"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Sending...' : review ? 'Send enquiry' : idx === N - 1 ? 'Review' : 'Continue') + '</button></div></div>';
       if (focus && !o.preview) { const first = el.querySelector('.ef-in.bad') || el.querySelector('.ef-in'); if (first && !review) first.focus({ preventScroll: true }); }
+      notifyStep();
     }
     function waLink(phone, name) { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + '?text=' + encodeURIComponent('Hi ' + (name || '') + ', I just sent an enquiry through your form.') : ''; }
     function go(i, focus) { idx = Math.max(0, Math.min(N, i)); errs = {}; top = ''; render(focus !== false); if (!o.preview && el.scrollIntoView && focus !== false) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }

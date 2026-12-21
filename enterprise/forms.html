@@ -37,6 +37,7 @@
     .q-stepnav button.on .q-stepnum{background:#c9a96e;color:#090909}
     .q-steptxt{min-width:0;flex:1}.q-steptitle{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}.q-stepmeta{display:block;margin-top:2px;color:#737373;font-size:10px}
     .q-editor{min-width:0;border:1px solid #242424;border-radius:17px;background:#090909;padding:15px}
+    .q-step-card{display:none}.q-step-card.active{display:block}.q-stepnav button.review{border-style:dashed}
     .q-editorhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
     .q-fieldlist{display:grid;gap:9px}
     .q-addrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #1e1e1e}
@@ -151,21 +152,30 @@
 
   function drawSteps() {
     const steps = draft.config.steps;
-    activeStepIndex = Math.max(0, Math.min(activeStepIndex, steps.length - 1));
-    const si = activeStepIndex, s = steps[si], hasStd = s.fields.some(f => EF.STD[f.id]);
-    $('steps').innerHTML = '<div class="q-workspace">' +
-      '<nav class="q-stepnav" aria-label="Form steps">' +
-        steps.map((x, i) => '<button type="button" data-step-select="' + i + '"' + (i === si ? ' class="on" aria-current="step"' : '') + '><span class="q-stepnum">' + String(i + 1).padStart(2, '0') + '</span><span class="q-steptxt"><span class="q-steptitle">' + esc(x.title || 'Untitled step') + '</span><span class="q-stepmeta">' + x.fields.length + ' question' + (x.fields.length === 1 ? '' : 's') + '</span></span><i class="ti ti-chevron-right" style="font-size:13px;opacity:.55"></i></button>').join('') +
-        '<button type="button" id="addstep" ' + (steps.length >= 6 ? 'disabled' : '') + ' style="border-style:dashed;justify-content:center"><i class="ti ti-plus"></i><span class="text-xs font-bold">Add step</span></button>' +
-      '</nav>' +
-      '<section class="q-editor" data-si="' + si + '">' +
-        '<div class="q-editorhead"><div><div class="e-sub" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase">Step ' + (si + 1) + ' of ' + steps.length + '</div><h3 class="text-sm font-bold text-white mt-1">Build this section</h3></div>' +
-        '<div class="flex items-center gap-1"><button type="button" class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move step earlier" aria-label="Move step earlier"><i class="ti ti-arrow-up"></i></button><button type="button" class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move step later" aria-label="Move step later"><i class="ti ti-arrow-down"></i></button><button type="button" class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Move built-in questions before deleting this step"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div></div>' +
-        '<label class="e-label" for="q-step-title">Section title</label><input id="q-step-title" class="e-input mb-2" data-sf="title" maxlength="60" placeholder="e.g. Your event" value="' + esc(s.title) + '">' +
-        '<label class="e-label" for="q-step-subtitle">Short description <span style="color:#737373;font-weight:400">(optional)</span></label><input id="q-step-subtitle" class="e-input mb-4" data-sf="subtitle" maxlength="120" placeholder="A little guidance for your client" value="' + esc(s.subtitle) + '">' +
-        '<div class="q-fieldlist">' + s.fields.map((field, fi) => fieldRow(field, fi, si, s, steps)).join('') + '</div>' +
-        '<div class="q-addrow"><span class="e-sub" style="font-size:11px">Add another question to this section</span><select class="mini" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>' +
-      '</section></div>';
+    if (activeStepIndex > steps.length) activeStepIndex = steps.length;
+    const nav = steps.map((s, si) => '<button type="button" data-step-select="' + si + '" class="' + (activeStepIndex === si ? 'on' : '') + '" aria-current="' + (activeStepIndex === si ? 'step' : 'false') + '"><span class="q-stepnum">' + (si + 1) + '</span><span class="q-steptxt"><span class="q-steptitle">' + esc(s.title || ('Step ' + (si + 1))) + '</span><span class="q-stepmeta">Edit questions</span></span></button>').join('');
+    const review = '<button type="button" data-step-select="' + steps.length + '" class="review ' + (activeStepIndex === steps.length ? 'on' : '') + '" aria-current="' + (activeStepIndex === steps.length ? 'step' : 'false') + '"><span class="q-stepnum"><i class="ti ti-check"></i></span><span class="q-steptxt"><span class="q-steptitle">Review</span><span class="q-stepmeta">Final preview</span></span></button>';
+    $('steps').innerHTML = '<div class="q-workspace"><nav class="q-stepnav" aria-label="Form steps">' + nav + review + '</nav><div class="q-editors">' + steps.map((s, si) => {
+      const hasStd = s.fields.some(f => EF.STD[f.id]);
+      return '<div class="e-card p-3 q-step-card ' + (activeStepIndex === si ? 'active' : '') + '" style="background:#0a0a0a" data-si="' + si + '"><div class="flex items-center gap-2 mb-2"><span class="e-badge qualified">Step ' + (si + 1) + '</span>' +
+        '<input class="e-input" style="padding:.4rem .6rem" data-sf="title" maxlength="60" placeholder="Step title" value="' + esc(s.title) + '" aria-label="Step title">' +
+        '<button class="ibtn" data-act="step-up" ' + (si === 0 ? 'disabled' : '') + ' title="Move up" aria-label="Move step up"><i class="ti ti-arrow-up"></i></button><button class="ibtn" data-act="step-down" ' + (si === steps.length - 1 ? 'disabled' : '') + ' title="Move down" aria-label="Move step down"><i class="ti ti-arrow-down"></i></button>' +
+        '<button class="ibtn del" data-act="step-del" ' + (hasStd ? 'disabled title="Built-in questions in this step must be moved first"' : 'title="Delete step"') + ' aria-label="Delete step"><i class="ti ti-trash"></i></button></div>' +
+        '<input class="e-input mb-3" style="padding:.4rem .6rem;font-size:12px" data-sf="subtitle" maxlength="120" placeholder="Short helper text (optional)" value="' + esc(s.subtitle) + '" aria-label="Step helper text">' +
+        '<div class="space-y-2">' + s.fields.map((f, fi) => fieldRow(f, fi, si, s, steps)).join('') + '</div>' +
+        '<select class="mini mt-3" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question…</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>';
+    }).join('') + '</div></div>';
+    const add = $('addstep'); if (add) add.disabled = steps.length >= 6;
+  }
+  function updateStepNav() {
+    const nav = $('steps') && $('steps').querySelector('.q-stepnav');
+    if (!nav) return;
+    nav.querySelectorAll('[data-step-select]').forEach(button => {
+      const active = +button.dataset.stepSelect === activeStepIndex;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-current', active ? 'step' : 'false');
+    });
+    $('steps').querySelectorAll('.q-step-card').forEach(card => card.classList.toggle('active', +card.dataset.si === activeStepIndex));
   }
   function fieldRow(f, fi, si, s, steps) {
     const std = !!EF.STD[f.id], locked = f.id === 'name';
@@ -182,7 +192,14 @@
   /* ---------- preview ---------- */
   function drawPreview() {
     if (ctrl) { pvStep = ctrl.step(); ctrl.destroy(); }
-    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep });
+    const visible = EF.visibleSteps(draft.config);
+    pvStep = Math.max(0, Math.min(pvStep, visible.length));
+    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index, count, sourceIndex) => {
+      pvStep = index;
+      activeStepIndex = index >= count ? draft.config.steps.length : Math.max(0, sourceIndex);
+      updateStepNav();
+      document.querySelectorAll('#pvchips .e-chip').forEach((chip, i) => chip.classList.toggle('on', i === index));
+    } });
     $('stage').style.setProperty('--acc', (EF.ACCENTS[draft.config.accent] || EF.ACCENTS.gold).a); $('addr').textContent = host + '/enquiry/' + draft.slug;
     $('pvchips').innerHTML = Array.from({ length: ctrl.count() + 1 }, (_, i) => '<button class="e-chip' + (i === ctrl.step() ? ' on' : '') + '" data-pv="' + i + '">' + (i < ctrl.count() ? 'Step ' + (i + 1) : 'Review') + '</button>').join('');
   }
@@ -212,7 +229,7 @@
     const t = e.target;
     if (t.id === 'slug') { const v = tidySlug(t.value); if (v !== t.value) t.value = v; draft.slug = v; checkSlug(); return; }
     if (t.id === 'f-title') draft.title = t.value; else if (t.id === 'f-intro') draft.intro = t.value; else if (t.id === 'f-ok') draft.success = t.value;
-    else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || 'Untitled step'; } }
+    else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || ('Step ' + (si + 1)); } }
     else if (t.dataset.ff === 'label') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].label = t.value;
     else if (t.dataset.ff === 'options') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].options = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
     else return;
@@ -232,14 +249,28 @@
   });
   main.addEventListener('click', async e => {
     const t = e.target.closest('button, a'); if (!t) return;
-    if (t.dataset.stepSelect != null) { activeStepIndex = +t.dataset.stepSelect; drawSteps(); return; }
+    if (t.dataset.stepSelect != null) {
+      const selected = +t.dataset.stepSelect, visible = EF.visibleSteps(draft.config);
+      activeStepIndex = selected;
+      if (selected >= draft.config.steps.length) pvStep = visible.length;
+      else {
+        let mapped = visible.findIndex(s => s._sourceIndex === selected);
+        if (mapped < 0) mapped = visible.findIndex(s => s._sourceIndex > selected);
+        if (mapped < 0) mapped = visible.length - 1;
+        pvStep = Math.max(0, mapped);
+        activeStepIndex = visible[pvStep]._sourceIndex;
+      }
+      updateStepNav();
+      if (ctrl) ctrl.goto(pvStep);
+      return;
+    }
     if (t.dataset.tab) { main.dataset.tab = t.dataset.tab; main.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.dev) { main.classList.toggle('wide', t.dataset.dev === 'wide'); main.querySelectorAll('[data-dev]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.tpl) { const p = TPL[t.dataset.tpl]; if (!await ENT.confirm('This replaces your questions, heading and introduction. Nothing goes live until you publish.', { title: 'Use the ' + p.name + ' template?', ok: 'Use template' })) return;
       const cfg = EF.defaultConfig({ event_types: p.events }); cfg.accent = p.accent; cfg.steps[2].fields.unshift({ id: EF.uid(), type: 'chips', label: p.q, options: p.opts, required: false, visible: true });
       draft.config = EF.normalize(cfg); draft.title = p.title; draft.intro = p.intro; draw(); drawPreview(); sync(); return; }
     if (t.dataset.accent) { draft.config.accent = t.dataset.accent; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === t)); schedulePreview(); sync(); return; }
-    if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
+    if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; const visible = EF.visibleSteps(draft.config); activeStepIndex = pvStep >= visible.length ? draft.config.steps.length : visible[pvStep]._sourceIndex; updateStepNav(); document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
     const copy = async (v, m) => { try { await navigator.clipboard.writeText(v); ENT.toast(m, 'ok'); } catch (x) { ENT.toast(v); } };
     if (t.id === 'copy') return copy(link(), 'Link copied'); if (t.id === 'copytok') return copy(location.origin + '/enquiry/' + form.token, 'Code link copied');
     if (t.id === 'embed') return copy('<iframe src="' + link() + '" width="100%" height="860" style="border:0;border-radius:24px" title="Enquiry form"></iframe>', 'Embed code copied');
