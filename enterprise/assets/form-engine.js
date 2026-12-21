@@ -101,7 +101,7 @@
 .ef-title{font-size:24px;font-weight:800;color:#fff;text-align:center;margin:12px 0 4px;line-height:1.2;overflow-wrap:anywhere}
 .ef-intro{font-size:13.5px;color:#8a8a8a;text-align:center;margin:0 0 4px}
 .ef-prog{display:flex;gap:6px;margin:18px 0 6px}.ef-seg{flex:1;height:4px;border-radius:4px;background:#1f1f1f;overflow:hidden;position:relative}.ef-seg>i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--ef-a),var(--ef-b));transition:transform .45s cubic-bezier(.2,.8,.2,1)}.ef-seg.on>i{transform:scaleX(1)}
-.ef-count{font-size:11px;color:#737373;font-weight:600;margin-bottom:14px;display:flex;justify-content:space-between}
+.ef-count{font-size:11px;color:#737373;font-weight:600;margin-bottom:14px;display:flex;justify-content:flex-start}.ef-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .ef-step{animation:efIn .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes efIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
 .ef-h2{font-size:18px;font-weight:800;color:#fff;margin:0}.ef-sub{font-size:13px;color:#8a8a8a;margin:2px 0 16px}
@@ -159,7 +159,7 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       const review = idx >= N, step = steps[idx], st = o.studio || {};
       const head = '<div class="ef-brand"><div class="ef-logo">' + (st.logo && /^https:\/\//.test(st.logo) ? '<img src="' + esc(st.logo) + '" alt="">' : esc((st.name || 'S').trim().charAt(0).toUpperCase())) + '</div><div class="ef-studio">' + esc(st.name || 'Your studio') + '</div></div>' +
         (idx === 0 ? '<h1 class="ef-title">' + esc(o.title || 'Tell us about your event') + '</h1>' + (o.intro ? '<p class="ef-intro">' + esc(o.intro) + '</p>' : '') : '');
-      const prog = '<div class="ef-prog" aria-hidden="true">' + Array.from({ length: N + 1 }, (_, i) => '<div class="ef-seg' + (i <= idx ? ' on' : '') + '"><i></i></div>').join('') + '</div><div class="ef-count"><span>' + (review ? 'Review and send' : 'Step ' + (idx + 1) + ' of ' + (N + 1)) + '</span><span>' + (review ? '' : esc(step.title)) + '</span></div>';
+      const prog = '<div class="ef-prog" aria-hidden="true">' + Array.from({ length: N + 1 }, (_, i) => '<div class="ef-seg' + (i <= idx ? ' on' : '') + '"><i></i></div>').join('') + '</div><div class="ef-count">' + (review ? '<span>Review and send</span>' : '<span class="ef-sr">Step ' + (idx + 1) + ' of ' + (N + 1) + '</span><span>' + esc(step.title) + '</span>') + '</div>';
       let body;
       if (review) {
         body = '<div class="ef-step"><h2 class="ef-h2">Everything look right?</h2><p class="ef-sub">Check your details, then send.</p><dl class="ef-rev">' +

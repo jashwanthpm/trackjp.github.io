@@ -164,18 +164,38 @@
         '<input class="e-input mb-3" style="padding:.4rem .6rem;font-size:12px" data-sf="subtitle" maxlength="120" placeholder="Short helper text (optional)" value="' + esc(s.subtitle) + '" aria-label="Step helper text">' +
         '<div class="space-y-2">' + s.fields.map((f, fi) => fieldRow(f, fi, si, s, steps)).join('') + '</div>' +
         '<select class="mini mt-3" data-add="' + si + '" aria-label="Add a question"><option value="">+ Add a question…</option>' + Object.entries(EF.CUSTOM_TYPES).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>';
-    }).join('') + '</div></div>';
+    }).join('') + '<div class="e-card p-4 q-review-card" style="display:' + (activeStepIndex === steps.length ? 'block' : 'none') + ';background:#0a0a0a"><h3 class="text-sm font-bold text-white">Review &amp; send</h3><p class="e-sub mt-2">Use the live preview to check the final review screen. Select any numbered step to edit its questions.</p></div></div></div>';
     const add = $('addstep'); if (add) add.disabled = steps.length >= 6;
   }
+  function updatePreviewChips() {
+    const chips = $('pvchips');
+    if (!chips) return;
+    chips.querySelectorAll('[data-pv]').forEach(chip => {
+      const active = +chip.dataset.pv === pvStep;
+      chip.classList.toggle('on', active);
+      chip.setAttribute('aria-current', active ? 'step' : 'false');
+    });
+  }
   function updateStepNav() {
-    const nav = $('steps') && $('steps').querySelector('.q-stepnav');
+    const root = $('steps'), nav = root && root.querySelector('.q-stepnav');
     if (!nav) return;
     nav.querySelectorAll('[data-step-select]').forEach(button => {
       const active = +button.dataset.stepSelect === activeStepIndex;
       button.classList.toggle('on', active);
       button.setAttribute('aria-current', active ? 'step' : 'false');
     });
-    $('steps').querySelectorAll('.q-step-card').forEach(card => card.classList.toggle('active', +card.dataset.si === activeStepIndex));
+    root.querySelectorAll('.q-step-card').forEach(card => {
+      const active = +card.dataset.si === activeStepIndex;
+      card.classList.toggle('active', active);
+      card.style.display = active ? 'block' : 'none';
+    });
+    const review = root.querySelector('.q-review-card');
+    if (review) {
+      const active = activeStepIndex === draft.config.steps.length;
+      review.classList.toggle('active', active);
+      review.style.display = active ? 'block' : 'none';
+    }
+    updatePreviewChips();
   }
   function fieldRow(f, fi, si, s, steps) {
     const std = !!EF.STD[f.id], locked = f.id === 'name';
@@ -198,7 +218,7 @@
       pvStep = index;
       activeStepIndex = index >= count ? draft.config.steps.length : Math.max(0, sourceIndex);
       updateStepNav();
-      document.querySelectorAll('#pvchips .e-chip').forEach((chip, i) => chip.classList.toggle('on', i === index));
+      updatePreviewChips();
     } });
     $('stage').style.setProperty('--acc', (EF.ACCENTS[draft.config.accent] || EF.ACCENTS.gold).a); $('addr').textContent = host + '/enquiry/' + draft.slug;
     $('pvchips').innerHTML = Array.from({ length: ctrl.count() + 1 }, (_, i) => '<button class="e-chip' + (i === ctrl.step() ? ' on' : '') + '" data-pv="' + i + '">' + (i < ctrl.count() ? 'Step ' + (i + 1) : 'Review') + '</button>').join('');
@@ -261,7 +281,11 @@
       // Keep the editor on the exact step the user selected, even when that
       // step currently has no visible preview fields. Preview navigation may
       // notify synchronously, so restore the editor selection after goto().
+      activeStepIndex = selected;
+      updateStepNav();
       if (ctrl) ctrl.goto(pvStep);
+      // Preserve the source step selected on the left if preview notification
+      // maps to a different visible step.
       activeStepIndex = selected;
       updateStepNav();
       return;
@@ -272,7 +296,7 @@
       const cfg = EF.defaultConfig({ event_types: p.events }); cfg.accent = p.accent; cfg.steps[2].fields.unshift({ id: EF.uid(), type: 'chips', label: p.q, options: p.opts, required: false, visible: true });
       draft.config = EF.normalize(cfg); draft.title = p.title; draft.intro = p.intro; draw(); drawPreview(); sync(); return; }
     if (t.dataset.accent) { draft.config.accent = t.dataset.accent; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === t)); schedulePreview(); sync(); return; }
-    if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; const visible = EF.visibleSteps(draft.config); activeStepIndex = pvStep >= visible.length ? draft.config.steps.length : visible[pvStep]._sourceIndex; updateStepNav(); document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
+    if (t.dataset.pv != null) { pvStep = +t.dataset.pv; const visible = EF.visibleSteps(draft.config); activeStepIndex = pvStep >= visible.length ? draft.config.steps.length : visible[pvStep]._sourceIndex; updateStepNav(); if (ctrl) ctrl.goto(pvStep); updatePreviewChips(); return; }
     const copy = async (v, m) => { try { await navigator.clipboard.writeText(v); ENT.toast(m, 'ok'); } catch (x) { ENT.toast(v); } };
     if (t.id === 'copy') return copy(link(), 'Link copied'); if (t.id === 'copytok') return copy(location.origin + '/enquiry/' + form.token, 'Code link copied');
     if (t.id === 'embed') return copy('<iframe src="' + link() + '" width="100%" height="860" style="border:0;border-radius:24px" title="Enquiry form"></iframe>', 'Embed code copied');
