@@ -159,7 +159,7 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       const review = idx >= N, step = steps[idx], st = o.studio || {};
       const head = '<div class="ef-brand"><div class="ef-logo">' + (st.logo && /^https:\/\//.test(st.logo) ? '<img src="' + esc(st.logo) + '" alt="">' : esc((st.name || 'S').trim().charAt(0).toUpperCase())) + '</div><div class="ef-studio">' + esc(st.name || 'Your studio') + '</div></div>' +
         (idx === 0 ? '<h1 class="ef-title">' + esc(o.title || 'Tell us about your event') + '</h1>' + (o.intro ? '<p class="ef-intro">' + esc(o.intro) + '</p>' : '') : '');
-      const prog = '<div class="ef-prog" aria-hidden="true">' + Array.from({ length: N + 1 }, (_, i) => '<div class="ef-seg' + (i <= idx ? ' on' : '') + '"><i></i></div>').join('') + '</div><div class="ef-count"><span>' + (review ? 'Review and send' : 'Step ' + (idx + 1) + ' of ' + (N + 1)) + '</span><span>' + (review ? '' : esc(step.title)) + '</span></div>';
+      const prog = '<div class="ef-prog" aria-hidden="true">' + Array.from({ length: N + 1 }, (_, i) => '<div class="ef-seg' + (i <= idx ? ' on' : '') + '"><i></i></div>').join('') + '</div><div class="ef-count"><span>' + (review ? 'Review and send' : esc(step.title)) + '</span></div>';
       let body;
       if (review) {
         body = '<div class="ef-step"><h2 class="ef-h2">Everything look right?</h2><p class="ef-sub">Check your details, then send.</p><dl class="ef-rev">' +
