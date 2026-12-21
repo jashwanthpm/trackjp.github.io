@@ -165,6 +165,7 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       el.innerHTML = '<div class="ef-card">' + head + prog + body + hp + '<div class="ef-top" role="alert">' + esc(top) + '</div><div class="ef-nav">' + (idx > 0 ? '<button type="button" class="ef-btn" data-back="1">Back</button>' : '') +
         '<button type="button" class="ef-btn go" data-next="1"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Sending...' : review ? 'Send enquiry' : idx === N - 1 ? 'Review' : 'Continue') + '</button></div></div>';
       if (focus && !o.preview) { const first = el.querySelector('.ef-in.bad') || el.querySelector('.ef-in'); if (first && !review) first.focus({ preventScroll: true }); }
+      if (typeof o.onStepChange === 'function') o.onStepChange(idx, N);
     }
     function waLink(phone, name) { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + '?text=' + encodeURIComponent('Hi ' + (name || '') + ', I just sent an enquiry through your form.') : ''; }
     function go(i, focus) { idx = Math.max(0, Math.min(N, i)); errs = {}; top = ''; render(focus !== false); if (!o.preview && el.scrollIntoView && focus !== false) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
