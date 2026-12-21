@@ -3,14 +3,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/ent.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070707;color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-main{max-width:1300px;margin:auto;padding:16px;display:grid;gap:16px}@media(min-width:1000px){main{grid-template-columns:1fr 1fr;align-items:start}}
-.box{background:#0d0d0d;border:1px solid #1f1f1f;border-radius:16px;padding:16px;margin-bottom:12px}h3{margin:0 0 10px;font-size:14px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two .e-input{margin-bottom:0}
-.cnt{display:flex;justify-content:space-between;align-items:center;border:1px solid #222;border-radius:10px;padding:6px 8px;font-size:12px}.cnt input{width:52px;text-align:center}
-.paper{background:#fff;color:#1a1a1a;border-radius:10px;padding:32px;font-size:13px;line-height:1.6}.paper h1{margin:0;font-size:24px}.paper h4{margin:18px 0 4px;border-bottom:2px solid #c9a96e;padding-bottom:4px}
-.paper table{width:100%;border-collapse:collapse}.paper td{border-bottom:1px solid #eee;padding:4px 0}.paper td+td{text-align:right}.pre{white-space:pre-line;overflow-wrap:anywhere}
-@media print{body{background:none}main{display:block;padding:0}#edit,#dev{display:none!important}#paper{width:auto!important;zoom:1!important}}
-</style></head><body class="ent"><main><div id="edit"></div><div style="min-width:0"><div id="dev" style="display:flex;gap:8px;justify-content:center;margin-bottom:10px"><button class="e-btn sm" data-w="390">Phone preview</button><button class="e-btn sm" data-w="1000">Laptop preview</button></div><div id="paper" style="margin:auto"></div></div></main>
+main{max-width:1180px;margin:auto;padding:14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.vsw{display:none!important}}
+@media(max-width:979px){main[data-view=edit] .side,main[data-view=preview] #edit{display:none}}
+.seg{display:flex;gap:4px;padding:4px;background:#0c0c0c;border:1px solid #1f1f1f;border-radius:14px;margin:12px 0}.seg button{flex:1;border:0;background:none;color:#8a8a8a;font:700 13px inherit;padding:10px 4px;border-radius:10px;cursor:pointer}.seg button.on{background:#c9a96e;color:#000}
+.box{background:#0a0a0a;border:1px solid #1f1f1f;border-radius:18px;padding:16px;margin-bottom:10px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+label.e-label{display:block;margin-bottom:10px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip,.step button{border:1px solid #2a2a2a;background:none;color:#ccc;border-radius:99px;font:600 13px inherit;padding:9px 14px;cursor:pointer}
+.step{display:flex;align-items:center;gap:8px;border:1px solid #c9a96e;border-radius:99px;padding:3px 4px 3px 14px;font-size:13px}.step button{width:32px;height:32px;padding:0}
+.head{width:100%;display:flex;justify-content:space-between;background:none;border:0;color:#fff;font:700 14px inherit;padding:0;cursor:pointer;text-align:left}
+@media print{body{background:none}main{display:block;padding:0}#edit,.vsw{display:none!important}.side{display:block!important;position:static;max-height:none;overflow:visible}}
+</style></head><body class="ent"><main id="wrap" data-view="edit"><div id="edit"></div><div class="side"><div class="seg vsw"><button data-v="edit">Back to editing</button></div><div id="paper"></div></div></main>
 <script src="assets/ent.js"></script>
 <script src="assets/quote-view.js"></script>
 <script>
@@ -25,25 +27,38 @@ main{max-width:1300px;margin:auto;padding:16px;display:grid;gap:16px}@media(min-
   const people = e => ROLES.reduce((t, r) => t + (+e.crew[r] || 0), 0);
   const inp = (path, label, type, val) => '<label class="e-label">' + label + '<input class="e-input" type="' + (type || 'text') + '" data-p="' + path + '" value="' + esc(val) + '"></label>';
   const area = (path, label, val) => '<label class="e-label">' + label + '<textarea class="e-textarea" data-p="' + path + '">' + esc(val) + '</textarea></label>';
+  let tab = 0, open = 0;
+  const TABS = ['Client', 'Events', 'Package', 'Payment'], QUICK = ['Wedding', 'Reception', 'Engagement', 'Haldi', 'Birthday'], INC = ['Edited photographs', 'Highlight film', 'Full length film', 'Photo album', 'Teaser reel', 'Online gallery'];
+  function crew(e, i) {
+    return '<div class="chips">' + ROLES.map(r => +e.crew[r] ? '<span class="step">' + r + '<button data-c="' + i + '|' + r + '|-1" aria-label="Fewer ' + r + '">−</button><b>' + +e.crew[r] + '</b><button data-c="' + i + '|' + r + '|1" aria-label="More ' + r + '">+</button></span>' : '<button class="chip" data-c="' + i + '|' + r + '|1">+ ' + r + '</button>').join('') + '</div>';
+  }
+  function body() {
+    if (tab === 0) return '<div class="box"><label class="e-label">From enquiry<select class="e-input" id="pick"><option value="">No enquiry</option>' + leads.map(l => '<option value="' + l.id + '"' + (lead && l.id === lead.id ? ' selected' : '') + '>' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' (' + l.event_type + ')' : '')) + '</option>').join('') + '</select></label>' + inp('name', 'Client name', '', Q.name) + inp('phone', 'Phone', 'tel', Q.phone) + '<div class="two">' + inp('date', 'Quotation date', 'date', Q.date) + inp('valid', 'Valid until', 'date', Q.valid) + '</div>' + (lead && lead.message ? '<p class="e-sub">They asked: ' + esc(lead.message) + '</p>' : '') + '</div>';
+    if (tab === 1) return Q.events.map((e, i) => '<div class="box"><button class="head" data-open="' + i + '"><span>' + esc(e.name || 'New event') + (e.date ? ' • ' + ENT.day(e.date) : '') + '</span><span><span data-people="' + i + '">' + people(e) + '</span> people ' + (i === open ? '▴' : '▾') + '</span></button>' + (i !== open ? '' : '<div style="margin-top:14px">' + inp('events.' + i + '.name', 'Event name', '', e.name) + '<div class="two">' + inp('events.' + i + '.date', 'Date', 'date', e.date) + inp('events.' + i + '.hours', 'Hours', 'number', e.hours) + '</div>' + inp('events.' + i + '.venue', 'Venue', '', e.venue) + '<div class="e-label">Who is going (tap to add)</div>' + crew(e, i) + '<div class="two">' + inp('events.' + i + '.photos', 'Edited photos', 'number', e.photos || '') + inp('events.' + i + '.notes', 'Anything else', '', e.notes) + '</div>' + (Q.events.length > 1 ? '<button class="e-btn sm danger" data-del="' + i + '">Remove event</button>' : '') + '</div>') + '</div>').join('') + '<div class="e-label">Add an event</div><div class="chips">' + QUICK.concat('Other').map(n => '<button class="chip" data-add="' + n + '">+ ' + n + '</button>').join('') + '</div>';
+    if (tab === 2) return '<div class="box"><div class="e-label">Tap to include</div><div class="chips">' + INC.filter(x => !Q.deliverables.split('\n').includes(x)).map(x => '<button class="chip" data-inc="' + x + '">+ ' + x + '</button>').join('') + '</div>' + area('deliverables', "What's included, one per line", Q.deliverables) + area('album', 'Album details', Q.album) + area('gear', 'Equipment', Q.gear) + '<div class="two">' + inp('price', 'Package price', 'number', Q.price) + inp('discount', 'Discount', 'number', Q.discount) + '</div></div>';
+    return '<div class="box">' + inp('advance', 'Advance %', 'number', Q.advance) + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms, one per line', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '<div class="e-label">Colour</div><div class="chips">' + Object.entries(QV.THEMES).map(([k, t]) => '<button type="button" class="chip" data-theme="' + k + '" style="border-color:' + (Q.theme === k ? t[0] : '#2a2a2a') + ';color:' + t[0] + '">● ' + k + '</button>').join('') + '</div></div>';
+  }
   function form() {
-    $('edit').innerHTML = '<h1 class="e-h1">Quotation</h1><p class="e-sub">Collect the requirements first, then price it.</p><div class="box"><h3>Colour theme</h3><div style="display:flex;gap:10px">' + Object.entries(QV.THEMES).map(([k, t]) => '<button type="button" data-theme="' + k + '" aria-label="' + k + '" title="' + k + '" style="width:36px;height:36px;border-radius:50%;border:3px solid ' + (Q.theme === k ? '#fff' : '#333') + ';background:linear-gradient(135deg,' + t[0] + ',' + t[1] + ')"></button>').join('') + '</div></div><div class="box"><h3>Client</h3><label class="e-label">From enquiry<select class="e-input" id="pick"><option value="">No enquiry</option>' + leads.map(l => '<option value="' + l.id + '"' + (lead && l.id === lead.id ? ' selected' : '') + '>' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' (' + l.event_type + ')' : '')) + '</option>').join('') + '</select></label><div class="two">' + inp('name', 'Client name', '', Q.name) + inp('phone', 'Phone', 'tel', Q.phone) + inp('date', 'Quotation date', 'date', Q.date) + inp('valid', 'Valid until', 'date', Q.valid) + '</div>' + (lead && lead.message ? '<p class="e-sub pre">They asked: ' + esc(lead.message) + '</p>' : '') + '</div>' +
-      Q.events.map((e, i) => '<div class="box"><div style="display:flex;justify-content:space-between"><h3>Event ' + (i + 1) + ' • <span data-people="' + i + '">' + people(e) + '</span> people</h3>' + (Q.events.length > 1 ? '<button class="e-btn sm danger" data-del="' + i + '">Remove</button>' : '') + '</div><div class="two">' + inp('events.' + i + '.name', 'Event', '', e.name) + inp('events.' + i + '.date', 'Date', 'date', e.date) + inp('events.' + i + '.venue', 'Venue', '', e.venue) + inp('events.' + i + '.hours', 'Hours of coverage', 'number', e.hours) + inp('events.' + i + '.photos', 'Edited photos (optional)', 'number', e.photos || '') + '</div><div class="two" style="margin:10px 0">' + ROLES.map(r => '<label class="cnt">' + r + '<input class="e-input" type="number" min="0" max="20" data-p="events.' + i + '.crew.' + r + '" value="' + (e.crew[r] || 0) + '"></label>').join('') + '</div>' + area('events.' + i + '.notes', 'Other requirements (LED wall, live stream, crane)', e.notes) + '</div>').join('') +
-      '<button class="e-btn" data-add="1">+ Add another event</button><div class="box" style="margin-top:12px"><h3>Deliverables and price</h3>' + area('deliverables', 'What is included, one per line', Q.deliverables) + '<div class="two">' + inp('price', 'Package price', 'number', Q.price) + inp('discount', 'Discount', 'number', Q.discount) + inp('advance', 'Advance %', 'number', Q.advance) + '</div>' + area('album', 'Albums (size, sheets, how many)', Q.album) + area('gear', 'Equipment you will use', Q.gear) + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms and conditions', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="e-btn primary" data-save="1">Save</button><button class="e-btn primary" data-link="1">Create client link</button><button class="e-btn" data-print="1">Print or save PDF</button><button class="e-btn" data-wa="1">Send summary on WhatsApp</button></div>';
+    $('edit').innerHTML = '<h1 class="e-h1">Quotation</h1><div class="chips" style="margin:10px 0 0"><button class="e-btn primary" data-link="1">Share link</button><button class="e-btn" data-save="1">Save</button><button class="e-btn" data-print="1">PDF</button><button class="e-btn vsw" data-v="preview">Preview</button></div><div id="shared" class="chips"></div><nav class="seg">' + TABS.map((n, i) => '<button data-tab="' + i + '"' + (i === tab ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</nav>' + body() + (tab < 3 ? '<button class="e-btn primary" style="width:100%;justify-content:center" data-tab="' + (tab + 1) + '">Next: ' + TABS[tab + 1] + '</button>' : '');
     paper();
   }
   const studio = () => ({ name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, currency: ctx.ws.currency });
-  let width = 390;
-  const paper = () => { const p = $('paper'); QV.render(p, Q, studio()); const room = p.parentNode.clientWidth || width; p.style.width = width + 'px'; p.style.zoom = Math.min(1, room / width); };
-  $('dev').onclick = e => { if (e.target.dataset.w) { width = +e.target.dataset.w; paper(); } };
+  const paper = () => QV.render($('paper'), Q, studio());
   function choose(id) { lead = leads.find(l => l.id === id) || null; Q = Object.assign(blank(), lead && lead.quote); form(); }
-  const edit = $('edit');
-  edit.addEventListener('input', e => { const p = e.target.dataset.p; if (!p) return; const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], Q)[last] = e.target.value; if (k[0] === 'events') edit.querySelector('[data-people="' + k[1] + '"]').textContent = people(Q.events[k[1]]); paper(); });
+  const edit = $('edit'), view = v => { $('wrap').dataset.view = v; scrollTo(0, 0); };
+  document.querySelector('.side [data-v]').onclick = () => view('edit');
+  edit.addEventListener('input', e => { const p = e.target.dataset.p; if (!p) return; const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], Q)[last] = e.target.value; paper(); });
   edit.addEventListener('change', e => { if (e.target.id === 'pick') choose(e.target.value); });
   edit.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
     if (d.theme) { Q.theme = d.theme; form(); }
-    else if (d.add) { Q.events.push(newEvent()); form(); }
-    else if (d.del) { Q.events.splice(+d.del, 1); form(); }
+    else if (d.v) view(d.v);
+    else if (d.tab) { tab = +d.tab; form(); scrollTo(0, 0); }
+    else if (d.open) { open = open === +d.open ? -1 : +d.open; form(); }
+    else if (d.c) { const [i, r, n] = d.c.split('|'); Q.events[i].crew[r] = Math.min(20, Math.max(0, (+Q.events[i].crew[r] || 0) + +n)); form(); }
+    else if (d.inc) { Q.deliverables = (Q.deliverables ? Q.deliverables + '\n' : '') + d.inc; form(); }
+    else if (d.add) { const n = d.add === 'Other' ? '' : d.add, last = Q.events[Q.events.length - 1]; if (Q.events.length === 1 && !last.name) last.name = n; else Q.events.push(newEvent(n)); open = Q.events.length - 1; form(); }
+    else if (d.del) { Q.events.splice(+d.del, 1); open = 0; form(); }
     else if (d.print) window.print();
     else if (d.wa) { const url = ENT.waLink(Q.phone, 'Hi ' + Q.name + ', your quotation from ' + ctx.ws.name + ': ' + Q.events.map(x => (x.name || 'Event') + (x.date ? ' on ' + ENT.day(x.date) : '') + ' (' + people(x) + ' crew)').join(', ') + '. Total ' + money(total()) + '.'); if (url) window.open(url, '_blank', 'noopener'); else ENT.toast('Add a phone number first', 'err'); }
     else if (d.save || d.link) { if (!lead) return ENT.toast('Choose an enquiry to save this quotation', 'err');
@@ -51,7 +66,7 @@ main{max-width:1300px;margin:auto;padding:16px;display:grid;gap:16px}@media(min-
       try { await ENT.sb('enterprise_leads?id=eq.' + lead.id, { method: 'PATCH', body: { quote: Q, updated_at: new Date().toISOString() } }); lead.quote = Q; if (!d.link) return ENT.toast(Q.token ? 'Saved. Your client link shows the new version' : 'Quotation saved', 'ok');
         const url = new URL('quote-view.html?t=' + Q.token, location.href).href;
         try { await navigator.clipboard.writeText(url); ENT.toast('Client link copied', 'ok'); } catch (z) { ENT.toast(url); }
-        $('edit').querySelector('[data-link]').insertAdjacentHTML('afterend', '<a class="e-btn" target="_blank" rel="noopener" href="' + url + '">Open link</a><a class="e-btn" target="_blank" rel="noopener" href="' + ENT.esc(ENT.waLink(Q.phone, 'Your quotation: ' + url) || 'https://wa.me/?text=' + ENT.q('Your quotation: ' + url)) + '">Share on WhatsApp</a>'); }
+        $('shared').innerHTML = ('<a class="e-btn" target="_blank" rel="noopener" href="' + url + '">Open link</a><a class="e-btn" target="_blank" rel="noopener" href="' + ENT.esc(ENT.waLink(Q.phone, 'Your quotation: ' + url) || 'https://wa.me/?text=' + ENT.q('Your quotation: ' + url)) + '">Share on WhatsApp</a>'); }
       catch (x) { ENT.toast(/quote|schema cache/i.test(x.message) ? 'Run the quotation database update first' : x.message, 'err'); } }
   });
   try {
