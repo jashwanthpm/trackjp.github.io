@@ -28,7 +28,7 @@ const css=`
 function render(el,q,s){
  q=q||{};s=s||{};
  if(!document.getElementById('qv-css'))document.head.insertAdjacentHTML('beforeend','<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="qv-css">'+css+'</style>');
- const t=THEMES[q.theme]||THEMES.atelier,total=Math.max(0,(+q.price||0)-(+q.discount||0)),adv=total*(+q.advance||0)/100,cur=s.currency||'INR';
+ const legacy={noir:'midnight',ivory:'atelier',crimson:'terracotta',emerald:'olive',royal:'midnight'};const t=THEMES[legacy[q.theme]||q.theme]||THEMES.atelier,total=Math.max(0,(+q.price||0)-(+q.discount||0)),adv=total*(+q.advance||0)/100,cur=s.currency||'INR';
  el.className='qv';el.style.cssText='--bg:'+t[0]+';--paper:'+t[1]+';--ink:'+t[2]+';--muted:'+t[3]+';--accent:'+t[4]+';--line:'+t[5]+';--dark:'+t[2]+';--on-dark:'+t[1];
  const contact=[s.phone,s.email,s.address].filter(Boolean).join(' · ');
  const block=(n,h,c)=>c?'<section class="section"><div class="sh"><span class="idx">'+n+'</span><h2>'+h+'</h2></div>'+c+'</section>':'';
