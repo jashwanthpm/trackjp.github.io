@@ -216,7 +216,14 @@
     pvStep = Math.max(0, Math.min(pvStep, visible.length));
     ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index, count, sourceIndex) => {
       pvStep = index;
-      activeStepIndex = index >= count ? draft.config.steps.length : Math.max(0, sourceIndex);
+      // Older/cached form-engine builds may call this callback without the
+      // third sourceIndex argument. Never let undefined turn the editor index
+      // into NaN, which hides every editor card and leaves the pane blank.
+      const visible = EF.visibleSteps(draft.config);
+      const mappedSource = Number.isInteger(sourceIndex)
+        ? sourceIndex
+        : (index < count && visible[index] ? visible[index]._sourceIndex : draft.config.steps.length);
+      activeStepIndex = index >= count ? draft.config.steps.length : Math.max(0, Math.min(draft.config.steps.length - 1, mappedSource));
       updateStepNav();
       updatePreviewChips();
     } });
