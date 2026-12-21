@@ -69,5 +69,46 @@ async function setSetting(suffix,value){
 function requireUser(){if(!currentUser()||!userId()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Sign in required</h2><p class="text-sm text-neutral-400 mt-2">Please sign in to Sakkhi and reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}if(!sessionToken()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Session refresh needed</h2><p class="text-sm text-neutral-400 mt-2">A secure Supabase session is needed to save changes. Sign out and sign in again, then reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}return true}
 
 
-async function load(){if(!requireUser())return;try{const s=await getSetting('enterprise_profile',{});['name','email','phone','website','currency','terms','address','footer'].forEach(k=>{const el=document.getElementById('studio-'+k);if(el)el.value=s[k]||''});document.getElementById('settings-status').textContent='Connected to the current signed-in workspace.'}catch(e){document.getElementById('settings-status').textContent='Could not load settings: '+e.message}}
-document.getElementById('settings-form').onsubmit=async e=>{e.preventDefault();const s={};['name','email','phone','website','currency','terms','address','footer'].forEach(k=>s[k]=document.getElementById('studio-'+k).value.trim());try{await setSetting('enterprise_profile',s);toast('Company settings saved')}catch(err){toast('Save failed: '+err.message)}};load();</script></body></html>
+let activeWorkspaceId = null;
+async function load(){
+ if(!requireUser())return;
+ try{
+  const memberships=await api('enterprise_workspace_members?user_id=eq.'+enc(userId())+'&status=eq.active&select=workspace_id,enterprise_workspaces(id,name,email,phone,address,currency,invoice_terms)&order=created_at.asc');
+  if(!memberships||!memberships.length||!memberships[0].enterprise_workspaces)throw new Error('No active company workspace was found.');
+  const wanted=sessionStorage.getItem('ent_ws');
+  const membership=memberships.find(x=>x.workspace_id===wanted)||memberships[0];
+  const ws=membership.enterprise_workspaces;activeWorkspaceId=ws.id;
+  const legacy=await getSetting('enterprise_profile',{});
+  const values={name:ws.name||legacy.name||'',email:ws.email||legacy.email||'',phone:ws.phone||legacy.phone||'',website:legacy.website||'',currency:ws.currency||legacy.currency||'INR',terms:ws.invoice_terms||legacy.terms||'',address:ws.address||legacy.address||'',footer:legacy.footer||''};
+  Object.keys(values).forEach(k=>{const el=document.getElementById('studio-'+k);if(el)el.value=values[k]});
+  const currency=document.getElementById('studio-currency');
+  if(currency){const code=String(values.currency||'INR').toUpperCase().split(/\\s/)[0];currency.value=({INR:'INR (₹)',USD:'USD ($)',EUR:'EUR (€)'})[code]||'INR (₹)';}
+  document.getElementById('settings-status').textContent='Connected. Company identity is synced with enquiry forms and quotations.';
+  document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
+ }catch(e){document.getElementById('settings-status').textContent='Could not load settings: '+e.message;}
+}
+document.getElementById('settings-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(!activeWorkspaceId)return toast('Company workspace is not loaded. Refresh and try again.');
+ const legacy={};['website','footer'].forEach(k=>legacy[k]=document.getElementById('studio-'+k).value.trim());
+ const currencyValue=document.getElementById('studio-currency').value;
+ const currency=currencyValue.slice(0,3).toUpperCase();
+ const body={
+  name:document.getElementById('studio-name').value.trim(),
+  email:document.getElementById('studio-email').value.trim()||null,
+  phone:document.getElementById('studio-phone').value.trim()||null,
+  address:document.getElementById('studio-address').value.trim()||null,
+  currency:currency,
+  invoice_terms:document.getElementById('studio-terms').value.trim()||null
+ };
+ if(!body.name)return toast('Please enter your studio / company name.');
+ try{
+  await api('enterprise_workspaces?id=eq.'+enc(activeWorkspaceId),{method:'PATCH',headers:authHeaders({'Prefer':'return=representation'}),body:body});
+  const previous=await getSetting('enterprise_profile',{});
+  await setSetting('enterprise_profile',Object.assign({},previous,legacy,{name:body.name,email:body.email||'',phone:body.phone||'',currency:body.currency,terms:body.invoice_terms||'',address:body.address||''}));
+  document.getElementById('settings-status').textContent='Saved to your company workspace. Enquiry forms and quotations will use the updated company details.';
+  document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
+  toast('Company settings saved and synced');
+ }catch(err){toast('Save failed: '+err.message);}
+};
+load();</script></body></html>
