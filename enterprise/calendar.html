@@ -28,7 +28,7 @@ main{max-width:1300px;margin:auto;padding:16px}button{font-family:inherit;color:
   const today = ENT.todayStr(); let ctx, W, edit, shoots = [], clients = [], crew = [], team = [], tab = 'month', sel = today, month = new Date(today.slice(0, 7) + '-01T00:00:00'), open = null;
   const fail = e => { $('app').innerHTML = '<div class="e-card e-empty" role="alert">' + (/enterprise_events|schema cache|does not exist/i.test(e.message) ? 'The shoots database update has not been applied yet.' : esc(e.message)) + '<br><button class="e-btn primary" onclick="location.reload()">Reload</button></div>'; };
   const going = s => team.filter(a => a.shoot_id === s.id && a.status !== 'declined');
-  const need = s => s.crew_needed == null ? 1 : s.crew_needed;
+  const need = s => s.crew_needed == null ? 2 : s.crew_needed;
   const short = s => Math.max(0, need(s) - going(s).length);
   const on = (s, d) => s.event_date <= d && (s.end_date || s.event_date) >= d;
   const who = id => (crew.find(c => c.id === id) || {}).name || 'Unknown';
@@ -58,8 +58,8 @@ main{max-width:1300px;margin:auto;padding:16px}button{font-family:inherit;color:
   function form() {
     open = null; $('sheet').hidden = false;
     const inp = (id, label, type) => '<label class="e-label">' + label + '<input class="e-input" id="' + id + '" type="' + (type || 'text') + '"></label>';
-    $('panel').innerHTML = '<div class="row between"><h2>New shoot</h2><button class="e-btn" data-close="1">Close</button></div>' + inp('n-title', 'Shoot name') + '<label class="e-label">Client<select class="e-input" id="n-client"><option value="">No client yet</option>' + clients.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label>' + inp('n-type', 'Event') + inp('n-date', 'Date', 'date') + inp('n-time', 'Start time', 'time') + inp('n-loc', 'Location') + inp('n-need', 'People needed', 'number') + '<p><button class="e-btn primary" data-save="1">Save shoot</button></p>';
-    $('n-date').value = sel; $('n-need').value = 2;
+    $('panel').innerHTML = '<div class="row between"><h2>New shoot</h2><button class="e-btn" data-close="1">Close</button></div>' + inp('n-title', 'Shoot name') + '<label class="e-label">Client<select class="e-input" id="n-client"><option value="">No client yet</option>' + clients.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label>' + inp('n-type', 'Event') + inp('n-date', 'First day', 'date') + inp('n-end', 'Last day (optional)', 'date') + inp('n-time', 'Start time', 'time') + inp('n-loc', 'Location') + inp('n-need', 'People needed', 'number') + '<p><button class="e-btn primary" data-save="1">Save shoot</button></p>';
+    $('n-date').value = sel; $('n-end').value = ''; $('n-need').value = 2;
   }
   async function load() {
     const q = t => ENT.sb(t + '?workspace_id=eq.' + W + '&select=*');
@@ -74,8 +74,8 @@ main{max-width:1300px;margin:auto;padding:16px}button{font-family:inherit;color:
     if (t.id === 'add') form(); else if (d.tab) { tab = d.tab; draw(); } else if (d.day) { sel = d.day; draw(); } else if (d.move) { month.setMonth(month.getMonth() + +d.move); draw(); }
     else if (d.id) { open = d.id; detail(); } else if (d.close) { open = null; detail(); }
     else if (d.remove) act(() => ENT.sb('enterprise_shoot_assignments?id=eq.' + d.remove, { method: 'DELETE' }));
-    else if (d.save) { const v = id => $(id).value.trim(); if (!v('n-title') || !v('n-date')) return ENT.toast('Add a shoot name and date', 'err'); t.disabled = true;
-      act(async () => { await ENT.sb('enterprise_events', { method: 'POST', body: { workspace_id: W, created_by: ctx.user.id, title: v('n-title'), client_id: v('n-client') || null, event_type: v('n-type') || null, event_date: v('n-date'), start_time: v('n-time') || null, location: v('n-loc') || null, crew_needed: +v('n-need') || 0 } }); $('sheet').hidden = true; }).then(() => { t.disabled = false; }); }
+    else if (d.save) { const v = id => $(id).value.trim(); if (!v('n-title') || !v('n-date')) return ENT.toast('Add a shoot name and first day', 'err'); if (v('n-end') && v('n-end') < v('n-date')) return ENT.toast('Last day cannot be before the first day', 'err'); if (v('n-end') && (new Date(v('n-end') + 'T00:00:00') - new Date(v('n-date') + 'T00:00:00')) / 864e5 > 30) return ENT.toast('A shoot can span at most 30 days', 'err'); t.disabled = true;
+      act(async () => { await ENT.sb('enterprise_events', { method: 'POST', body: { workspace_id: W, created_by: ctx.user.id, title: v('n-title'), client_id: v('n-client') || null, event_type: v('n-type') || null, event_date: v('n-date'), end_date: v('n-end') || null, start_time: v('n-time') || null, location: v('n-loc') || null, crew_needed: +v('n-need') || 0 } }); $('sheet').hidden = true; }).then(() => { t.disabled = false; }); }
   });
   document.addEventListener('change', e => {
     const id = open; if (!id) return;
