@@ -1,28 +1,54 @@
-/* One quotation design, used by the editor preview and the client's link. All text is escaped. */
-window.QV = (function () {
-  const THEMES = { noir: ['#0b0a09', '#f5efe4', '#d6ad60'], ivory: ['#f7f2ea', '#1d1915', '#a5642a'], crimson: ['#16070a', '#fbeeee', '#ff5470'], emerald: ['#04130f', '#e9fbf4', '#3ddc97'], royal: ['#0a0a1f', '#eeeeff', '#8f8bff'] };
-  const e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const day = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const css = `.qv{--bg:#0b0a09;--fg:#f5efe4;--a:#d6ad60;background:var(--bg);color:var(--fg);font:14px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;border-radius:22px;overflow:hidden;container-type:inline-size;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.qv *{box-sizing:border-box}.qv h1,.qv h2,.qv h3,.qv .big{font-family:Syne,sans-serif;line-height:1.1;margin:0;overflow-wrap:anywhere}.qv section{padding:30px clamp(18px,6cqw,56px)}
-.qv .hero{min-height:420px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;background:radial-gradient(90% 70% at 100% 0,color-mix(in srgb,var(--a) 45%,transparent),transparent 70%)}
-.qv img{width:74px;height:74px;object-fit:cover;border-radius:50%;border:2px solid var(--a)}.qv h1{font-size:clamp(38px,11cqw,88px);font-weight:800}.qv h2{font-size:26px;color:var(--a);margin-bottom:16px}
-.qv .meta{display:flex;flex-wrap:wrap;gap:10px 34px}.qv small{display:block;opacity:.65}
-.qv .ev{border:1px solid color-mix(in srgb,var(--a) 35%,transparent);border-radius:20px;padding:22px;margin-bottom:16px;break-inside:avoid;background:color-mix(in srgb,var(--fg) 4%,transparent)}.qv h3{font-size:24px}
-.qv .crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:16px}.qv .crew div{border-top:2px solid var(--a);padding-top:8px}.qv .crew b{display:block;font:800 30px Syne,sans-serif}
-.qv .pre{white-space:pre-line;overflow-wrap:anywhere}.qv .price{background:var(--a);color:var(--bg);text-align:center;break-inside:avoid}.qv .big{font-size:clamp(40px,13cqw,96px);font-weight:800}
-.qv .end{text-align:center}.qv .end h2{font-size:34px}`;
-  function render(el, q, s) {
-    if (!document.getElementById('qv-css')) document.head.insertAdjacentHTML('beforeend', '<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"><style id="qv-css">' + css + '</style>');
-    const t = THEMES[q.theme] || THEMES.noir, money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: s.currency || 'INR', maximumFractionDigits: 0 }).format(n);
-    const total = Math.max(0, (+q.price || 0) - (+q.discount || 0)), adv = total * (+q.advance || 0) / 100;
-    const block = (title, text) => text ? '<section><h2>' + title + '</h2><div class="pre">' + e(text) + '</div></section>' : '';
-    el.className = 'qv'; el.style.cssText = '--bg:' + t[0] + ';--fg:' + t[1] + ';--a:' + t[2];
-    el.innerHTML = '<section class="hero"><div>' + (/^https:\/\//.test(s.logo || '') ? '<img src="' + e(s.logo) + '" alt="">' : '') + '<h3>' + e(s.name) + '</h3><small>' + e([s.phone, s.email, s.address].filter(Boolean).join(' | ')) + '</small></div><div><h1>' + e(q.name || 'Your celebration') + '</h1><p>A quotation made for you</p></div><div class="meta">' + [['Quotation date', day(q.date)], ['Valid until', day(q.valid)], ['Phone', q.phone]].filter(x => x[1]).map(x => '<div><small>' + x[0] + '</small>' + e(x[1]) + '</div>').join('') + '</div></section>' +
-      '<section><h2>Your events</h2>' + (q.events || []).map((v, i) => '<div class="ev"><small>Event ' + (i + 1) + '</small><h3>' + e(v.name || 'Event') + '</h3><div>' + e([day(v.date), v.venue, v.hours ? v.hours + ' hours' : ''].filter(Boolean).join(' | ')) + '</div><div class="crew">' + Object.entries(v.crew || {}).filter(x => +x[1]).map(x => '<div><b>' + +x[1] + '</b>' + e(x[0]) + '</div>').join('') + '</div><p class="pre">' + e(v.notes) + '</p></div>').join('') + '</section>' +
-      block('Deliverables', q.deliverables) + block('Albums', q.album) + block('Our equipment', q.gear) +
-      '<section class="price"><div>Complete package</div>' + (+q.discount ? '<s>' + money(+q.price || 0) + '</s>' : '') + '<div class="big">' + money(total) + '</div><p>Advance to book: <b>' + money(adv) + '</b> | Balance: <b>' + money(total - adv) + '</b></p></section>' +
-      block('Bank details', q.bank) + block('Terms and conditions', q.terms) + '<section class="end"><h2>Thank you</h2><p class="pre">' + e(q.thanks) + '</p></section>';
-  }
-  return { render, THEMES };
+window.QV=(function(){
+const THEMES={
+ atelier:['#f3efe7','#fffdf8','#20221f','#77766e','#9b7146','#ddd5c8'],
+ midnight:['#101416','#171e20','#f2eee6','#a8aaa5','#c8a66b','#354044'],
+ terracotta:['#f5eee8','#fffaf5','#332521','#88766e','#ad634d','#e5d4c9'],
+ olive:['#eff0e8','#fbfcf6','#252b22','#777e6d','#77845b','#d9ddce'],
+ ink:['#f1f1ef','#fff','#171717','#747474','#343434','#dededb']
+};
+const e=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'';
+const cash=(n,c)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:c||'INR',maximumFractionDigits:0}).format(+n||0);
+const lines=v=>String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const css=`
+.qv{--bg:#f3efe7;--paper:#fffdf8;--ink:#20221f;--muted:#77766e;--accent:#9b7146;--line:#ddd5c8;--dark:#20221f;--on-dark:#f8f4ec;background:var(--bg);color:var(--ink);font:14px/1.65 Manrope,Arial,sans-serif;border-radius:4px;overflow:hidden;container-type:inline-size;box-shadow:0 22px 70px #0002;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qv *{box-sizing:border-box}.qv h1,.qv h2,.qv h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.08;margin:0;letter-spacing:-.025em}.qv p{margin:0}.qv .k{font-size:10px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:var(--accent)}
+.qv .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px clamp(22px,5.3cqw,58px);border-bottom:1px solid var(--line)}.qv .brand{display:flex;align-items:center;gap:13px;min-width:0}.qv .brand img{width:54px;height:54px;object-fit:contain;border:1px solid var(--line);padding:5px;background:var(--paper);border-radius:50%}.qv .brandname{font:400 23px 'DM Serif Display',Georgia,serif;line-height:1.05}.qv .contact{font-size:10px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.qv .qno{text-align:right;flex:none}.qv .qno b{display:block;font-size:11px;letter-spacing:.12em}.qv .qno small{font-size:10px;color:var(--muted)}
+.qv .hero{position:relative;background:var(--dark);color:var(--on-dark);padding:clamp(34px,8cqw,88px) clamp(22px,5.3cqw,58px) clamp(30px,6cqw,64px);overflow:hidden}.qv .hero:after{content:'QUOTE';position:absolute;right:-.04em;bottom:-.34em;font:400 clamp(100px,25cqw,260px)/1 'DM Serif Display',Georgia,serif;color:var(--on-dark);opacity:.045;pointer-events:none}.qv .hero .k{color:var(--accent)}.qv .hero h1{font-size:clamp(46px,10cqw,100px);max-width:850px;margin:17px 0 18px;overflow-wrap:anywhere}.qv .intro{max-width:560px;color:#fffC;font-size:13px;line-height:1.8}
+.qv .meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:38px;border-top:1px solid #fff3;padding-top:17px}.qv .meta>div{padding:0 12px;border-left:1px solid #fff3;min-width:0}.qv .meta>div:first-child{padding-left:0;border:0}.qv .meta small{display:block;color:#fff9;font-size:9px;text-transform:uppercase;letter-spacing:.13em;margin-bottom:4px}.qv .meta b{font-size:12px;overflow-wrap:anywhere}
+.qv .section{padding:clamp(26px,5cqw,52px) clamp(22px,5.3cqw,58px);border-bottom:1px solid var(--line)}.qv .sh{display:flex;align-items:baseline;gap:13px;margin-bottom:22px}.qv .idx{font-size:10px;letter-spacing:.16em;color:var(--accent);font-weight:800}.qv h2{font-size:clamp(27px,4cqw,42px)}
+.qv .event{background:var(--paper);border:1px solid var(--line);padding:clamp(17px,3cqw,28px);margin:0 0 13px;break-inside:avoid}.qv .eventtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.qv .event h3{font-size:clamp(25px,4cqw,36px);margin:5px 0 12px}.qv .eventno{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}.qv .hours{padding:6px 10px;border:1px solid var(--line);font-size:10px;white-space:nowrap}.qv .eventmeta{display:flex;flex-wrap:wrap;gap:7px 20px;font-size:11px;color:var(--muted)}
+.qv .crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.qv .crew>div{padding:8px 12px 8px 0}.qv .crew b{font:400 29px 'DM Serif Display',Georgia,serif;display:block;color:var(--accent);line-height:1.1}.qv .crew span{font-size:10px;color:var(--muted)}.qv .eventnote{border-left:2px solid var(--accent);padding:3px 0 3px 12px;margin-top:16px;font-size:11px;white-space:pre-line}.qv .note{white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.9}
+.qv .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.qv .panel{background:var(--paper);border:1px solid var(--line);padding:clamp(17px,3cqw,26px);break-inside:avoid}.qv .panel h3{font-size:25px;margin:0 0 13px}.qv .price{background:var(--accent);color:#fff;padding:clamp(25px,5cqw,48px) clamp(22px,5.3cqw,58px);display:grid;grid-template-columns:1fr auto;align-items:end;gap:18px;break-inside:avoid}.qv .price .k{color:#fff9}.qv .price strong{display:block;font:400 clamp(42px,9cqw,86px)/1 'DM Serif Display',Georgia,serif;letter-spacing:-.035em;margin-top:8px}.qv .priceside{text-align:right;font-size:11px;line-height:1.9}.qv .priceside b{font-size:13px}.qv .old{text-decoration:line-through;opacity:.7;font-size:13px}
+.qv .bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}.qv .bank>div{padding:9px 0;border-bottom:1px solid var(--line);min-width:0}.qv .bank small{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}.qv .bank b{font-size:12px;overflow-wrap:anywhere}.qv .terms{margin:0;padding-left:18px}.qv .terms li{padding:0 0 8px 4px;font-size:11px;line-height:1.75}
+.qv .end{padding:clamp(34px,7cqw,72px) 22px;text-align:center;background:var(--paper)}.qv .end h2{font-size:clamp(34px,6cqw,56px);margin:10px 0 12px}.qv .end p{max-width:560px;margin:auto;white-space:pre-line;font-size:12px;color:var(--muted);line-height:1.9}.qv .sign{margin-top:25px;font:italic 26px 'DM Serif Display',Georgia,serif;color:var(--accent)}.qv .foot{background:var(--dark);color:var(--on-dark);padding:16px 22px;text-align:center;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+@container (max-width:560px){.qv .meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.qv .meta>div:nth-child(3){padding-left:0;border:0}.qv .split,.qv .price{grid-template-columns:1fr}.qv .priceside{text-align:left}.qv .top{align-items:flex-start}.qv .brand img{width:42px;height:42px}.qv .brandname{font-size:19px}}
+@media print{.qv{border-radius:0;box-shadow:none}.qv .section,.qv .hero,.qv .price,.qv .event,.qv .panel{break-inside:avoid}.qv .section{padding:24px 34px}.qv .hero{padding:42px 34px}.qv .top{padding:16px 34px}}
+`;
+function render(el,q,s){
+ q=q||{};s=s||{};
+ if(!document.getElementById('qv-css'))document.head.insertAdjacentHTML('beforeend','<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style id="qv-css">'+css+'</style>');
+ const t=THEMES[q.theme]||THEMES.atelier,total=Math.max(0,(+q.price||0)-(+q.discount||0)),adv=total*(+q.advance||0)/100,cur=s.currency||'INR';
+ el.className='qv';el.style.cssText='--bg:'+t[0]+';--paper:'+t[1]+';--ink:'+t[2]+';--muted:'+t[3]+';--accent:'+t[4]+';--line:'+t[5]+';--dark:'+t[2]+';--on-dark:'+t[1];
+ const contact=[s.phone,s.email,s.address].filter(Boolean).join(' · ');
+ const block=(n,h,c)=>c?'<section class="section"><div class="sh"><span class="idx">'+n+'</span><h2>'+h+'</h2></div>'+c+'</section>':'';
+ const note=v=>v?'<div class="note">'+e(v)+'</div>':'';
+ const events=(q.events||[]).map((v,i)=>{
+  const crew=Object.entries(v.crew||{}).filter(x=>+x[1]>0).map(x=>'<div><b>'+e(x[1])+'</b><span>'+e(x[0])+'</span></div>').join('');
+  const meta=[day(v.date),v.venue].filter(Boolean);
+  return '<article class="event"><div class="eventtop"><div><div class="eventno">EVENT '+String(i+1).padStart(2,'0')+'</div><h3>'+e(v.name||'Event')+'</h3></div>'+(v.hours?'<div class="hours">'+e(v.hours)+' HOURS COVERAGE</div>':'')+'</div><div class="eventmeta">'+meta.map(x=>'<span>'+e(x)+'</span>').join('')+'</div>'+(crew?'<div class="crew">'+crew+'</div>':'')+(v.notes?'<div class="eventnote">'+e(v.notes)+'</div>':'')+'</article>';
+ }).join('');
+ const bank=lines(q.bank).map(x=>{const i=x.indexOf(':');return i>0?'<div><small>'+e(x.slice(0,i))+'</small><b>'+e(x.slice(i+1).trim())+'</b></div>':'<div><b>'+e(x)+'</b></div>';}).join('');
+ const terms=lines(q.terms);
+ el.innerHTML='<div class="top"><div class="brand">'+(/^https?:\/\//i.test(s.logo||'')?'<img src="'+e(s.logo)+'" alt="'+e(s.name||'Studio logo')+'">':'')+'<div><div class="brandname">'+e(s.name||'Your studio')+'</div><div class="contact">'+e(contact)+'</div></div></div><div class="qno"><b>QUOTATION</b><small>'+e(q.number||'')+'</small></div></div>'+
+ '<header class="hero"><div class="k">A considered proposal · Prepared for</div><h1>'+e(q.name||'Your celebration')+'</h1><p class="intro">'+e(q.intro||'Thank you for considering our team. Here is the coverage plan and complete investment for your occasion.')+'</p><div class="meta">'+[['ISSUED ON',day(q.date)],['VALID UNTIL',day(q.valid)],['CLIENT PHONE',q.phone],['EVENTS',(q.events||[]).length+' planned']].map(x=>'<div><small>'+x[0]+'</small><b>'+e(x[1]||'—')+'</b></div>').join('')+'</div></header>'+
+ block('01','The coverage plan',events||'<p class="note">Event details will be confirmed with the studio.</p>')+
+ block('02','What you will receive',note(q.deliverables))+
+ ((q.album||q.gear)?'<section class="section"><div class="split">'+(q.album?'<div class="panel"><div class="k">Keepsakes</div><h3>Albums & prints</h3>'+note(q.album)+'</div>':'')+(q.gear?'<div class="panel"><div class="k">Production</div><h3>Equipment & setup</h3>'+note(q.gear)+'</div>':'')+'</div></section>':'')+
+ '<section class="price"><div><div class="k">One complete package · All listed events</div>'+(+q.discount?'<div class="old">'+cash(+q.price,cur)+'</div>':'')+'<strong>'+cash(total,cur)+'</strong></div><div class="priceside"><div>Advance to confirm <b>'+cash(adv,cur)+'</b></div><div>Remaining balance <b>'+cash(total-adv,cur)+'</b></div>'+(+q.advance?'<div>'+e(q.advance)+'% advance</div>':'')+'</div></section>'+
+ (bank?block('03','Payment details','<div class="bank">'+bank+'</div>'):'')+
+ (terms.length?block('04','Terms & conditions','<ol class="terms">'+terms.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol>'):'')+
+ '<section class="end"><div class="k">With appreciation</div><h2>Thank you.</h2><p>'+e(q.thanks||'Thank you for considering us. We would be delighted to be part of your celebration.')+'</p>'+(q.sign?'<div class="sign">'+e(q.sign)+'</div>':'')+'</section><footer class="foot">'+e(s.name||'')+(s.phone?' · '+e(s.phone):'')+'</footer>';
+}
+return {render,THEMES};
 })();
