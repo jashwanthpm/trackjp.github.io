@@ -1,87 +1,92 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sakkhi | Master Calendar</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"><style>
-body{font-family:'Plus Jakarta Sans',sans-serif;background:#0a0a0a;color:#e8e8e8}
-::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
-.panel{background:#0f0f0f;border:1px solid #202020;border-radius:12px}
-.field{width:100%;background:#090909;border:1px solid #292929;border-radius:8px;padding:9px 11px;color:#eee;font-size:12px;outline:none}
-.field:focus{border-color:rgba(201,169,110,.7)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;transition:.15s}
-.btn-gold{background:#c9a96e;color:#090909}.btn-gold:hover{background:#e0c184}
-.btn-ghost{border:1px solid #303030;color:#d4d4d4}.btn-ghost:hover{border-color:#c9a96e;color:#c9a96e}
-.eyebrow{font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#777}
-.muted{color:#858585}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#777;font-weight:800;border-bottom:1px solid #252525;padding:10px 12px}td{font-size:12px;color:#ddd;border-bottom:1px solid #1e1e1e;padding:11px 12px;vertical-align:middle}
-.badge{display:inline-flex;align-items:center;border:1px solid #333;border-radius:999px;padding:3px 8px;font-size:10px;color:#aaa}
-.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:#151515;border:1px solid #333;padding:10px 14px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px #0008}
-.shoot-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}.shoot-modal.hidden{display:none}.shoot-dialog{width:min(760px,100%);max-height:min(92vh,920px);overflow:auto;background:#101010;border:1px solid #3c3427;border-radius:18px;box-shadow:0 28px 90px #000b;padding:24px}.day-selected{outline:2px solid #c9a96e;outline-offset:-2px;background:#1b1711!important}.day-summary{font-size:12px;color:#aaa;margin-top:5px}.shoot-dialog .field{padding:11px 12px}@media(max-width:640px){.shoot-dialog{padding:16px;max-height:94vh}}body.modal-open{overflow:hidden}</style></head>
-<body class="min-h-screen p-3 sm:p-5"><main class="max-w-5xl mx-auto space-y-4">
-<header class="flex items-center justify-between border-b border-neutral-900 pb-3"><div><h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2"><i class="ti ti-calendar-event text-[#c9a96e]"></i> Master Calendar</h2><p class="text-[11px] text-neutral-500 mt-1">A compact calendar with real shoot records, add/edit actions, and a list view.</p></div><span id="sync-pill" class="badge"><span class="w-1.5 h-1.5 rounded-full bg-neutral-500 mr-1.5"></span>Workspace</span></header>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Master Calendar</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"><link rel="stylesheet" href="assets/ent.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070707;color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+main{max-width:1300px;margin:auto;padding:16px}button{font-family:inherit;color:inherit;cursor:pointer}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0}.tabs button{white-space:nowrap;border:1px solid #222;background:#0d0d0d;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700}.tabs button.on{background:#c9a96e;border-color:#c9a96e;color:#000}
+.wrap{display:grid;gap:14px}@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dow{text-align:center;font-size:11px;color:#777;padding:6px 0}
+.day{min-height:92px;text-align:left;background:#0d0d0d;border:1px solid #1b1b1b;border-radius:10px;padding:6px;overflow:hidden}.day.out{opacity:.35}.day.today b{background:#c9a96e;color:#000;border-radius:999px;padding:1px 6px}.day.sel{border-color:#c9a96e}
+.pill{display:block;margin-top:4px;font-size:10px;font-weight:700;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ok{background:#4ade801f;color:#4ade80}.short{background:#fbbf241f;color:#fbbf24}
+@media(max-width:600px){main{padding:10px}.day{min-height:48px;text-align:center;padding:5px 1px}.pill{display:inline-block;width:6px;height:6px;padding:0;margin:3px 1px;font-size:0;background:currentColor}}
+.card{display:block;width:100%;text-align:left;background:#0d0d0d;border:1px solid #1d1d1d;border-radius:14px;padding:13px;margin-top:8px}.card:hover{border-color:#c9a96e88}
+.sheet{position:fixed;inset:0;background:#000b;z-index:50;display:flex;justify-content:flex-end;align-items:flex-end}.sheet[hidden]{display:none}
+.panel{width:min(460px,100%);height:100%;overflow:auto;background:#0e0e0e;border-left:1px solid #2a2a2a;padding:20px}@media(max-width:600px){.panel{height:auto;max-height:90vh;border-radius:20px 20px 0 0}}
+.panel label{display:block;margin-top:10px}
+</style></head><body class="ent"><main>
+<div class="row between"><div><h1 class="e-h1">Master Calendar</h1><p class="e-sub">Every client shoot and who is going.</p></div><button class="e-btn primary" id="add" hidden>+ New shoot</button></div>
+<div class="tabs" id="tabs"></div><div id="app"><div class="e-card e-skel" style="height:360px"></div></div></main>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
+<script src="assets/ent.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), esc = ENT.esc;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const today = ENT.todayStr(); let ctx, W, edit, shoots = [], clients = [], crew = [], team = [], tab = 'month', sel = today, month = new Date(today.slice(0, 7) + '-01T00:00:00'), open = null;
+  const fail = e => { $('app').innerHTML = '<div class="e-card e-empty" role="alert">' + (/enterprise_events|schema cache|does not exist/i.test(e.message) ? 'The shoots database update has not been applied yet.' : esc(e.message)) + '<br><button class="e-btn primary" onclick="location.reload()">Reload</button></div>'; };
+  const going = s => team.filter(a => a.shoot_id === s.id && a.status !== 'declined');
+  const need = s => s.crew_needed == null ? 1 : s.crew_needed;
+  const short = s => Math.max(0, need(s) - going(s).length);
+  const on = (s, d) => s.event_date <= d && (s.end_date || s.event_date) >= d;
+  const who = id => (crew.find(c => c.id === id) || {}).name || 'Unknown';
+  const client = s => (clients.find(c => c.id === s.client_id) || {}).name || s.title;
+  const state = s => short(s) ? 'Needs ' + short(s) + ' more' : 'Team full';
+  const card = s => '<button class="card" data-id="' + s.id + '"><div class="row between"><b>' + esc(client(s)) + '</b><span class="pill ' + (short(s) ? 'short' : 'ok') + '">' + state(s) + '</span></div><div class="e-sub">' + esc([s.event_type || s.title, ENT.day(s.event_date), (s.start_time || '').slice(0, 5), s.location].filter(Boolean).join(' • ')) + '</div><div class="e-sub">' + going(s).length + ' of ' + need(s) + ' assigned' + (going(s).length ? ': ' + going(s).map(a => esc(who(a.crew_id)) + (a.status === 'confirmed' ? ' ✓' : '')).join(', ') : '') + '</div></button>';
+  const list = (rows, empty) => rows.length ? rows.map(card).join('') : '<div class="e-card e-empty">' + empty + '</div>';
 
-<section class="panel p-3 sm:p-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="eyebrow">Schedule</p><h3 id="month-label" class="text-base font-bold mt-1">Month</h3></div><div class="flex gap-2"><button id="prev" class="btn btn-ghost">‹</button><button id="today" class="btn btn-ghost">Today</button><label class="flex items-center gap-1 text-[10px] text-neutral-500">Year <input id="year-jump" type="number" min="1900" max="2200" class="field !w-20 !py-2" aria-label="Jump to year"></label><button id="go-year" class="btn btn-ghost">Go</button><button id="next" class="btn btn-ghost">›</button><button id="new-shoot" class="btn btn-gold"><i class="ti ti-plus"></i> Add shoot</button></div></div><div id="calendar-grid" class="grid grid-cols-7 mt-3 border-l border-t border-neutral-800 rounded-lg overflow-hidden"></div></section>
-<section id="day-panel" class="panel p-4 hidden"><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="eyebrow">Selected date</p><h3 id="selected-date-title" class="text-base font-bold mt-1"></h3><p id="selected-date-count" class="day-summary"></p></div><div class="flex gap-2"><button id="day-add" class="btn btn-gold"><i class="ti ti-plus"></i> Add shoot</button><button id="day-close" class="btn btn-ghost">Close</button></div></div><div id="selected-date-shoots" class="mt-3 space-y-2"></div></section>
-<section id="form-panel" role="dialog" aria-modal="true" aria-labelledby="form-title" class="shoot-modal hidden"><div class="shoot-dialog"><div class="flex items-center justify-between mb-3"><div><p class="eyebrow">Enterprise · Master Calendar</p><p class="text-xs muted mt-1">Enter the booking details below. Only Save shoot creates or updates a record.</p></div><button type="button" id="modal-x" class="btn btn-ghost" aria-label="Close shoot dialog">✕</button></div><div class="flex items-center justify-between mb-3"><h3 id="form-title" class="text-sm font-bold">Add shoot</h3><button id="cancel" class="btn btn-ghost">Cancel</button></div><form id="shoot-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3"><input id="shoot-id" type="hidden"><label class="text-[10px] text-neutral-500">Shoot / client name<input id="shoot-name" required class="field mt-1" placeholder="Wedding — A & B"></label><label class="text-[10px] text-neutral-500">Date<input id="shoot-date" type="date" required class="field mt-1"></label><label class="text-[10px] text-neutral-500">Event type<select id="shoot-event" class="field mt-1"><option value="">Choose event</option><option>Wedding</option><option>Reception</option><option>Engagement</option><option>Haldi</option><option>Mehndi</option><option>Sangeet</option><option>Pre-wedding</option><option>Couple shoot</option><option>Housewarming</option><option>Birthday</option><option>Corporate / Brand</option><option>Other</option></select></label><label class="text-[10px] text-neutral-500">Session<select id="shoot-session" class="field mt-1"><option>Full Day</option><option>Morning</option><option>Evening</option><option>Half Day</option><option>Afternoon</option><option>Custom</option></select></label><label class="text-[10px] text-neutral-500">Client / studio<input id="shoot-company" class="field mt-1" placeholder="Studio name"></label><label class="text-[10px] text-neutral-500">Location<input id="shoot-location" class="field mt-1" placeholder="Venue / city"></label><label class="text-[10px] text-neutral-500">Quote / amount (₹)<input id="shoot-amount" type="number" min="0" class="field mt-1" placeholder="0"></label><label class="text-[10px] text-neutral-500">Status<select id="shoot-status" class="field mt-1"><option>Upcoming</option><option>Confirmed</option><option>In Production</option><option>Editing</option><option>Delivered</option><option>Cancelled</option></select></label><label class="text-[10px] text-neutral-500 sm:col-span-2 lg:col-span-2">Notes<textarea id="shoot-notes" rows="2" class="field mt-1" placeholder="Crew, call time, contact person, equipment, deliverables, travel and reminders…"></textarea></label><div class="sm:col-span-2 lg:col-span-4 flex gap-2"><button class="btn btn-gold" type="submit">Save shoot</button><button id="delete-shoot" type="button" class="btn btn-ghost hidden">Delete</button></div></form></div></section>
-<section class="panel p-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold">Shoot list</h3><p class="text-[10px] text-neutral-500 mt-1">Select Edit to update an existing booking.</p></div><input id="filter" class="field sm:max-w-xs" placeholder="Search shoots or studios…"></div><div class="table-wrap mt-3"><table><thead><tr><th>Date</th><th>Shoot</th><th>Client / Studio</th><th>Status</th><th>Amount</th><th></th></tr></thead><tbody id="shoot-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section></main><script>
-const DB_URL='https://smyupcjfusgduaoxqfvu.supabase.co';
-const DB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
-function currentUser(){try{return JSON.parse(localStorage.getItem('currentUser')||sessionStorage.getItem('currentUser')||'null')}catch(e){return null}}
-function storedAuthSession(){
- for(const store of [localStorage,sessionStorage]){
-  for(let i=0;i<store.length;i++){const k=store.key(i);if(!k||!k.startsWith('sb-')||!k.endsWith('-auth-token'))continue;
-   try{const raw=JSON.parse(store.getItem(k));const session=raw&&raw.currentSession?raw.currentSession:raw;if(session&&(session.access_token||session.refresh_token))return {store,key:k,raw,session,nested:!!(raw&&raw.currentSession)}}catch(e){}
+  function draw() {
+    const now = shoots.filter(s => on(s, today)), next = shoots.filter(s => s.event_date > today), gaps = shoots.filter(s => (s.end_date || s.event_date) >= today && short(s));
+    $('tabs').innerHTML = [['month', 'Month'], ['today', 'Today (' + now.length + ')'], ['next', 'Upcoming (' + next.length + ')'], ['gaps', 'Needs team (' + gaps.length + ')']].map(t => '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('');
+    if (tab !== 'month') { $('app').innerHTML = list({ today: now, next, gaps }[tab], 'No shoots here.'); return; }
+    const d = new Date(month); d.setDate(1 - d.getDay()); let cells = '';
+    for (let i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) { const k = iso(d), rows = shoots.filter(s => on(s, k));
+      cells += '<button class="day' + (d.getMonth() !== month.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + (k === sel ? ' sel' : '') + '" data-day="' + k + '" aria-label="' + k + ', ' + rows.length + ' shoots"><b>' + d.getDate() + '</b>' + rows.slice(0, 3).map(s => '<span class="pill ' + (short(s) ? 'short' : 'ok') + '">' + esc(client(s)) + '</span>').join('') + '</button>'; }
+    $('app').innerHTML = '<div class="wrap"><section><div class="row between"><button class="e-btn" data-move="-1" aria-label="Previous month">‹</button><b>' + month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + '</b><button class="e-btn" data-move="1" aria-label="Next month">›</button></div><div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => '<div class="dow">' + x + '</div>').join('') + cells + '</div></section><aside><b>' + ENT.day(sel) + '</b>' + list(shoots.filter(s => on(s, sel)), 'Nothing booked on this day.') + '</aside></div>';
   }
- }
- return null;
-}
-function sessionToken(){const s=storedAuthSession();if(s&&s.session.access_token)return s.session.access_token;const u=currentUser();return u&&(u.access_token||u.accessToken||u.token)||null}
-function refreshTokenValue(){const s=storedAuthSession();if(s&&s.session.refresh_token)return s.session.refresh_token;const u=currentUser();return u&&(u.refresh_token||u.refreshToken)||null}
-function tokenNeedsRefresh(t){try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return !!p.exp&&p.exp*1000<Date.now()+45000}catch(e){return false}}
-async function refreshSession(){
- const rt=refreshTokenValue();if(!rt)return null;
- const res=await fetch(DB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:DB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt}),cache:'no-store'});
- const txt=await res.text();if(!res.ok)throw new Error(txt||'Session refresh failed');const next=JSON.parse(txt),s=storedAuthSession();
- if(s){if(s.nested)s.raw.currentSession=Object.assign({},s.raw.currentSession,next);else s.raw=Object.assign({},s.raw,next);s.store.setItem(s.key,JSON.stringify(s.raw))}
- try{for(const store of [localStorage,sessionStorage]){const raw=store.getItem('currentUser');if(!raw)continue;const u=JSON.parse(raw);if(u&&typeof u==='object'){if('access_token'in u)u.access_token=next.access_token;if('accessToken'in u)u.accessToken=next.access_token;if('token'in u)u.token=next.access_token;if(next.refresh_token&&'refresh_token'in u)u.refresh_token=next.refresh_token;store.setItem('currentUser',JSON.stringify(u))}}}catch(e){}
- return next.access_token;
-}
-function userId(){const u=currentUser();return u&&(u.id||u.user_id)}
-function authHeaders(extra){const t=sessionToken();return Object.assign({'apikey':DB_KEY,'Authorization':'Bearer '+(t||DB_KEY),'Content-Type':'application/json'},extra||{})}
-async function api(path,opts){
- if(!currentUser()||!userId())throw new Error('Please sign in to Sakkhi again before using Enterprise.');
- let token=sessionToken();if(!token)throw new Error('Your secure Supabase session was not found. Please sign in again to reconnect Enterprise.');
- if(tokenNeedsRefresh(token)&&refreshTokenValue()){try{token=await refreshSession()||token}catch(e){}}
- const options=opts||{};
- const send=()=>{const extra=Object.assign({},options.headers||{});delete extra.Authorization;delete extra.apikey;delete extra['Content-Type'];return fetch(DB_URL+'/rest/v1/'+path,Object.assign({cache:'no-store'},options,{headers:authHeaders(extra)}))};
- let res=await send();
- if((res.status===401||res.status===403)&&refreshTokenValue()){try{const fresh=await refreshSession();if(fresh)res=await send()}catch(e){}}
- const txt=await res.text();if(!res.ok){let detail=txt;try{const j=JSON.parse(txt);detail=j.message||j.msg||j.hint||txt}catch(e){}throw new Error(detail||('Request failed ('+res.status+')'))}
- return txt?JSON.parse(txt):null;
-}
-
-function enc(v){return encodeURIComponent(String(v==null?'':v))}
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function money(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(v)||0)}
-function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3200)}
-async function getSetting(suffix, fallback){
- const key=userId()+'_'+suffix;const rows=await api('enterprise_settings?key=eq.'+enc(key)+'&select=value');
- return rows&&rows.length?rows[0].value:fallback;
-}
-async function setSetting(suffix,value){
- const id=userId(),key=id+'_'+suffix;
- await api('enterprise_settings?on_conflict=key%2Cuser_id',{method:'POST',headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({key:key,user_id:id,value:value})});
-}
-function requireUser(){if(!currentUser()||!userId()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Sign in required</h2><p class="text-sm text-neutral-400 mt-2">Please sign in to Sakkhi and reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}if(!sessionToken()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Session refresh needed</h2><p class="text-sm text-neutral-400 mt-2">A secure Supabase session is needed to save changes. Sign out and sign in again, then reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}return true}
-
-
-let records=[],view=new Date(),selectedDate=null;const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
-function dateIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function renderCalendar(){const y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),grid=document.getElementById('calendar-grid');document.getElementById('month-label').textContent=months[m]+' '+y;const yi=document.getElementById('year-jump');if(yi&&yi!==document.activeElement)yi.value=y;let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>'<div class="p-2 text-center text-[9px] font-bold text-neutral-500 bg-neutral-950 border-r border-b border-neutral-800">'+x+'</div>').join('');
- for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const iso=dateIso(d),list=records.filter(r=>r.date===iso),dim=d.getMonth()!==m;html+='<button type="button" data-date="'+iso+'" class="min-h-[56px] sm:min-h-[68px] text-left p-1.5 sm:p-2 border-r border-b border-neutral-800/80 '+(dim?'bg-[#090909] text-neutral-700':'bg-[#0b0b0b] text-neutral-400')+' hover:bg-[#17140f]"><span class="text-[10px] '+(iso===dateIso(new Date())?'text-[#c9a96e] font-bold':'')+'">'+d.getDate()+'</span>'+(list.slice(0,2).map(r=>'<span class="block truncate mt-1 rounded bg-[#c9a96e]/10 text-[#c9a96e] px-1 py-0.5 text-[8px]">'+esc(r.name)+'</span>').join(''))+(list.length>2?'<span class="block text-[8px] text-neutral-500">+'+(list.length-2)+' more</span>':'')+'</button>'}
- grid.innerHTML=html;grid.querySelectorAll('button[data-date]').forEach(b=>b.onclick=()=>selectDate(b.dataset.date));if(selectedDate){const selected=grid.querySelector('[data-date="'+selectedDate+'"]');if(selected)selected.classList.add('day-selected')}}
-function renderRows(){const q=document.getElementById('filter').value.toLowerCase();const rs=records.filter(r=>(r.name+' '+r.company+' '+r.event).toLowerCase().includes(q)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));document.getElementById('shoot-rows').innerHTML=rs.length?rs.map(r=>'<tr><td>'+esc(r.date)+'</td><td><div class="font-semibold">'+esc(r.name)+'</div><div class="text-[10px] text-neutral-500">'+esc(r.event||'Shoot')+' · '+esc(r.location||'No location')+'</div></td><td>'+esc(r.company||'—')+'</td><td><span class="badge">'+esc(r.booking_status||'Upcoming')+'</span></td><td>'+money(r.amount)+'</td><td><button class="btn btn-ghost" data-edit="'+esc(r.id)+'">Edit</button></td></tr>').join(''):'<tr><td colspan="6" class="text-center py-8 text-neutral-500">No shoots yet. Use Add shoot to create one.</td></tr>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(records.find(r=>r.id===b.dataset.edit)))}
-function selectDate(iso){selectedDate=iso;renderCalendar();const list=records.filter(r=>r.date===iso);const d=new Date(iso+'T00:00:00');document.getElementById('selected-date-title').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.getElementById('selected-date-count').textContent=list.length?(list.length+' shoot'+(list.length===1?'':'s')+' scheduled'):'No shoots scheduled yet';document.getElementById('selected-date-shoots').innerHTML=list.map(r=>'<div class="flex items-center justify-between gap-3 rounded-lg border border-neutral-800 p-3"><div><p class="text-xs font-semibold">'+esc(r.name)+'</p><p class="text-[10px] muted mt-1">'+esc(r.event||'Shoot')+' · '+esc(r.location||'Venue not set')+'</p></div><button class="btn btn-ghost" data-day-edit="'+esc(r.id)+'">Edit</button></div>').join('');document.querySelectorAll('[data-day-edit]').forEach(b=>b.onclick=()=>openForm(records.find(r=>r.id===b.dataset.dayEdit)));document.getElementById('day-panel').classList.remove('hidden');}
-function closeForm(){document.getElementById('form-panel').classList.add('hidden');document.body.classList.remove('modal-open')}
-function openForm(r,date){document.getElementById('form-panel').classList.remove('hidden');document.getElementById('form-title').textContent=r?'Edit shoot':'Add shoot';document.getElementById('shoot-id').value=r?r.id:'';document.getElementById('shoot-name').value=r?r.name:'';document.getElementById('shoot-date').value=r?r.date:(date||dateIso(new Date()));document.getElementById('shoot-event').value=r?r.event||'':'';document.getElementById('shoot-session').value=r?r.session||'Full Day':'Full Day';document.getElementById('shoot-company').value=r?r.company||'':'';document.getElementById('shoot-location').value=r?r.location||'':'';document.getElementById('shoot-amount').value=r?r.amount||0:'';document.getElementById('shoot-status').value=r?r.booking_status||'Upcoming':'Upcoming';document.getElementById('shoot-notes').value=r?r.notes||'':'';document.getElementById('delete-shoot').classList.toggle('hidden',!r);document.body.classList.add('modal-open');document.getElementById('shoot-name').focus()}
-async function load(){if(!requireUser())return;try{records=await api('enterprise_shoots?select=*&order=date.asc');renderCalendar();renderRows()}catch(e){toast('Calendar load failed: '+e.message);document.getElementById('shoot-rows').innerHTML='<tr><td colspan="6" class="text-red-300">Could not sync calendar. '+esc(e.message)+' <button class="btn btn-ghost" onclick="load()">Retry</button></td></tr>'}}
-document.getElementById('prev').onclick=()=>{view.setDate(1);view.setMonth(view.getMonth()-1);renderCalendar()};document.getElementById('next').onclick=()=>{view.setDate(1);view.setMonth(view.getMonth()+1);renderCalendar()};document.getElementById('go-year').onclick=()=>{const y=Number(document.getElementById('year-jump').value);if(y>=1900&&y<=2200){view.setFullYear(y);renderCalendar()}};document.getElementById('year-jump').onkeydown=e=>{if(e.key==='Enter')document.getElementById('go-year').click()};document.getElementById('today').onclick=()=>{view=new Date();renderCalendar()};document.getElementById('new-shoot').onclick=()=>openForm(null);document.getElementById('cancel').onclick=closeForm;document.getElementById('modal-x').onclick=closeForm;document.getElementById('form-panel').addEventListener('click',e=>{if(e.target.id==='form-panel')closeForm()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm()});document.getElementById('day-add').onclick=()=>openForm(null,selectedDate);document.getElementById('day-close').onclick=()=>{selectedDate=null;document.getElementById('day-panel').classList.add('hidden');renderCalendar()};document.getElementById('filter').oninput=renderRows;window.addEventListener('focus',()=>load());window.addEventListener('pageshow',()=>load());
-document.getElementById('shoot-form').onsubmit=async e=>{e.preventDefault();try{const id=document.getElementById('shoot-id').value;const payload={id:id||('ent_'+Date.now().toString(36)),user_id:userId(),name:document.getElementById('shoot-name').value.trim(),date:document.getElementById('shoot-date').value,event:document.getElementById('shoot-event').value.trim(),session:document.getElementById('shoot-session').value,company:document.getElementById('shoot-company').value.trim(),location:document.getElementById('shoot-location').value.trim(),amount:Number(document.getElementById('shoot-amount').value)||0,booking_status:document.getElementById('shoot-status').value,notes:document.getElementById('shoot-notes').value.trim()};if(id)await api('enterprise_shoots?id=eq.'+enc(id),{method:'PATCH',headers:authHeaders({'Prefer':'return=representation'}),body:JSON.stringify(payload)});else await api('enterprise_shoots',{method:'POST',headers:authHeaders({'Prefer':'return=representation'}),body:JSON.stringify(payload)});toast('Shoot saved');closeForm();await load();if(selectedDate)selectDate(selectedDate)}catch(err){toast('Save failed: '+err.message)}};
-document.getElementById('delete-shoot').onclick=async()=>{const id=document.getElementById('shoot-id').value;if(!id||!confirm('Delete this shoot?'))return;try{await api('enterprise_shoots?id=eq.'+enc(id),{method:'DELETE'});toast('Shoot deleted');document.getElementById('form-panel').classList.add('hidden');await load()}catch(e){toast('Delete failed: '+e.message)}};load().then(()=>{if(new URLSearchParams(location.search).get('new')==='1'||location.hash==='#new-shoot')openForm(null)});</script></body></html>
+  function detail() {
+    const s = shoots.find(x => x.id === open); $('sheet').hidden = !s; if (!s) return;
+    const mine = team.filter(a => a.shoot_id === s.id), free = crew.filter(c => c.active !== false && !mine.some(a => a.crew_id === c.id));
+    $('panel').innerHTML = '<div class="row between"><h2>' + esc(client(s)) + '</h2><button class="e-btn" data-close="1">Close</button></div><p class="e-sub">' + esc([s.title, s.event_type, ENT.day(s.event_date), (s.start_time || '').slice(0, 5), s.location].filter(Boolean).join(' • ')) + '</p>' +
+      '<label class="e-label">People needed<input class="e-input" id="need" type="number" min="0" max="50" value="' + need(s) + '"' + (edit ? '' : ' disabled') + '></label><h3>Team: ' + state(s) + '</h3>' +
+      mine.map(a => '<div class="card row between"><span>' + esc(who(a.crew_id)) + ' <span class="e-sub">' + esc([a.assignment_role, a.status].filter(Boolean).join(' • ')) + '</span></span>' + (edit ? '<button class="e-btn sm danger" data-remove="' + a.id + '">Remove</button>' : '') + '</div>').join('') +
+      (edit ? '<label class="e-label">Add a team member<select class="e-input" id="assign"><option value="">Choose a person</option>' + free.map(c => '<option value="' + c.id + '">' + esc(c.name + (c.role ? ' (' + c.role + ')' : '')) + '</option>').join('') + '</select></label>' : '') +
+      '<p><a class="e-btn" href="shoots.html?id=' + s.id + '">Open full shoot</a></p>';
+  }
+  function form() {
+    open = null; $('sheet').hidden = false;
+    const inp = (id, label, type) => '<label class="e-label">' + label + '<input class="e-input" id="' + id + '" type="' + (type || 'text') + '"></label>';
+    $('panel').innerHTML = '<div class="row between"><h2>New shoot</h2><button class="e-btn" data-close="1">Close</button></div>' + inp('n-title', 'Shoot name') + '<label class="e-label">Client<select class="e-input" id="n-client"><option value="">No client yet</option>' + clients.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label>' + inp('n-type', 'Event') + inp('n-date', 'Date', 'date') + inp('n-time', 'Start time', 'time') + inp('n-loc', 'Location') + inp('n-need', 'People needed', 'number') + '<p><button class="e-btn primary" data-save="1">Save shoot</button></p>';
+    $('n-date').value = sel; $('n-need').value = 2;
+  }
+  async function load() {
+    const q = t => ENT.sb(t + '?workspace_id=eq.' + W + '&select=*');
+    [shoots, clients, crew, team] = await Promise.all(['enterprise_events', 'enterprise_clients', 'enterprise_crew', 'enterprise_shoot_assignments'].map(q));
+    shoots = shoots.filter(s => s.status !== 'cancelled').sort((a, b) => (a.event_date + (a.start_time || '')).localeCompare(b.event_date + (b.start_time || '')));
+    draw(); detail();
+  }
+  const act = async fn => { try { await fn(); await load(); } catch (e) { ENT.toast(e.message, 'err'); } };
+  document.addEventListener('click', e => {
+    if (e.target.id === 'sheet') { open = null; return detail(); }
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (t.id === 'add') form(); else if (d.tab) { tab = d.tab; draw(); } else if (d.day) { sel = d.day; draw(); } else if (d.move) { month.setMonth(month.getMonth() + +d.move); draw(); }
+    else if (d.id) { open = d.id; detail(); } else if (d.close) { open = null; detail(); }
+    else if (d.remove) act(() => ENT.sb('enterprise_shoot_assignments?id=eq.' + d.remove, { method: 'DELETE' }));
+    else if (d.save) { const v = id => $(id).value.trim(); if (!v('n-title') || !v('n-date')) return ENT.toast('Add a shoot name and date', 'err'); t.disabled = true;
+      act(async () => { await ENT.sb('enterprise_events', { method: 'POST', body: { workspace_id: W, created_by: ctx.user.id, title: v('n-title'), client_id: v('n-client') || null, event_type: v('n-type') || null, event_date: v('n-date'), start_time: v('n-time') || null, location: v('n-loc') || null, crew_needed: +v('n-need') || 0 } }); $('sheet').hidden = true; }).then(() => { t.disabled = false; }); }
+  });
+  document.addEventListener('change', e => {
+    const id = open; if (!id) return;
+    if (e.target.id === 'need') act(() => ENT.sb('enterprise_events?id=eq.' + id, { method: 'PATCH', body: { crew_needed: Math.min(50, Math.max(0, parseInt(e.target.value, 10) || 0)) } }));
+    if (e.target.id === 'assign' && e.target.value) { const person = e.target.value, call = force => ENT.rpc('enterprise_assign_crew', { p_event_id: id, p_crew_id: person, p_force: force });
+      act(async () => { const r = await call(false); if (r && r.ok === false && await ENT.confirm('This person is already booked or away on that date. Assign anyway?', { title: 'Date clash', ok: 'Assign anyway' })) await call(true); }); }
+  });
+  try {
+    ctx = await ENT.init(); if (!ctx.ws) throw new Error('Set up your company first.');
+    if (!ENT.can(ctx.role, 'shoots')) { $('app').innerHTML = '<div class="e-card e-empty">Your own shoots are under My Shoots.</div>'; return; }
+    W = ctx.ws.id; edit = ENT.can(ctx.role, 'shootsEdit'); $('add').hidden = !edit; await load();
+  } catch (e) { fail(e); }
+})();
+</script></body></html>
