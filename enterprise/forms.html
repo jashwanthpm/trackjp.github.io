@@ -192,7 +192,14 @@
   /* ---------- preview ---------- */
   function drawPreview() {
     if (ctrl) { pvStep = ctrl.step(); ctrl.destroy(); }
-    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index) => { pvStep = index; activeStepIndex = Math.min(index, draft.config.steps.length); updateStepNav(); } });
+    const visible = EF.visibleSteps(draft.config);
+    pvStep = Math.max(0, Math.min(pvStep, visible.length));
+    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index, count, sourceIndex) => {
+      pvStep = index;
+      activeStepIndex = index >= count ? draft.config.steps.length : Math.max(0, sourceIndex);
+      updateStepNav();
+      document.querySelectorAll('#pvchips .e-chip').forEach((chip, i) => chip.classList.toggle('on', i === index));
+    } });
     $('stage').style.setProperty('--acc', (EF.ACCENTS[draft.config.accent] || EF.ACCENTS.gold).a); $('addr').textContent = host + '/enquiry/' + draft.slug;
     $('pvchips').innerHTML = Array.from({ length: ctrl.count() + 1 }, (_, i) => '<button class="e-chip' + (i === ctrl.step() ? ' on' : '') + '" data-pv="' + i + '">' + (i < ctrl.count() ? 'Step ' + (i + 1) : 'Review') + '</button>').join('');
   }
@@ -222,7 +229,7 @@
     const t = e.target;
     if (t.id === 'slug') { const v = tidySlug(t.value); if (v !== t.value) t.value = v; draft.slug = v; checkSlug(); return; }
     if (t.id === 'f-title') draft.title = t.value; else if (t.id === 'f-intro') draft.intro = t.value; else if (t.id === 'f-ok') draft.success = t.value;
-    else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || 'Untitled step'; } }
+    else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || ('Step ' + (si + 1)); } }
     else if (t.dataset.ff === 'label') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].label = t.value;
     else if (t.dataset.ff === 'options') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].options = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
     else return;
@@ -242,14 +249,28 @@
   });
   main.addEventListener('click', async e => {
     const t = e.target.closest('button, a'); if (!t) return;
-    if (t.dataset.stepSelect != null) { activeStepIndex = +t.dataset.stepSelect; pvStep = activeStepIndex; updateStepNav(); if (ctrl) ctrl.goto(pvStep); return; }
+    if (t.dataset.stepSelect != null) {
+      const selected = +t.dataset.stepSelect, visible = EF.visibleSteps(draft.config);
+      activeStepIndex = selected;
+      if (selected >= draft.config.steps.length) pvStep = visible.length;
+      else {
+        let mapped = visible.findIndex(s => s._sourceIndex === selected);
+        if (mapped < 0) mapped = visible.findIndex(s => s._sourceIndex > selected);
+        if (mapped < 0) mapped = visible.length - 1;
+        pvStep = Math.max(0, mapped);
+        activeStepIndex = visible[pvStep]._sourceIndex;
+      }
+      updateStepNav();
+      if (ctrl) ctrl.goto(pvStep);
+      return;
+    }
     if (t.dataset.tab) { main.dataset.tab = t.dataset.tab; main.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.dev) { main.classList.toggle('wide', t.dataset.dev === 'wide'); main.querySelectorAll('[data-dev]').forEach(x => x.classList.toggle('on', x === t)); return; }
     if (t.dataset.tpl) { const p = TPL[t.dataset.tpl]; if (!await ENT.confirm('This replaces your questions, heading and introduction. Nothing goes live until you publish.', { title: 'Use the ' + p.name + ' template?', ok: 'Use template' })) return;
       const cfg = EF.defaultConfig({ event_types: p.events }); cfg.accent = p.accent; cfg.steps[2].fields.unshift({ id: EF.uid(), type: 'chips', label: p.q, options: p.opts, required: false, visible: true });
       draft.config = EF.normalize(cfg); draft.title = p.title; draft.intro = p.intro; draw(); drawPreview(); sync(); return; }
     if (t.dataset.accent) { draft.config.accent = t.dataset.accent; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s === t)); schedulePreview(); sync(); return; }
-    if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; activeStepIndex = Math.min(pvStep, draft.config.steps.length); updateStepNav(); document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
+    if (t.dataset.pv != null) { ctrl.goto(+t.dataset.pv); pvStep = +t.dataset.pv; const visible = EF.visibleSteps(draft.config); activeStepIndex = pvStep >= visible.length ? draft.config.steps.length : visible[pvStep]._sourceIndex; updateStepNav(); document.querySelectorAll('#pvchips .e-chip').forEach(c => c.classList.toggle('on', c === t)); return; }
     const copy = async (v, m) => { try { await navigator.clipboard.writeText(v); ENT.toast(m, 'ok'); } catch (x) { ENT.toast(v); } };
     if (t.id === 'copy') return copy(link(), 'Link copied'); if (t.id === 'copytok') return copy(location.origin + '/enquiry/' + form.token, 'Code link copied');
     if (t.id === 'embed') return copy('<iframe src="' + link() + '" width="100%" height="860" style="border:0;border-radius:24px" title="Enquiry form"></iframe>', 'Embed code copied');
