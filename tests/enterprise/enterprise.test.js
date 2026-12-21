@@ -297,8 +297,8 @@ test('leads: an HTML-looking name is shown as text, never run', async () => {
 });
 
 /* ======================= Form engine (the step-by-step form) ======================= */
-const EF = require(path.join(ROOT, 'enquiry/form-engine.js'));
-const EF_JS = fs.readFileSync(path.join(ROOT, 'enquiry/form-engine.js'), 'utf8');
+const EF = require(path.join(ROOT, 'enterprise/assets/form-engine.js'));
+const EF_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
 test('form engine: the standard form follows the older settings', () => {
   const d = EF.defaultConfig({ event_types: ['A', 'B'], ask_budget: false, ask_date: false });
   assert.deepEqual(d.steps.map(s => s.fields.map(f => f.id)), [['name', 'phone', 'email'], ['event_type', 'event_date', 'location'], ['budget', 'message']]);
@@ -347,7 +347,7 @@ const CUSTOM = { accent: 'emerald', steps: [
     { id: 'q_svc', type: 'multi', label: 'Which services?', visible: true, options: ['Photo', 'Video', 'Drone'] }, { id: 'q_note', type: 'long', label: 'Special <b>request</b>', visible: true }] }] };
 async function client(over, urlPath, o = {}) {
   const db = o.db || makeDb(seed()); db.tables.enterprise_inquiry_forms = [formRow(over)];
-  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enquiry/form-engine.js"></script>', () => '<script>' + EF_JS + '</script>');
+  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js"></script>', () => '<script>' + EF_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in' + (urlPath === undefined ? '/enquiry/acme-weddings' : urlPath), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; w.Element.prototype.scrollIntoView = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {}; } });
   opened.push(dom); const w = dom.window, d = w.document;
@@ -452,10 +452,10 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 });
 
 /* ======================= Form Studio (the editor) ======================= */
-const FS_JS = fs.readFileSync(path.join(ROOT, 'enquiry/form-engine.js'), 'utf8');
+const FS_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace('<script src="assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="/enquiry/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace('<script src="/enterprise/assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
@@ -966,4 +966,11 @@ test('dashboard and leads: shoots show up, and a won lead can be booked', async 
   const d = await pg('dashboard.html'); await until(() => /Sharma Wedding/.test(d.$('events').textContent)); assert.ok(d.$('events').querySelector('[data-go="shoots.html?id=ev1"], a[href*="shoots.html?id=ev1"], button')); assert.ok(!/Arjun Das/.test(d.$('events').textContent), 'real shoots replace the lead list once there are some');
   const n = await open('enterprise/dashboard.html'); await until(() => /Arjun Das/.test(n.$('events').textContent)); const l = await pg('leads.html', { search: '?id=l4' }); await until(() => l.$('d-book')); l.click(l.$('d-book')); assert.equal(l.w.__went, 'shoots.html?new=1&lead=l4');
   const l1 = await pg('leads.html', { search: '?id=l1' }); await until(() => l1.$('dr').classList.contains('open')); assert.equal(l1.$('d-book'), null, 'only won leads can be booked');
+});
+
+test('worker: files under /enquiry/ are never treated as a company link', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'cloudflare/company-link-preview-worker.js'), 'utf8').replace('export default', 'return');
+  const calls = []; const worker = new Function('fetch', src)(async r => { calls.push(r.url); return new Response('js', { headers: { 'content-type': 'application/javascript' } }); });
+  const res = await worker.fetch(new Request('https://sakkhi.co.in/enquiry/form-engine.js'), {});
+  assert.equal(await res.text(), 'js'); assert.deepEqual(calls, ['https://sakkhi.co.in/enquiry/form-engine.js']);
 });
