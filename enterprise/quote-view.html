@@ -5,6 +5,10 @@
 <script src="assets/ent.js"></script><script src="assets/quote-view.js"></script>
 <script>
 ENT.rpc('enterprise_get_quote', { p_token: new URLSearchParams(location.search).get('t') || '' }, { anon: true })
-  .then(r => { if (!r) throw 0; document.title = 'Quotation from ' + r.studio.name; QV.render(document.getElementById('q'), r.quote, r.studio); })
+  .then(r => { if (!r) throw 0; document.title = 'Quotation from ' + r.studio.name; const q = document.getElementById('q'), bar = document.createElement('div');
+    bar.style.cssText = 'max-width:560px;margin:0 auto 10px;text-align:center;font-size:13px;color:#c9a96e';
+    if (r.latest_token && r.latest_token !== new URLSearchParams(location.search).get('t')) { const a = document.createElement('a'); a.href = '?t=' + encodeURIComponent(r.latest_token); a.textContent = 'A newer version of this quotation is available. Open it'; a.style.color = '#c9a96e'; bar.append(a); }
+    else if (r.status === 'approved' || r.status === 'converted') bar.textContent = 'Accepted. Thank you!'; else if (r.version > 1) bar.textContent = 'Revised quotation, version ' + r.version;
+    if (bar.textContent) q.before(bar); QV.render(q, r.quote, r.studio); })
   .catch(() => { document.getElementById('q').textContent = 'This quotation is not available. Please ask the studio for a new link.'; });
 </script></body></html>

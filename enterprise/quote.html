@@ -3,25 +3,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/ent.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070707;color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-main{max-width:1180px;margin:auto;padding:14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.vsw{display:none!important}}
-@media(max-width:979px){main[data-view=edit] .side,main[data-view=preview] #edit{display:none}}
+main[data-mode=list]{grid-template-columns:minmax(0,860px)!important;justify-content:center}main[data-mode=list] .side{display:none}main{max-width:1180px;margin:auto;padding:14px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:980px){main{max-width:1280px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.vsw{display:none!important}}
+@media(max-width:979px){main[data-view=edit] .side,main[data-view=preview] #edit,.pvbar{display:none!important}}
 .seg{display:flex;gap:4px;padding:4px;background:#0c0c0c;border:1px solid #1f1f1f;border-radius:14px;margin:12px 0}.seg button{flex:1;border:0;background:none;color:#8a8a8a;font:700 13px inherit;padding:10px 4px;border-radius:10px;cursor:pointer}.seg button.on{background:#c9a96e;color:#000}
-.box{background:#0a0a0a;border:1px solid #1f1f1f;border-radius:18px;padding:16px;margin-bottom:10px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.ebox{background:#0a0a0a;border:1px solid #1f1f1f;border-radius:18px;padding:16px;margin-bottom:10px}.etwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 label.e-label{display:block;margin-bottom:10px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chip,.step button{border:1px solid #2a2a2a;background:none;color:#ccc;border-radius:99px;font:600 13px inherit;padding:9px 14px;cursor:pointer}
 .step{display:flex;align-items:center;gap:8px;border:1px solid #c9a96e;border-radius:99px;padding:3px 4px 3px 14px;font-size:13px}.step button{width:32px;height:32px;padding:0}
-.head{width:100%;display:flex;justify-content:space-between;background:none;border:0;color:#fff;font:700 14px inherit;padding:0;cursor:pointer;text-align:left}
+.ehead{width:100%;display:flex;justify-content:space-between;background:none;border:0;color:#fff;font:700 14px inherit;padding:0;cursor:pointer;text-align:left}
+#edit,.pvbar{background:#0a0a0a;border:1px solid #1f1f1f;border-radius:28px;padding:20px}.pvbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:14px 20px}.pvbar b{font-size:14px}.pvbar small{color:#8a8a8a}
 @media print{body{background:none}main{display:block;padding:0}#edit,.vsw{display:none!important}.side{display:block!important;position:static;max-height:none;overflow:visible}}
-</style></head><body class="ent"><main id="wrap" data-view="edit"><div id="edit"></div><div class="side"><div class="seg vsw"><button data-v="edit">Back to editing</button></div><div id="paper"></div></div></main>
+</style></head><body class="ent"><main id="wrap" data-view="edit" data-mode="list"><div id="edit"></div><div class="side"><div class="pvbar"><div><b>What your client sees</b><br><small>Updates as you type</small></div><button class="e-btn sm vsw" data-v="edit">Back to editing</button></div><div id="paper"></div></div></main>
 <script src="assets/ent.js"></script>
 <script src="assets/quote-view.js"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
   const ROLES = ['Traditional photo', 'Traditional video', 'Candid photo', 'Candid video', 'Drone / aerial', 'LED wall', 'Live streaming', 'Assistant'];
+  const GREET = [[/wedding|marriage/i, 'Congratulations on your upcoming wedding'], [/engage|ring|roka/i, 'Congratulations on your engagement'], [/birth/i, 'Wishing you a very happy birthday'], [/portrait|portfolio|headshot/i, 'Thank you for choosing us for your portrait session'], [/maternity|baby|newborn|shower/i, 'Congratulations on your little one'], [/corporate|product|brand/i, 'Thank you for considering us for your project']];
+  const greetFor = n => (GREET.find(g => g[0].test(n || '')) || [0, 'Thank you for choosing us'])[1];
   const newEvent = (name, date, venue) => ({ name: name || '', date: date || '', venue: venue || '', hours: '', crew: {}, notes: '' });
-  let ctx, leads = [], lead = null, Q;
-  const blank = () => ({ name: lead ? lead.contact_name || '' : '', phone: lead ? lead.contact_phone || '' : '', date: ENT.todayStr(), valid: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), theme: 'gold', album: '', gear: '', bank: Object.entries(ctx.ws.bank_details || {}).filter(x => x[1]).map(x => x[0].replace(/_/g, ' ') + ': ' + x[1]).join('\n'), thanks: 'Thank you for thinking of us. We would love to tell your story.', events: [newEvent(lead && lead.event_type, lead && lead.event_date, lead && lead.location)], deliverables: 'Edited photographs\nHighlight film\nFull length film\nPhoto album', price: '', discount: '', advance: 30, terms: 'Quotation valid for 15 days.\nThe date is confirmed once the advance is paid.' });
+  let ctx, leads = [], quotes = [], cur = null, lead = null, Q, fs = '', ft = '';
+  const blank = () => ({ name: lead ? lead.contact_name || '' : '', greeting: greetFor(lead && lead.event_type), phone: lead ? lead.contact_phone || '' : '', date: ENT.todayStr(), valid: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), theme: 'gold', album: '', gear: '', bank: Object.entries(ctx.ws.bank_details || {}).filter(x => x[1]).map(x => x[0].replace(/_/g, ' ') + ': ' + x[1]).join('\n'), thanks: 'Thank you for thinking of us. We would love to tell your story.', events: [newEvent(lead && lead.event_type, lead && lead.event_date, lead && lead.location)], deliverables: 'Edited photographs\nHighlight film\nFull length film\nPhoto album', price: '', discount: '', advance: 30, terms: 'Quotation valid for 15 days.\nThe date is confirmed once the advance is paid.' });
   const money = n => ENT.money(n, ctx.ws.currency);
   const total = () => Math.max(0, (+Q.price || 0) - (+Q.discount || 0));
   const people = e => ROLES.reduce((t, r) => t + (+e.crew[r] || 0), 0);
@@ -33,25 +36,85 @@ label.e-label{display:block;margin-bottom:10px}.chips{display:flex;flex-wrap:wra
     return '<div class="chips">' + ROLES.map(r => +e.crew[r] ? '<span class="step">' + r + '<button data-c="' + i + '|' + r + '|-1" aria-label="Fewer ' + r + '">−</button><b>' + +e.crew[r] + '</b><button data-c="' + i + '|' + r + '|1" aria-label="More ' + r + '">+</button></span>' : '<button class="chip" data-c="' + i + '|' + r + '|1">+ ' + r + '</button>').join('') + '</div>';
   }
   function body() {
-    if (tab === 0) return '<div class="box"><label class="e-label">From enquiry<select class="e-input" id="pick"><option value="">No enquiry</option>' + leads.map(l => '<option value="' + l.id + '"' + (lead && l.id === lead.id ? ' selected' : '') + '>' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' (' + l.event_type + ')' : '')) + '</option>').join('') + '</select></label>' + inp('name', 'Client name', '', Q.name) + inp('phone', 'Phone', 'tel', Q.phone) + '<div class="two">' + inp('date', 'Quotation date', 'date', Q.date) + inp('valid', 'Valid until', 'date', Q.valid) + '</div>' + (lead && lead.message ? '<p class="e-sub">They asked: ' + esc(lead.message) + '</p>' : '') + '</div>';
-    if (tab === 1) return Q.events.map((e, i) => '<div class="box"><button class="head" data-open="' + i + '"><span>' + esc(e.name || 'New event') + (e.date ? ' • ' + ENT.day(e.date) : '') + '</span><span><span data-people="' + i + '">' + people(e) + '</span> people ' + (i === open ? '▴' : '▾') + '</span></button>' + (i !== open ? '' : '<div style="margin-top:14px">' + inp('events.' + i + '.name', 'Event name', '', e.name) + '<div class="two">' + inp('events.' + i + '.date', 'Date', 'date', e.date) + inp('events.' + i + '.hours', 'Hours', 'number', e.hours) + '</div>' + inp('events.' + i + '.venue', 'Venue', '', e.venue) + '<div class="e-label">Who is going (tap to add)</div>' + crew(e, i) + '<div class="two">' + inp('events.' + i + '.photos', 'Edited photos', 'number', e.photos || '') + inp('events.' + i + '.notes', 'Anything else', '', e.notes) + '</div>' + (Q.events.length > 1 ? '<button class="e-btn sm danger" data-del="' + i + '">Remove event</button>' : '') + '</div>') + '</div>').join('') + '<div class="e-label">Add an event</div><div class="chips">' + QUICK.concat('Other').map(n => '<button class="chip" data-add="' + n + '">+ ' + n + '</button>').join('') + '</div>';
-    if (tab === 2) return '<div class="box"><div class="e-label">Tap to include</div><div class="chips">' + INC.filter(x => !Q.deliverables.split('\n').includes(x)).map(x => '<button class="chip" data-inc="' + x + '">+ ' + x + '</button>').join('') + '</div>' + area('deliverables', "What's included, one per line", Q.deliverables) + area('album', 'Album details', Q.album) + area('gear', 'Equipment', Q.gear) + '<div class="two">' + inp('price', 'Package price', 'number', Q.price) + inp('discount', 'Discount', 'number', Q.discount) + '</div></div>';
-    return '<div class="box">' + inp('advance', 'Advance %', 'number', Q.advance) + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms, one per line', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '<div class="e-label">Colour</div><div class="chips">' + Object.entries(QV.THEMES).map(([k, t]) => '<button type="button" class="chip" data-theme="' + k + '" style="border-color:' + (Q.theme === k ? t[0] : '#2a2a2a') + ';color:' + t[0] + '">● ' + k + '</button>').join('') + '</div></div>';
+    if (tab === 0) return '<div class="ebox"><label class="e-label">From enquiry<select class="e-input" id="pick"><option value="">No enquiry</option>' + leads.map(l => '<option value="' + l.id + '"' + (lead && l.id === lead.id ? ' selected' : '') + '>' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' (' + l.event_type + ')' : '')) + '</option>').join('') + '</select></label>' + inp('name', 'Client name', '', Q.name) + inp('phone', 'Phone', 'tel', Q.phone) + inp('greeting', 'Greeting under their name', '', Q.greeting) + '<div class="chips">' + [...new Set(Q.events.map(e => greetFor(e.name)).concat(GREET.map(g => g[1]).slice(0, 4), 'Thank you for choosing us'))].slice(0, 6).map(g => '<button class="chip" data-greet="' + esc(g) + '">' + esc(g) + '</button>').join('') + '</div><div class="etwo">' + inp('date', 'Quotation date', 'date', Q.date) + inp('valid', 'Valid until', 'date', Q.valid) + '</div>' + (lead && lead.message ? '<p class="e-sub">They asked: ' + esc(lead.message) + '</p>' : '') + '</div>';
+    if (tab === 1) return Q.events.map((e, i) => '<div class="ebox"><button class="ehead" data-open="' + i + '"><span>' + esc(e.name || 'New event') + (e.date ? ' • ' + ENT.day(e.date) : '') + '</span><span><span data-people="' + i + '">' + people(e) + '</span> people ' + (i === open ? '▴' : '▾') + '</span></button>' + (i !== open ? '' : '<div style="margin-top:14px">' + inp('events.' + i + '.name', 'Event name', '', e.name) + '<div class="etwo">' + inp('events.' + i + '.date', 'Date', 'date', e.date) + inp('events.' + i + '.hours', 'Hours', 'number', e.hours) + '</div>' + inp('events.' + i + '.venue', 'Venue', '', e.venue) + '<div class="e-label">Who is going (tap to add)</div>' + crew(e, i) + '<div class="etwo">' + inp('events.' + i + '.photos', 'Edited photos', 'number', e.photos || '') + inp('events.' + i + '.notes', 'Anything else', '', e.notes) + '</div>' + (Q.events.length > 1 ? '<button class="e-btn sm danger" data-del="' + i + '">Remove event</button>' : '') + '</div>') + '</div>').join('') + '<div class="e-label">Add an event</div><div class="chips">' + QUICK.concat('Other').map(n => '<button class="chip" data-add="' + n + '">+ ' + n + '</button>').join('') + '</div>';
+    if (tab === 2) return '<div class="ebox"><div class="e-label">Tap to include</div><div class="chips">' + INC.filter(x => !Q.deliverables.split('\n').includes(x)).map(x => '<button class="chip" data-inc="' + x + '">+ ' + x + '</button>').join('') + '</div>' + area('deliverables', "What's included, one per line", Q.deliverables) + area('album', 'Album details', Q.album) + area('gear', 'Equipment', Q.gear) + '<div class="etwo">' + inp('price', 'Package price', 'number', Q.price) + inp('discount', 'Discount', 'number', Q.discount) + '</div></div>';
+    return '<div class="ebox">' + inp('advance', 'Advance %', 'number', Q.advance) + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms, one per line', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '<div class="e-label">Colour</div><div class="chips">' + Object.entries(QV.THEMES).map(([k, t]) => '<button type="button" class="chip" data-theme="' + k + '" style="border-color:' + (Q.theme === k ? t[0] : '#2a2a2a') + ';color:' + t[0] + '">● ' + k + '</button>').join('') + '</div></div>';
   }
   function form() {
-    $('edit').innerHTML = '<h1 class="e-h1">Quotation</h1><div class="chips" style="margin:10px 0 0"><button class="e-btn primary" data-link="1">Share link</button><button class="e-btn" data-save="1">Save</button><button class="e-btn" data-print="1">PDF</button><button class="e-btn vsw" data-v="preview">Preview</button></div><div id="shared" class="chips"></div><nav class="seg">' + TABS.map((n, i) => '<button data-tab="' + i + '"' + (i === tab ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</nav>' + body() + (tab < 3 ? '<button class="e-btn primary" style="width:100%;justify-content:center" data-tab="' + (tab + 1) + '">Next: ' + TABS[tab + 1] + '</button>' : '');
+    const st = cur ? cur.status : 'draft', opts = STAT.concat(STAT.some(x => x[0] === st) ? [] : [[st, (SL[st] || [st])[0]]]);
+    $('edit').innerHTML = '<button class="e-btn sm" data-list="1">← All quotations</button><h1 class="e-h1" style="margin-top:10px">' + esc(Q.name || 'New quotation') + ' <small style="font-size:13px;color:#8a8a8a">version ' + (cur ? cur.version : 1) + '</small></h1><label class="e-label" style="margin-top:8px">Status<select class="e-input" id="status">' + opts.map(x => '<option value="' + x[0] + '"' + (x[0] === st ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><div class="chips" style="margin:6px 0 0"><button class="e-btn primary" data-wa="1">Send on WhatsApp</button><button class="e-btn" data-save="1">Save</button><button class="e-btn" data-link="1">Copy link</button>' + (cur ? '<button class="e-btn" data-revise="1">Revise</button>' : '') + (cur && ['approved', 'converted'].includes(st) ? '<button class="e-btn primary" data-invoice="1">' + (st === 'converted' ? 'Open invoice' : 'Create invoice') + '</button>' : '') + '<button class="e-btn vsw" data-v="preview">Preview</button></div><nav class="seg">' + TABS.map((n, i) => '<button data-tab="' + i + '"' + (i === tab ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</nav>' + body() + (tab < 3 ? '<button class="e-btn primary" style="width:100%;justify-content:center" data-tab="' + (tab + 1) + '">Next: ' + TABS[tab + 1] + '</button>' : '');
     paper();
   }
   const studio = () => ({ name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, currency: ctx.ws.currency });
   const paper = () => QV.render($('paper'), Q, studio());
-  function choose(id) { lead = leads.find(l => l.id === id) || null; Q = Object.assign(blank(), lead && lead.quote); form(); }
+  const STAT = [['draft', 'Draft'], ['sent', 'Sent'], ['viewed', 'Viewed'], ['approved', 'Accepted'], ['rejected', 'Declined']];
+  const SL = { draft: ['Draft', '#8a8a8a'], sent: ['Sent', '#60a5fa'], viewed: ['Viewed', '#a78bfa'], approved: ['Accepted', '#4ade80'], rejected: ['Declined', '#f87171'], revised: ['Revised', '#8a8a8a'], converted: ['Invoiced', '#c9a96e'], expired: ['Expired', '#8a8a8a'] };
+  const rid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  const tok = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  const linkOf = c => new URL('quote-view.html?t=' + c.token, location.href).href;
+  const msgFor = c => { const d = c.data || {}; return 'Hi ' + (d.name || '') + ', here is your ' + (c.version > 1 ? 'revised ' : '') + 'quotation from ' + ctx.ws.name + ' for ' + money(c.total) + ': ' + linkOf(c); };
+  const go = p => { try { parent.ENT_SHELL.go(p); } catch (e) { location.href = p; } };
+  const mode = m => { $('wrap').dataset.mode = m; scrollTo(0, 0); };
   const edit = $('edit'), view = v => { $('wrap').dataset.view = v; scrollTo(0, 0); };
-  document.querySelector('.side [data-v]').onclick = () => view('edit');
-  edit.addEventListener('input', e => { const p = e.target.dataset.p; if (!p) return; const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], Q)[last] = e.target.value; paper(); });
-  edit.addEventListener('change', e => { if (e.target.id === 'pick') choose(e.target.value); });
+  const fail = x => ENT.toast(/schema cache|enterprise_quotes|column/i.test(x.message) ? 'Run the quotation database update first' : x.message, 'err');
+  function openQuote(c) { cur = c; lead = leads.find(l => l.id === c.lead_id) || null; Q = Object.assign(blank(), c.data); tab = 0; open = 0; mode('edit'); form(); }
+  function newQuote(leadId) { cur = null; lead = leads.find(l => l.id === leadId) || null; Q = blank(); tab = 0; open = 0; mode('edit'); form(); }
+  function listView() {
+    cur = null; mode('list'); const t = ft.trim().toLowerCase(), by = {};
+    quotes.filter(c => (!fs || c.status === fs) && (!t || String((c.data || {}).name || '').toLowerCase().includes(t) || c.quote_number.toLowerCase().includes(t))).forEach(c => (by[c.thread_id] = by[c.thread_id] || []).push(c));
+    const groups = Object.values(by).map(a => a.sort((x, y) => y.version - x.version)).sort((a, b) => b[0].updated_at.localeCompare(a[0].updated_at));
+    const n = k => quotes.filter(c => c.status === k).length;
+    const pill = c => '<span style="font-size:11px;font-weight:800;padding:2px 10px;border-radius:99px;border:1px solid;color:' + SL[c.status][1] + '">' + SL[c.status][0] + '</span>';
+    edit.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h1 class="e-h1">Quotations</h1><p class="e-sub">' + quotes.length + ' made • ' + (n('sent') + n('viewed')) + ' waiting for a reply • ' + (n('approved') + n('converted')) + ' accepted</p></div><button class="e-btn primary" data-new="1">+ New quotation</button></div>' +
+      '<input class="e-input" id="qsearch" placeholder="Search client or quotation number" value="' + esc(ft) + '" style="margin:14px 0 8px"><div class="chips">' + [['', 'All']].concat(STAT, [['converted', 'Invoiced']]).map(x => '<button class="chip" data-fs="' + x[0] + '"' + (fs === x[0] ? ' style="border-color:#c9a96e;color:#c9a96e"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+      (groups.length ? groups.map(g => '<div class="ebox"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#fff">' + esc((g[0].data || {}).name || g[0].title) + '</b><small style="color:#8a8a8a">' + esc(g[0].title) + ' • ' + g.length + ' version' + (g.length > 1 ? 's' : '') + '</small></div>' + g.map((c, i) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #1b1b1b"><span><b style="color:#fff">v' + c.version + '</b> ' + pill(c) + ' <small style="color:#8a8a8a">' + money(c.total) + ' • ' + ENT.day(String(c.updated_at).slice(0, 10)) + '</small></span><span class="chips" style="margin:0">' + (i === 0 && c.status !== 'revised' ? '<button class="e-btn sm" data-qwa="' + c.id + '">WhatsApp</button><button class="e-btn sm" data-qlink="' + c.id + '">Link</button><button class="e-btn sm" data-qrev="' + c.id + '">Revise</button>' : '') + '<button class="e-btn sm primary" data-qopen="' + c.id + '">Open</button></span></div>').join('') + '</div>').join('') : '<div class="e-card e-empty">' + (quotes.length ? 'Nothing matches.' : 'No quotations yet. Create your first one.') + '</div>');
+  }
+  async function save(status) {
+    if (!String(Q.name || '').trim()) throw new Error('Add the client name first');
+    const body = { title: Q.events.map(e => e.name).filter(Boolean).join(' + ') || 'Quotation', status: status || (cur ? cur.status : 'draft'), data: Q, total: total(), subtotal: total(), updated_at: new Date().toISOString() };
+    if (body.status === 'sent' && !(cur && cur.sent_at)) body.sent_at = body.updated_at;
+    if (cur) { await ENT.sb('enterprise_quotes?id=eq.' + cur.id, { method: 'PATCH', body }); Object.assign(cur, body); }
+    else { const id = rid(), row = Object.assign({ id, workspace_id: ctx.ws.id, lead_id: lead ? lead.id : null, client_id: lead ? lead.client_id : null, quote_number: 'Q-' + Date.now().toString(36).toUpperCase().slice(-6), thread_id: id, version: 1, token: tok(), created_by: ctx.user.id }, body); await ENT.sb('enterprise_quotes', { method: 'POST', body: row }); cur = row; quotes.unshift(row); }
+    return cur;
+  }
+  async function revise(c) {
+    const id = rid(), ver = Math.max(...quotes.filter(x => x.thread_id === c.thread_id).map(x => x.version)) + 1, data = JSON.parse(JSON.stringify(c.data || {}));
+    data.date = ENT.todayStr(); data.valid = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
+    const row = { id, workspace_id: c.workspace_id, lead_id: c.lead_id, client_id: c.client_id, quote_number: c.quote_number.replace(/-v\d+$/, '') + '-v' + ver, title: c.title, status: 'draft', version: ver, thread_id: c.thread_id, parent_id: c.id, token: tok(), data, total: c.total, subtotal: c.total, created_by: ctx.user.id, updated_at: new Date().toISOString() };
+    await ENT.sb('enterprise_quotes', { method: 'POST', body: row });
+    if (['draft', 'sent', 'viewed'].includes(c.status)) { await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { status: 'revised' } }); c.status = 'revised'; }
+    quotes.unshift(row); return row;
+  }
+  async function sendWa(c, save1) {
+    const w = window.open('about:blank', '_blank'); if (w) w.opener = null;
+    try { if (save1) c = await save(c && c.status !== 'draft' ? c.status : 'sent'); else if (c.status === 'draft') { await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { status: 'sent', sent_at: new Date().toISOString() } }); c.status = 'sent'; }
+      const d = c.data || {}, url = ENT.waLink(d.phone, msgFor(c)) || 'https://wa.me/?text=' + ENT.q(msgFor(c)); if (w) w.location = url; else location.href = url; if (cur) form(); }
+    catch (x) { if (w) w.close(); fail(x); }
+  }
+  async function makeInvoice(c) {
+    try {
+      if (c.status === 'converted') { const r = await ENT.sb('enterprise_invoices?quote_id=eq.' + c.id + '&select=id&limit=1'); return go('invoices.html' + (r[0] ? '?id=' + r[0].id : '')); }
+      const d = c.data || {}; let clientId = c.client_id;
+      if (!clientId) { const r = await ENT.sb('enterprise_clients', { method: 'POST', prefer: 'return=representation', body: { workspace_id: ctx.ws.id, name: d.name, phone: d.phone || null, created_by: ctx.user.id } }); clientId = r[0].id; await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { client_id: clientId } }); c.client_id = clientId; if (c.lead_id) await ENT.sb('enterprise_leads?id=eq.' + c.lead_id, { method: 'PATCH', body: { client_id: clientId } }); }
+      const num = await ENT.rpc('enterprise_next_invoice_number', { p_workspace_id: ctx.ws.id });
+      const r = await ENT.sb('enterprise_invoices', { method: 'POST', prefer: 'return=representation', body: { workspace_id: ctx.ws.id, client_id: clientId, quote_id: c.id, invoice_number: num, status: 'draft', due_date: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), items: [{ description: (c.title || 'Photography package') + ' (complete package)', qty: 1, rate: +d.price || 0 }], discount: +d.discount || 0, tax_rate: 0, terms: d.terms || null, created_by: ctx.user.id } });
+      await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { status: 'converted' } }); c.status = 'converted'; go('invoices.html?id=' + r[0].id);
+    } catch (x) { ENT.toast(/invoice_number|share_token|quote_id|schema cache|function/i.test(x.message) ? 'Run the invoicing database update first' : x.message, 'err'); }
+  }
+  function pickLead(id) { lead = leads.find(l => l.id === id) || null; if (lead) Object.assign(Q, { name: lead.contact_name || Q.name, phone: lead.contact_phone || Q.phone, greeting: greetFor(lead.event_type) }); form(); }
+  edit.addEventListener('input', e => { if (e.target.id === 'qsearch') { ft = e.target.value; const p = e.target.selectionStart; listView(); const i = $('qsearch'); i.focus(); i.setSelectionRange(p, p); return; } const p = e.target.dataset.p; if (!p) return; const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], Q)[last] = e.target.value; paper(); });
+  edit.addEventListener('change', async e => { if (e.target.id === 'pick') pickLead(e.target.value); if (e.target.id === 'status') try { await save(e.target.value); ENT.toast('Status updated', 'ok'); form(); } catch (x) { fail(x); } });
   edit.addEventListener('click', async e => {
-    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-    if (d.theme) { Q.theme = d.theme; form(); }
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset, q = id => quotes.find(c => c.id === id);
+    if (d.list) listView(); else if (d.new) newQuote(null); else if (d.fs != null) { fs = d.fs; listView(); }
+    else if (d.qopen) openQuote(q(d.qopen)); else if (d.qwa) sendWa(q(d.qwa), false);
+    else if (d.qlink) { try { await navigator.clipboard.writeText(linkOf(q(d.qlink))); ENT.toast('Client link copied', 'ok'); } catch (z) { ENT.toast(linkOf(q(d.qlink))); } }
+    else if (d.qrev) { try { openQuote(await revise(q(d.qrev))); ENT.toast('Revised copy created', 'ok'); } catch (x) { fail(x); } }
+    else if (d.revise) { try { openQuote(await revise(cur)); ENT.toast('Revised copy created. Edit it and send', 'ok'); } catch (x) { fail(x); } }
+    else if (d.invoice) makeInvoice(cur);
+    else if (d.greet) { Q.greeting = d.greet; form(); }
+    else if (d.theme) { Q.theme = d.theme; form(); }
     else if (d.v) view(d.v);
     else if (d.tab) { tab = +d.tab; form(); scrollTo(0, 0); }
     else if (d.open) { open = open === +d.open ? -1 : +d.open; form(); }
@@ -59,20 +122,15 @@ label.e-label{display:block;margin-bottom:10px}.chips{display:flex;flex-wrap:wra
     else if (d.inc) { Q.deliverables = (Q.deliverables ? Q.deliverables + '\n' : '') + d.inc; form(); }
     else if (d.add) { const n = d.add === 'Other' ? '' : d.add, last = Q.events[Q.events.length - 1]; if (Q.events.length === 1 && !last.name) last.name = n; else Q.events.push(newEvent(n)); open = Q.events.length - 1; form(); }
     else if (d.del) { Q.events.splice(+d.del, 1); open = 0; form(); }
-    else if (d.print) window.print();
-    else if (d.wa) { const url = ENT.waLink(Q.phone, 'Hi ' + Q.name + ', your quotation from ' + ctx.ws.name + ': ' + Q.events.map(x => (x.name || 'Event') + (x.date ? ' on ' + ENT.day(x.date) : '') + ' (' + people(x) + ' crew)').join(', ') + '. Total ' + money(total()) + '.'); if (url) window.open(url, '_blank', 'noopener'); else ENT.toast('Add a phone number first', 'err'); }
-    else if (d.save || d.link) { if (!lead) return ENT.toast('Choose an enquiry to save this quotation', 'err');
-      if (d.link && !Q.token) Q.token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-      try { await ENT.sb('enterprise_leads?id=eq.' + lead.id, { method: 'PATCH', body: { quote: Q, updated_at: new Date().toISOString() } }); lead.quote = Q; if (!d.link) return ENT.toast(Q.token ? 'Saved. Your client link shows the new version' : 'Quotation saved', 'ok');
-        const url = new URL('quote-view.html?t=' + Q.token, location.href).href;
-        try { await navigator.clipboard.writeText(url); ENT.toast('Client link copied', 'ok'); } catch (z) { ENT.toast(url); }
-        $('shared').innerHTML = ('<a class="e-btn" target="_blank" rel="noopener" href="' + url + '">Open link</a><a class="e-btn" target="_blank" rel="noopener" href="' + ENT.esc(ENT.waLink(Q.phone, 'Your quotation: ' + url) || 'https://wa.me/?text=' + ENT.q('Your quotation: ' + url)) + '">Share on WhatsApp</a>'); }
-      catch (x) { ENT.toast(/quote|schema cache/i.test(x.message) ? 'Run the quotation database update first' : x.message, 'err'); } }
+    else if (d.wa) sendWa(cur, true);
+    else if (d.save) { try { await save(); ENT.toast('Saved. Your client link shows the latest', 'ok'); form(); } catch (x) { fail(x); } }
+    else if (d.link) { try { const c = await save(); await navigator.clipboard.writeText(linkOf(c)); ENT.toast('Client link copied', 'ok'); } catch (x) { fail(x); } }
   });
   try {
     ctx = await ENT.init(); if (!ENT.can(ctx.role, 'leads')) throw new Error('Your role does not have access to quotations.');
-    leads = await ENT.sb('enterprise_leads?workspace_id=eq.' + ctx.ws.id + '&select=*&order=created_at.desc&limit=500');
-    choose(new URLSearchParams(location.search).get('lead'));
+    [leads, quotes] = await Promise.all([ENT.sb('enterprise_leads?workspace_id=eq.' + ctx.ws.id + '&select=*&order=created_at.desc&limit=500'), ENT.sb('enterprise_quotes?workspace_id=eq.' + ctx.ws.id + '&data=not.is.null&select=*&order=updated_at.desc&limit=500')]);
+    const sp = new URLSearchParams(location.search), one = sp.get('id') && quotes.find(c => c.id === sp.get('id')), lid = sp.get('lead'), mine = lid ? quotes.filter(c => c.lead_id === lid).sort((a, b) => b.version - a.version || b.updated_at.localeCompare(a.updated_at))[0] : null;
+    if (one) openQuote(one); else if (mine) openQuote(mine); else if (lid) newQuote(lid); else if (sp.get('new')) newQuote(null); else listView();
   } catch (x) { edit.innerHTML = '<div class="e-card e-empty" role="alert">' + esc(x.message) + '</div>'; }
 })();
 </script></body></html>
