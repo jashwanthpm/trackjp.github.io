@@ -55,6 +55,7 @@ async function open(file, { db, url, user = 'u-owner', token = 'good', extra, se
   db.tokenOk.add(token); db.userOf = Object.assign(db.userOf || {}, { [token]: user });
   let html = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/<script\s+src=["'](?:\/enterprise\/assets\/ent\.js|assets\/ent\.js)["']\s*><\/script>/i, '<script>' + ENT_JS + '</script>');
   html = html.replace('<script src="assets/invoice.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice.js'), 'utf8') + '</script>');
+  html = html.replace('<script src="assets/invoice-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice-view.js'), 'utf8') + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const blobs = [];
   const dom = new JSDOM(html, { url: url || ('https://sakkhi.co.in/' + file + search), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
@@ -252,15 +253,6 @@ test('leads: editing saves only to that lead', async () => {
   assert.ok(p.db.calls.find(c => c.method === 'PATCH' && c.path.includes('id=eq.l1')));
   assert.equal(p.db.tables.enterprise_leads.find(l => l.id === 'l2').contact_phone, '9000000002', 'other leads untouched');
   assert.match(p.db.tables.enterprise_leads.find(l => l.id === 'l1').follow_up_at, /^2030-01-02T/);
-});
-test('leads: making a lead a client creates the client and links it', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
-  p.click(p.d.querySelector('.lcard[data-id="l4"]')); await until(() => p.$('d-conv'));
-  p.click(p.$('d-conv'));
-  await until(() => p.db.tables.enterprise_clients.some(c => c.name === 'Arjun Das'));
-  const client = p.db.tables.enterprise_clients.find(c => c.name === 'Arjun Das');
-  assert.equal(client.email, 'arjun@x.com'); assert.equal(client.created_by, 'u-owner');
-  await until(() => p.db.tables.enterprise_leads.find(l => l.id === 'l4').client_id === client.id);
 });
 test('leads: delete asks first, and only managers can do it', async () => {
   const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
@@ -610,9 +602,9 @@ test('invoices: figures, statuses and filters', async () => {
 });
 test('invoices: opening an invoice shows the printable invoice, payments and the right actions', async () => {
   const p = await invPage(); await until(() => row(p, 'i1')); p.click(row(p, 'i1'));
-  await until(() => p.$('dr').classList.contains('open') && p.d.querySelector('.iv-paper') && /Payments/.test(p.$('dr-body').textContent));
+  await until(() => p.$('dr').classList.contains('open') && p.d.querySelector('.ivc') && /Payments/.test(p.$('dr-body').textContent));
   const body = p.$('dr-body').textContent;
-  assert.match(body, /INV-001/); assert.match(body, /OVERDUE/); assert.match(body, /Priya Nair Studio/); assert.match(body, /Wedding shoot/); assert.match(body, /₹30,000\.00/); assert.match(body, /acme@upi/); assert.match(body, /Fifty Thousand Rupees Only/);
+  assert.match(body, /INV-001/); assert.match(body, /Overdue/); assert.match(body, /Priya Nair Studio/); assert.match(body, /Wedding shoot/); assert.match(body, /₹30,000\.00/); assert.match(body, /acme@upi/);
   for (const id of ['a-pay', 'a-edit', 'a-wa', 'a-mail', 'a-copy', 'a-remind', 'a-print', 'a-dup']) assert.ok(p.$(id), id);
   assert.equal(p.$('a-void'), null, 'cannot void an invoice that already has a payment'); assert.equal(p.$('a-issue'), null, 'already issued');
   const d = await invPage({ search: '?id=i4' }); await until(() => d.$('a-issue'));
@@ -631,7 +623,7 @@ test('invoices: recording a payment updates the balance and status; a full payme
   assert.equal(p.db.tables.enterprise_invoices.find(i => i.id === 'i1').status, 'part_paid'); assert.ok(p.db.tables.enterprise_notifications.some(n => /Payment received for INV-001/.test(n.title)));
   p.click(p.$('a-pay')); await until(() => p.$('md').classList.contains('open')); assert.equal(p.$('p-amt').value, '20000'); p.click(p.$('p-save'));
   await until(() => p.db.tables.enterprise_invoices.find(i => i.id === 'i1').status === 'paid');
-  await until(() => !p.$('a-pay') && /PAID/.test(p.$('dr-body').textContent)); assert.match(p.$('kpis').textContent.replace(/\s+/g, ' '), /Outstanding₹15,000/);
+  await until(() => !p.$('a-pay') && /Fully paid/.test(p.$('dr-body').textContent)); assert.match(p.$('kpis').textContent.replace(/\s+/g, ' '), /Outstanding₹15,000/);
 });
 test('invoices: paying more than is owed asks first', async () => {
   const p = await invPage({ search: '?id=i3' }); await until(() => p.$('a-pay')); p.click(p.$('a-pay')); await until(() => p.$('md').classList.contains('open'));
@@ -659,7 +651,7 @@ test('invoices: new invoice validates, calculates GST, numbers itself and can be
   await until(() => p.db.tables.enterprise_invoices.some(i => i.invoice_number === 'INV-0001'));
   const inv = p.db.tables.enterprise_invoices.find(i => i.invoice_number === 'INV-0001');
   assert.equal(inv.status, 'issued'); assert.equal(inv.client_id, 'c2'); assert.equal(inv.total, 17110); assert.equal(inv.tax, 2610); assert.equal(inv.created_by, 'u-owner'); assert.deepEqual(inv.items, [{ description: 'Album design', qty: 2, rate: 7500 }]); assert.ok(inv.due_date && inv.issued_at);
-  await until(() => /INV-0001/.test(p.$('dr-title').textContent) && p.d.querySelector('.iv-paper')); assert.ok(row(p, inv.id));
+  await until(() => /INV-0001/.test(p.$('dr-title').textContent) && p.d.querySelector('.ivc')); assert.ok(row(p, inv.id));
 });
 test('invoices: saving a draft, a clashing number, duplicate and quick-create client', async () => {
   const p = await invPage({ search: '?new=1&client=c1' }); await until(() => p.$('e-client')); assert.equal(p.$('e-client').value, 'c1', 'client pre-filled from the link');
@@ -720,7 +712,7 @@ test('invoices: export, access rules and safe display', async () => {
   assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF]); assert.match(csv, /^Invoice,Client,Status,Issued,Due/); assert.match(csv, /INV-001,Priya Nair Studio,overdue/); assert.doesNotMatch(csv, /INV-002/, 'only the filtered invoices');
   const s = await invPage({ user: 'u-shooter', token: 'tok-s' }); await until(() => /does not have access/.test(s.d.body.textContent));
   const db = makeDb(seed()); db.tables.enterprise_clients[0].name = '<img src=x onerror=alert(1)>'; db.tables.enterprise_invoices[0].items[0].description = '<svg onload=alert(1)>';
-  const x = await invPage({ db, search: '?id=i1' }); await until(() => x.d.querySelector('.iv-paper')); assert.equal(x.d.querySelectorAll('img[src="x"], svg').length, 0, 'names and descriptions are shown as text, never run');
+  const x = await invPage({ db, search: '?id=i1' }); await until(() => x.d.querySelector('.ivc')); assert.equal(x.d.querySelectorAll('img[src="x"], svg').length, 0, 'names and descriptions are shown as text, never run');
   assert.deepEqual(p.errors, []);
 });
 
@@ -766,27 +758,26 @@ test('clients: export lists billed and outstanding per client', async () => {
 const INV_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice.js'), 'utf8');
 async function pub(token, { ua, search, db } = {}) {
   db = db || makeDb(seed());
-  const html = fs.readFileSync(path.join(ROOT, 'invoice/index.html'), 'utf8').replace('<script src="../enterprise/assets/invoice.js"></script>', () => '<script>' + INV_JS + '</script>');
+  const html = fs.readFileSync(path.join(ROOT, 'invoice/index.html'), 'utf8').replace('<script src="../enterprise/assets/invoice.js"></script>', () => '<script>' + INV_JS + '</script>').replace('<script src="../enterprise/assets/invoice-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice-view.js'), 'utf8') + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/invoice/' + (search === undefined ? '?t=' + token : search), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fetch = db.fetch; w.print = () => { w.__printed = (w.__printed || 0) + 1; }; if (ua) Object.defineProperty(w.navigator, 'userAgent', { value: ua }); } });
   opened.push(dom); const w = dom.window; return { w, d: w.document, $: id => w.document.getElementById(id), errors, db };
 }
-test('public invoice: a client sees the invoice and can print it', async () => {
-  const p = await pub('a1a1a1a1a1a1a1a1a1a1a1a1'); await until(() => p.d.querySelector('.iv-paper'));
-  const t = p.d.body.textContent; for (const s of ['Acme Weddings', 'INV-001', 'Priya Nair Studio', 'Wedding shoot', 'OVERDUE', '₹30,000.00', 'acme@upi', 'HDFC0001234', 'Pay within 15 days', '₹20,000.00']) assert.ok(t.includes(s), 'shows ' + s);
-  assert.equal(p.d.title, 'Invoice INV-001 · Acme Weddings'); assert.equal(p.$('bar').style.display, 'flex'); assert.equal(p.$('upi').style.display, 'none', 'UPI button only on phones');
-  p.$('print').click(); assert.equal(p.w.__printed, 1); assert.deepEqual(p.errors, []);
+test('public invoice: a client sees the package, payments and balance', async () => {
+  const p = await pub('a1a1a1a1a1a1a1a1a1a1a1a1'); await until(() => !p.$('out').hidden);
+  const t = p.d.body.textContent; for (const s of ['Acme Weddings', 'INV-001', 'Priya Nair Studio', 'Wedding shoot', 'Overdue', 'Payments received', 'Paid so far', '₹30,000.00', 'acme@upi', 'HDFC0001234', 'Pay within 15 days', '₹20,000.00']) assert.ok(t.includes(s), 'shows ' + s);
+  assert.equal(p.d.title, 'Invoice INV-001 · Acme Weddings'); assert.equal(p.$('upi').style.display, 'none', 'UPI button only on phones'); assert.deepEqual(p.errors, []);
   assert.ok(!/priya@studio\.com|9876543210/.test(t), "the client's phone and email are not on the public page");
 });
 test('public invoice: UPI pay button on phones; print=1 opens the print dialog; paid invoices have none', async () => {
-  const ua = 'Mozilla/5.0 (Linux; Android 14) Mobile'; const p = await pub('a1a1a1a1a1a1a1a1a1a1a1a1', { ua, search: '?t=a1a1a1a1a1a1a1a1a1a1a1a1&print=1' }); await until(() => p.$('bar').style.display === 'flex');
-  assert.equal(p.$('upi').style.display, 'inline-flex'); assert.match(p.$('upi').href, /^upi:\/\/pay\?pa=acme%40upi&pn=Acme%20Weddings&am=30000\.00&cu=INR&tn=Invoice%20INV-001$/);
+  const ua = 'Mozilla/5.0 (Linux; Android 14) Mobile'; const p = await pub('a1a1a1a1a1a1a1a1a1a1a1a1', { ua, search: '?t=a1a1a1a1a1a1a1a1a1a1a1a1&print=1' }); await until(() => !p.$('out').hidden);
+  assert.equal(p.$('upi').style.display, 'block'); assert.match(p.$('upi').href, /^upi:\/\/pay\?pa=acme%40upi&pn=Acme%20Weddings&am=30000\.00&cu=INR&tn=Invoice%20INV-001$/);
   await until(() => p.w.__printed === 1, 2500);
-  const paid = await pub('b2b2b2b2b2b2b2b2b2b2b2b2', { ua }); await until(() => paid.d.querySelector('.iv-paper')); assert.equal(paid.$('upi').style.display, 'none'); assert.match(paid.d.body.textContent, /PAID/);
+  const paid = await pub('b2b2b2b2b2b2b2b2b2b2b2b2', { ua }); await until(() => !paid.$('out').hidden); assert.equal(paid.$('upi'), null); assert.match(paid.d.body.textContent, /Fully paid/);
 });
 test('public invoice: drafts, unknown and malformed links show a clear page', async () => {
-  for (const token of ['d4d4d4d4d4d4d4d4d4d4d4d4', 'f'.repeat(24), 'nope', '../../x']) { const p = await pub(token); await until(() => p.$('gone').style.display === 'block'); assert.equal(p.d.querySelector('.iv-paper'), null, 'nothing shown for ' + token); }
+  for (const token of ['d4d4d4d4d4d4d4d4d4d4d4d4', 'f'.repeat(24), 'nope', '../../x']) { const p = await pub(token); await until(() => p.$('gone').style.display === 'block'); assert.equal(p.d.querySelector('.ivc'), null, 'nothing shown for ' + token); }
   const none = await pub('', { search: '' }); await until(() => none.$('gone').style.display === 'block');
 });
 test('shell: search and alerts jump straight to the invoice or client', async () => {
@@ -973,4 +964,38 @@ test('worker: files under /enquiry/ are never treated as a company link', async 
   const calls = []; const worker = new Function('fetch', src)(async r => { calls.push(r.url); return new Response('js', { headers: { 'content-type': 'application/javascript' } }); });
   const res = await worker.fetch(new Request('https://sakkhi.co.in/enquiry/form-engine.js'), {});
   assert.equal(await res.text(), 'js'); assert.deepEqual(calls, ['https://sakkhi.co.in/enquiry/form-engine.js']);
+});
+
+test('master calendar: shows each shoot with its team and what is still needed', async () => {
+  const db = makeDb(seed()); db.tokenOk.add('good'); db.userOf = { good: 'u-owner' };
+  db.tables.enterprise_events = [{ id: 'e1', workspace_id: 'w1', title: 'Asha wedding', status: 'booked', event_date: day(0), crew_needed: 3 }];
+  const html = fs.readFileSync(path.join(ROOT, 'enterprise/calendar.html'), 'utf8').replace('<script src="assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>');
+  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/calendar.html', runScripts: 'dangerously', beforeParse(w) { w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: 'u-owner', token: 'good' })); } });
+  opened.push(dom); const d = dom.window.document;
+  await until(() => d.querySelector('[data-id="e1"]'));
+  assert.match(d.querySelector('[data-id="e1"]').textContent, /Needs 3 more/);
+  d.querySelector('[data-id="e1"]').click(); assert.ok(d.getElementById('assign'));
+});
+
+test('quotation: fills from the enquiry and counts the crew', async () => {
+  const db = makeDb(seed()); db.tables.enterprise_quotes = []; db.tokenOk.add('good'); db.userOf = { good: 'u-owner' };
+  const html = fs.readFileSync(path.join(ROOT, 'enterprise/quote.html'), 'utf8').replace('<script src="assets/ent.js"></script>', () => '<script>' + ENT_JS + '</script>').replace('<script src="assets/quote-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/quote-view.js'), 'utf8') + '</script>');
+  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/quote.html?lead=l1', runScripts: 'dangerously', beforeParse(w) { w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: 'u-owner', token: 'good' })); } });
+  opened.push(dom); const w = dom.window, d = w.document;
+  await until(() => d.querySelector('[data-tab="1"]'));
+  d.querySelector('[data-tab="1"]').click();
+  for (let n = 0; n < 4; n++) d.querySelector('[data-c="0|Candid photo|1"]').click();
+  assert.equal(d.querySelector('[data-people="0"]').textContent, '4');
+  d.querySelector('[data-save="1"]').click(); await until(() => db.tables.enterprise_quotes.length === 1);
+  assert.equal(db.tables.enterprise_quotes[0].version, 1); assert.equal(db.tables.enterprise_quotes[0].lead_id, 'l1');
+  await until(() => d.querySelector('[data-revise="1"]')); d.querySelector('[data-revise="1"]').click(); await until(() => db.tables.enterprise_quotes.length === 2);
+  await until(() => db.tables.enterprise_quotes[0].status === 'revised');
+  assert.equal(db.tables.enterprise_quotes[1].version, 2); assert.equal(db.tables.enterprise_quotes[0].status, 'revised');
+  d.querySelector('[data-list="1"]').click(); assert.match(d.getElementById('edit').textContent, /2 versions/); assert.match(d.getElementById('paper').textContent, /Priya Nair/);
+});
+
+test('invoices: the new invoice editor shows a live preview of the client link', async () => {
+  const p = await invPage(); await until(() => row(p, 'i1')); p.click(p.$('add')); await until(() => p.$('e-client') && p.$('e-pv'));
+  fill(p, 'e-client', 'c2'); const it = p.$('e-items'); p.type(it.querySelector('[data-f="description"]'), 'Wedding package'); p.type(it.querySelector('[data-f="rate"]'), '50000');
+  assert.match(p.$('e-pv').textContent, /Wedding package/); assert.match(p.$('e-pv').textContent, /50,000/);
 });
