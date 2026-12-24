@@ -53,7 +53,8 @@
     return out;
   }
   const allFields = cfg => cfg.steps.flatMap(s => s.fields);
-  const visibleSteps = cfg => cfg.steps.map((s, sourceIndex) => Object.assign({}, s, { _sourceIndex: sourceIndex, fields: s.fields.filter(f => f.visible) })).filter(s => s.fields.length);
+  // Keep every configured step in the preview sequence, even when its questions are all hidden. This preserves the editor's 1:1 step order; an intentionally empty step still has its title and navigation.
+  const visibleSteps = cfg => cfg.steps.map((s, sourceIndex) => Object.assign({}, s, { _sourceIndex: sourceIndex, fields: s.fields.filter(f => f.visible) }));
   // Keeps the older columns (still used by older links) in step with the layout.
   function legacyFromConfig(cfg) {
     const f = id => allFields(cfg).find(x => x.id === id);
