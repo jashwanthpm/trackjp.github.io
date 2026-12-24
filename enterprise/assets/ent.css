@@ -49,4 +49,32 @@ body.ent{color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-web
 .e-kpi .v{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em}
 .e-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .7rem;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--line2);color:#a3a3a3;cursor:pointer;background:transparent}
 .e-chip.on{color:#000;background:var(--gold);border-color:var(--gold)}
+/* status colours shared by shoots, crew, quotations and production */
+.e-badge.booked,.e-badge.pending,.e-badge.void,.e-badge.queued{color:#a3a3a3}
+.e-badge.confirmed,.e-badge.approved,.e-badge.in_progress{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}
+.e-badge.shot,.e-badge.editing,.e-badge.review{color:#c4b5fd;border-color:rgba(196,181,253,.3);background:rgba(196,181,253,.08)}
+.e-badge.delivered,.e-badge.complete{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+.e-badge.invited,.e-badge.blocked{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}
+.e-badge.cancelled,.e-badge.declined,.e-badge.disabled{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
+.e-seg{display:inline-flex;border:1px solid var(--line2);border-radius:.75rem;overflow-x:auto;max-width:100%;scrollbar-width:none}.e-seg::-webkit-scrollbar{display:none}
+.e-seg button{border:0;background:var(--card2);color:#a3a3a3;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;padding:.6rem .95rem;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem}
+.e-seg button:hover{color:#fff}.e-seg button.on{color:var(--gold);background:#14110b}.e-seg small{font-size:10px;color:#737373}
+.e-av{width:26px;height:26px;border-radius:50%;background:#1a1a1a;color:var(--gold);font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.e-date{width:50px;flex-shrink:0;text-align:center;background:var(--card2);border:1px solid #1f1f1f;border-radius:12px;padding:7px 0}.e-date b{display:block;font-size:17px;color:#fff;line-height:1.1}.e-date span{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.e-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.e-col{background:#080808;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:200px;scroll-snap-align:start}.e-col.over{border-color:var(--gold);background:#0b0a07}
+.e-tcard{background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:12px;cursor:pointer;transition:border-color .15s;display:block;width:100%;text-align:left}.e-tcard:hover{border-color:#3a3a3a}.e-tcard.drag{opacity:.4}.e-tcard.late{border-left:3px solid var(--bad)}
+.e-touch{display:none}@media (hover:none){.e-touch{display:block}}
+.e-btn:focus-visible,.e-chip:focus-visible,.e-seg button:focus-visible,.e-tcard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=date],input[type=time],input[type=datetime-local]{color-scheme:dark}
+@media (max-width:640px){
+  .e-input,.e-select,.e-textarea{font-size:16px}
+  .e-table.stack{border-spacing:0;padding:0;display:block}.e-table.stack thead{display:none}.e-table.stack tbody,.e-table.stack tfoot{display:block}
+  .e-table.stack tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .e-table.stack td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:3px 0;border:0!important;border-radius:0!important;background:none!important;text-align:right}
+  .e-table.stack td:empty{display:none}
+  .e-table.stack td::before{content:attr(data-l);color:#737373;font-size:11px;font-weight:600;text-align:left;flex-shrink:0}
+  .e-table.stack td.lead{display:block;text-align:left;font-size:14px;padding-bottom:6px}.e-table.stack td.lead::before{display:none}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.e-table th.text-right{text-align:right}

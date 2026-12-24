@@ -5,8 +5,8 @@
   <title>Studio Clients</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
 </head>
 <body class="ent">
 <div class="px-4 sm:px-8 py-7 max-w-[1300px] mx-auto">
@@ -14,7 +14,7 @@
     <div><h1 class="e-h1">Studio Clients</h1><p class="e-sub mt-1" id="sub">The people and companies you work for.</p></div>
     <div class="flex gap-2"><button class="e-btn" id="export"><i class="ti ti-download"></i> Export</button><button class="e-btn primary" id="add"><i class="ti ti-plus"></i> Add client</button></div>
   </div>
-  <div class="grid grid-cols-3 gap-3 mb-5" id="kpis"></div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5" id="kpis"></div>
   <div class="flex flex-wrap items-center gap-2 mb-4">
     <div class="relative w-full sm:w-80"><i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-[#525252]"></i><input id="q" class="e-input" style="padding-left:2.2rem" placeholder="Search name, phone, email" aria-label="Search clients"></div>
     <button class="e-chip" id="owing">Owes money</button>
@@ -29,7 +29,7 @@
   <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a]" id="dr-foot"></div>
 </aside>
 
-<script src="assets/ent.js"></script>
+<script src="assets/ent.js?v=6"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -37,7 +37,7 @@
   if (!ENT.can(ctx.role, 'clients')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to clients.</div>'; return; }
   const W = ctx.ws.id, cur = ctx.ws.currency, me = ctx.user.id, canDelete = ENT.can(ctx.role, 'forms');
   const TYPES = { direct: 'Direct client', agency: 'Agency', corporate: 'Corporate', planner: 'Wedding planner', other: 'Other' };
-  let clients = [], invoices = [], q = '', onlyOwing = false, openId = null;
+  let clients = [], invoices = [], shoots = [], quotes = [], q = '', onlyOwing = false, openId = null;
   const go = p => { try { parent.ENT_SHELL.go(p); } catch (e) { location.href = p; } };
   const today = ENT.todayStr();
 
@@ -49,11 +49,13 @@
 
   async function load() {
     try {
-      const [c, i] = await Promise.all([
+      const [c, i, s, qs] = await Promise.all([
         ENT.sb('enterprise_clients?workspace_id=eq.' + W + '&select=*&order=name.asc&limit=2000'),
-        ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=id,client_id,invoice_number,status,total,amount_paid,due_date,issued_at&order=created_at.desc&limit=5000')
+        ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=id,client_id,invoice_number,status,total,amount_paid,due_date,issued_at&order=created_at.desc&limit=5000'),
+        ENT.sb('enterprise_events?workspace_id=eq.' + W + '&client_id=not.is.null&select=id,client_id,title,event_date,end_date,location,status&order=event_date.desc&limit=2000').catch(() => []),
+        ENT.sb('enterprise_quotes?workspace_id=eq.' + W + '&data=not.is.null&client_id=not.is.null&select=id,client_id,title,version,status,total,updated_at&order=updated_at.desc&limit=1000').catch(() => [])
       ]);
-      clients = c || []; invoices = i || []; render();
+      clients = c || []; invoices = i || []; shoots = s || []; quotes = qs || []; render();
       const p = new URLSearchParams(location.search);
       if (p.get('id')) { if (clients.some(x => x.id === p.get('id'))) openClient(p.get('id')); } else if (p.get('new')) editClient(null);
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load clients: ' + ENT.esc(e.message) + '</div>'; }
@@ -68,12 +70,13 @@
     const shown = rows.filter(r => (!onlyOwing || r.s.owed > 0) && (!t || [r.c.name, r.c.contact_name, r.c.phone, r.c.email].some(v => (v || '').toLowerCase().includes(t))));
     $('sub').textContent = clients.length + ' client' + (clients.length === 1 ? '' : 's');
     if (!clients.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-users"></i><p class="text-white font-bold text-[15px] mb-1">No clients yet</p>Add your first client, or turn a won lead into one from Leads.<div class="mt-4"><button class="e-btn primary" id="e-add"><i class="ti ti-plus"></i> Add client</button></div></div>'; return; }
-    $('main').innerHTML = shown.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Client</th><th>Contact</th><th class="text-right">Invoices</th><th class="text-right">Billed</th><th class="text-right">Outstanding</th><th>Last invoice</th></tr></thead><tbody>' +
-      shown.map(r => '<tr class="cursor-pointer" data-id="' + r.c.id + '"><td><div class="font-bold text-white">' + ENT.esc(r.c.name) + '</div><div class="e-sub">' + ENT.esc(TYPES[r.c.client_type] || '') + (r.c.contact_name ? ' · ' + ENT.esc(r.c.contact_name) : '') + '</div></td><td>' + ENT.esc(r.c.phone || '') + '<div class="e-sub">' + ENT.esc(r.c.email || '') + '</div></td><td class="text-right">' + r.s.n + '</td><td class="text-right">' + ENT.money(r.s.billed, cur) + '</td><td class="text-right ' + (r.s.owed > 0 ? 'font-bold' : '') + '" style="' + (r.s.owed > 0 ? 'color:var(--warn)' : 'color:#6b6b6b') + '">' + ENT.money(Math.max(0, r.s.owed), cur) + '</td><td class="e-sub">' + (r.s.last ? ENT.ago(r.s.last) : '') + '</td></tr>').join('') + '</tbody></table></div>'
-      : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No clients match.</div>';
+    $('main').innerHTML = shown.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Client</th><th>Contact</th><th class="text-right">Invoices</th><th class="text-right">Billed</th><th class="text-right">Outstanding</th><th>Last invoice</th></tr></thead><tbody>' +
+      shown.map(r => '<tr class="cursor-pointer" data-id="' + r.c.id + '"><td class="lead"><div class="font-bold text-white">' + ENT.esc(r.c.name) + '</div><div class="e-sub">' + ENT.esc(TYPES[r.c.client_type] || '') + (r.c.contact_name ? ' · ' + ENT.esc(r.c.contact_name) : '') + '</div></td><td>' + ENT.esc(r.c.phone || '') + '<div class="e-sub">' + ENT.esc(r.c.email || '') + '</div></td><td class="text-right">' + r.s.n + '</td><td class="text-right">' + ENT.money(r.s.billed, cur) + '</td><td class="text-right ' + (r.s.owed > 0 ? 'font-bold' : '') + '" style="' + (r.s.owed > 0 ? 'color:var(--warn)' : 'color:#6b6b6b') + '">' + ENT.money(Math.max(0, r.s.owed), cur) + '</td><td class="e-sub">' + (r.s.last ? ENT.ago(r.s.last) : '') + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No clients match.</div>'; ENT.stack($('main'));
   }
 
   /* ---------- detail ---------- */
+  const line = (title, btn, rows, empty, may) => !rows.length && !empty ? '' : '<div><div class="flex items-center justify-between mb-2"><span class="e-label" style="margin:0">' + title + '</span>' + (may ? btn : '') + '</div>' + (rows.length ? '<div class="e-card">' + rows.map(r => '<button data-goto="' + ENT.esc(r[0]) + '" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]"><span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold text-white truncate">' + ENT.esc(r[1]) + '</span><span class="block e-sub truncate">' + ENT.esc(r[2]) + '</span></span><span class="e-badge ' + r[3] + '">' + ENT.esc(r[4]) + '</span></button>').join('') + '</div>' : '<p class="e-sub">' + empty + '</p>') + '</div>';
   function openClient(id) {
     const c = clients.find(x => x.id === id); if (!c) return; openId = id; const s = stats(c);
     $('dr-title').textContent = c.name; $('dr-meta').textContent = TYPES[c.client_type] || 'Client';
@@ -83,7 +86,8 @@
       '<div class="grid grid-cols-3 gap-2">' + [['Billed', s.billed], ['Paid', s.billed - s.owed], ['Outstanding', Math.max(0, s.owed)]].map(k => '<div class="e-card p-3"><div class="e-sub">' + k[0] + '</div><div class="text-[15px] font-extrabold text-white mt-1">' + ENT.money(k[1], cur) + '</div></div>').join('') + '</div>' +
       '<div class="e-card p-4 text-[13px] space-y-1">' + [['Contact person', c.contact_name], ['Phone', c.phone], ['Email', c.email], ['GSTIN', c.gstin], ['Address', c.address]].filter(r => r[1]).map(r => '<div class="flex gap-3"><span class="e-sub w-28 flex-shrink-0">' + r[0] + '</span><span class="text-white" style="white-space:pre-line">' + ENT.esc(r[1]) + '</span></div>').join('') + (c.notes ? '<div class="pt-2 e-sub" style="white-space:pre-line">' + ENT.esc(c.notes) + '</div>' : '') + '</div>' +
       '<div><div class="flex items-center justify-between mb-2"><span class="e-label" style="margin:0">Invoices</span><button class="e-btn sm" id="c-newinv"><i class="ti ti-plus"></i> New invoice</button></div>' +
-      (s.all.length ? '<div class="e-card">' + s.all.map(i => '<button data-inv="' + i.id + '" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]"><span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold text-white">' + ENT.esc(i.invoice_number) + '</span><span class="block e-sub">' + (i.issued_at ? ENT.day(i.issued_at) : 'Draft') + '</span></span><span class="e-badge ' + ((i.status === 'issued' || i.status === 'part_paid') && i.due_date && i.due_date < today ? 'overdue' : i.status) + '">' + ((i.status === 'issued' || i.status === 'part_paid') && i.due_date && i.due_date < today ? 'overdue' : i.status.replace('_', ' ')) + '</span><span class="text-[13px] font-bold text-white w-24 text-right">' + ENT.money(i.total, cur) + '</span></button>').join('') + '</div>' : '<div class="e-empty" style="padding:1.2rem"><i class="ti ti-file-invoice"></i>No invoices yet.</div>') + '</div>';
+      (s.all.length ? '<div class="e-card">' + s.all.map(i => '<button data-inv="' + i.id + '" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]"><span class="flex-1 min-w-0"><span class="block text-[13px] font-semibold text-white">' + ENT.esc(i.invoice_number) + '</span><span class="block e-sub">' + (i.issued_at ? ENT.day(i.issued_at) : 'Draft') + '</span></span><span class="e-badge ' + ((i.status === 'issued' || i.status === 'part_paid') && i.due_date && i.due_date < today ? 'overdue' : i.status) + '">' + ((i.status === 'issued' || i.status === 'part_paid') && i.due_date && i.due_date < today ? 'overdue' : i.status.replace('_', ' ')) + '</span><span class="text-[13px] font-bold text-white w-24 text-right">' + ENT.money(i.total, cur) + '</span></button>').join('') + '</div>' : '<div class="e-empty" style="padding:1.2rem"><i class="ti ti-file-invoice"></i>No invoices yet.</div>') + '</div>' + line('Shoots', '<button class="e-btn sm" data-goto="shoots.html?new=1&amp;client=' + c.id + '"><i class="ti ti-plus"></i> New shoot</button>', shoots.filter(x => x.client_id === c.id).map(x => ['shoots.html?id=' + x.id, x.title, [ENT.span(x.event_date, x.end_date), x.location].filter(Boolean).join(' · '), x.status, x.status]), 'No shoots yet.', canDelete) +
+      line('Quotations', '', quotes.filter(x => x.client_id === c.id).map(x => ['quote.html?id=' + x.id, ENT.money(x.total, cur), (x.title || 'Quotation') + ' · version ' + (x.version || 1), { approved: 'ok', converted: 'ok', rejected: 'bad' }[x.status] || '', { approved: 'accepted', converted: 'invoiced', rejected: 'declined' }[x.status] || x.status]), '');
     $('dr-foot').innerHTML = (canDelete ? '<button class="e-btn danger" id="c-del"><i class="ti ti-trash"></i></button>' : '') + '<button class="e-btn primary ml-auto" id="c-edit"><i class="ti ti-pencil"></i> Edit</button>';
     show();
   }
@@ -134,6 +138,7 @@
     }
   });
   $('dr-body').addEventListener('click', e => {
+    const g = e.target.closest('[data-goto]'); if (g) return go(g.dataset.goto);
     const i = e.target.closest('[data-inv]'); if (i) go('invoices.html?id=' + i.dataset.inv);
     if (e.target.closest('#c-newinv')) go('invoices.html?new=1&client=' + openId);
   });

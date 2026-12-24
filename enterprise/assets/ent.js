@@ -9,19 +9,43 @@
   function user() { const s = store(); if (!s) return null; try { return JSON.parse(s.getItem('currentUser')); } catch (e) { return null; } }
   function saveUser(u) { const s = store() || localStorage; s.setItem('currentUser', JSON.stringify(u)); }
 
-  let refreshing = null;
-  function refreshSession() {
+  /* Renewing the login. Supabase lets each refresh token be used once: using an old one again ends the whole session.
+     The shell, the page inside it and other tabs all share one stored login, so only one of them may renew it at a time,
+     and everyone else picks up the renewed login from storage. */
+  const ENDED = 'Your session has ended. Please sign in again.';
+  let refreshing = null, deadToken = null;
+  const expSoon = t => { try { const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return !!p.exp && p.exp * 1000 < Date.now() + 30000; } catch (e) { return false; } };
+  async function renew(used) {
+    const u = user(); if (!u) return false;
+    if (u.token && u.token !== used) return true;                       // someone else renewed it while we waited
+    if (!u.refreshToken) { ended(used); return false; }
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: u.refreshToken }) });
+    const cur = user(); if (!cur) return false;                          // signed out while we waited
+    if (!r.ok) { if (cur.token && cur.token !== used) return true; if (r.status === 400 || r.status === 401 || r.status === 403) ended(used); return false; }
+    const d = await r.json(); cur.token = d.access_token; cur.refreshToken = d.refresh_token || cur.refreshToken; saveUser(cur); return true;
+  }
+  function refreshSession(used) {
     if (refreshing) return refreshing;
-    const u = user();
-    if (!u || !u.refreshToken) return Promise.resolve(false);
-    refreshing = fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: u.refreshToken })
-    }).then(async r => {
-      if (!r.ok) return false;
-      const d = await r.json(); const cur = user() || u;
-      cur.token = d.access_token; cur.refreshToken = d.refresh_token || cur.refreshToken; saveUser(cur); return true;
-    }).catch(() => false).finally(() => { refreshing = null; });
+    if (used === undefined) used = (user() || {}).token;
+    const run = () => renew(used), locks = navigator.locks;
+    refreshing = Promise.resolve(locks && locks.request ? locks.request('sakkhi-session', run) : run()).catch(() => false).finally(() => { refreshing = null; });
     return refreshing;
+  }
+  function ended(token) {
+    deadToken = token;
+    try { if (window.parent !== window && window.parent.ENT_SHELL) return window.parent.ENT_SHELL.expired(); } catch (e) { /* not in the shell */ }
+    expiredBox();
+  }
+  function expiredBox() {
+    if (document.getElementById('e-expired') || !document.body) return;
+    const w = document.createElement('div'); w.id = 'e-expired';
+    w.innerHTML = '<div class="e-overlay open" style="z-index:98"></div><div class="e-modal open" role="alertdialog" aria-labelledby="e-exp-t" style="z-index:99"><div style="padding:24px"><p id="e-exp-t" style="font-size:16px;font-weight:800;color:#fff">Please sign in again</p><p class="e-sub" style="line-height:1.6;margin:6px 0 18px">Your session has ended. Nothing you saved is lost. Sign in on the tab that opens, with “Remember me” on, and this page carries on by itself.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="e-btn" data-x="reload">I have signed in</button><button class="e-btn primary" data-x="go">Sign in</button></div></div></div>';
+    w.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'reload') return location.reload();
+      if ((user() || {}).token === deadToken) { localStorage.removeItem('currentUser'); sessionStorage.removeItem('currentUser'); }
+      if (!window.open('/app/', '_blank')) location.href = '/app/'; });
+    document.body.append(w);
+    window.addEventListener('storage', e => { if (e.key === 'currentUser' && e.newValue) location.reload(); });
   }
 
   class EntError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -35,8 +59,11 @@
       if (o.prefer) h.Prefer = o.prefer;
       return fetch(SUPABASE_URL + '/rest/v1/' + path, { method: o.method || 'GET', headers: h, body: o.body === undefined ? undefined : JSON.stringify(o.body) });
     };
-    let r = await send();
-    if (r.status === 401 && !o.anon && await refreshSession()) r = await send();
+    const had = user(), own = !o.anon && had && had.token;
+    if (own && deadToken === had.token) throw new EntError(ENDED, 401);  // do not keep asking with a login that is over
+    if (own && had.refreshToken && expSoon(had.token)) await refreshSession(had.token);
+    let used = (user() || {}).token, r = await send();
+    if (r.status === 401 && !o.anon) { if (await refreshSession(used)) r = await send(); else if (deadToken) throw new EntError(ENDED, 401); }
     const text = await r.text(); let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!r.ok) throw new EntError((data && (data.message || data.error || data.hint)) || ('Request failed (' + r.status + ')'), r.status);
@@ -44,10 +71,15 @@
   }
   const rpc = (name, args, o) => sb('rpc/' + name, Object.assign({ method: 'POST', body: args || {} }, o || {}));
   const q = v => encodeURIComponent(v);
+  async function setPassword(password) {
+    const send = () => fetch(SUPABASE_URL + '/auth/v1/user', { method: 'PUT', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (user() || {}).token, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+    const used = (user() || {}).token; let r = await send(); if (r.status === 401 && await refreshSession(used)) r = await send();
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new EntError(d.msg || d.message || d.error_description || 'Request failed (' + r.status + ')', r.status); }
+  }
 
   // ---- roles ----
   const LEAD = ['owner', 'admin', 'manager'], MONEY = ['owner', 'admin', 'manager', 'finance'];
-  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: ['owner', 'admin', 'manager', 'finance'], myshoots: ['shooter', 'crew', 'editor'] };
+  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
   const can = (role, what) => (PERMS[what] || []).indexOf(role) !== -1;
 
   // ---- workspace bootstrap (the shell computes it once; pages in the frame reuse it) ----
@@ -74,7 +106,8 @@
   async function init() {
     try { if (window.parent && window.parent !== window && window.parent.ENT_CTX) return window.parent.ENT_CTX; } catch (e) { /* cross-origin parent */ }
     const ctx = await loadContext();
-    if (!ctx) { location.href = '/'; return new Promise(() => {}); }
+    if (!ctx) { try { window.top.location.href = '/'; } catch (e) { location.href = '/'; } return new Promise(() => {}); }
+    if (!ctx.ws) { location.href = 'index.html'; return new Promise(() => {}); }      // no company yet: the shell sets one up
     window.ENT_CTX = ctx; return ctx;
   }
   async function createWorkspace(name) { await rpc('enterprise_create_workspace', { workspace_name: name }); sessionStorage.removeItem('ent_ws'); return loadContext(); }
@@ -85,7 +118,10 @@
   const day = d => { if (!d) return ''; const t = new Date(String(d).length <= 10 ? d + 'T00:00:00' : d); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const dayShort = d => { if (!d) return ''; const t = new Date(String(d).length <= 10 ? d + 'T00:00:00' : d); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const todayStr = () => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); };
+  const addDays = (d, n) => { const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   function ago(ts) {
+    const ahead = new Date(ts).getTime() - Date.now();
+    if (ahead > 60000) return ahead < 3600000 ? 'in ' + Math.round(ahead / 60000) + 'm' : ahead < 86400000 ? 'in ' + Math.round(ahead / 3600000) + 'h' : ahead < 604800000 ? 'in ' + Math.round(ahead / 86400000) + 'd' : day(ts);
     const s = Math.max(1, Math.round((Date.now() - new Date(ts).getTime()) / 1000));
     if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago';
     if (s < 604800) return Math.floor(s / 86400) + 'd ago'; return day(ts);
@@ -94,6 +130,13 @@
   const waLink = (phone, text) => { let d = digits(phone); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + (text ? '?text=' + q(text) : '') : ''; };
   const initials = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase() || '?';
   const span = (a, b) => (a ? dayShort(a) : '') + (b && b !== a ? ' – ' + dayShort(b) : '');
+  const mapLink = loc => /^https:\/\//i.test(loc || '') ? loc : 'https://www.google.com/maps/search/?api=1&query=' + q(loc || '');
+  const go = p => { try { window.parent.ENT_SHELL.go(p); } catch (e) { location.href = p; } };
+  // What a crew member needs to know about a shoot, as a message.
+  const callSheet = (s, a, p, studio) => ['Hi ' + String(p.name || '').split(' ')[0] + ', here are your shoot details from ' + studio + '.', '', '*' + s.title + '*', 'Date: ' + span(s.event_date, s.end_date) + (s.start_time ? ', ' + s.start_time.slice(0, 5) : ''),
+    a && a.call_time ? 'Call time: ' + new Date(a.call_time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '', s.location ? 'Location: ' + s.location + '\n' + mapLink(s.location) : '', a && a.assignment_role ? 'Your role: ' + a.assignment_role : '', '', 'Please reply to confirm.'].filter((x, i, l) => x || (l[i - 1] !== '' && i)).join('\n');
+  // On phones a table with class "stack" becomes a list of cards; each cell needs its column name.
+  function stack(root) { root.querySelectorAll('table.stack').forEach(t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()); t.querySelectorAll('tbody tr').forEach(r => [...r.children].forEach((c, i) => { if (h[i]) c.dataset.l = h[i]; })); }); }
   const debounce = (fn, ms) => { let t; return function () { const a = arguments, c = this; clearTimeout(t); t = setTimeout(() => fn.apply(c, a), ms || 250); }; };
 
   // ---- toast + confirm ----
@@ -126,5 +169,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS };
+  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack };
 })();

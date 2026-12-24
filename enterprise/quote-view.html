@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>Your quotation</title>
 <style>body{margin:0;background:#050505;color:#eee;font-family:system-ui}main{max-width:1000px;margin:auto;padding:12px}button{display:block;margin:16px auto;padding:12px 24px;border-radius:99px;border:0;font-weight:700}@media print{body{background:none}main{padding:0}button{display:none}}</style></head>
 <body><main><div id="q">Loading your quotation...</div><button onclick="print()">Save as PDF</button></main>
-<script src="assets/ent.js"></script><script src="assets/quote-view.js"></script>
+<script src="assets/ent.js?v=6"></script><script src="assets/quote-view.js"></script>
 <script>
 ENT.rpc('enterprise_get_quote', { p_token: new URLSearchParams(location.search).get('t') || '' }, { anon: true })
   .then(r => { if (!r) throw 0; document.title = 'Quotation from ' + r.studio.name; const q = document.getElementById('q'), bar = document.createElement('div');

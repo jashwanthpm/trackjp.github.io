@@ -9,8 +9,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
   <style>
     .nav-group-btn{display:flex;width:100%;align-items:center;gap:.7rem;padding:.7rem .75rem;border-radius:.75rem;font-size:13px;font-weight:700;color:#e5e5e5;transition:background .15s}
     .nav-group-btn:hover{background:#0f0f0f}
@@ -21,6 +21,10 @@
     .pop.open{opacity:1;pointer-events:auto;transform:none}
     .pill{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--gold);color:#000;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
     #side{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+    .nrow{display:flex;gap:.75rem;padding:.75rem 1rem;border-bottom:1px solid #141414;align-items:flex-start}.nrow:hover{background:#151515}
+    .nrow .x{color:#525252;padding:4px 6px;margin:-2px -6px 0 0;border-radius:8px;flex-shrink:0}.nrow .x:hover{color:#fff;background:#1f1f1f}
+    #bell-pop{width:380px;right:-60px}
+    @media (max-width:639px){#bell-pop,#me-pop{position:fixed;top:68px;left:12px;right:12px;width:auto!important}}
     @media (max-width:1023px){#side{position:fixed;inset:0 auto 0 0;z-index:70;transform:translateX(-100%);width:280px}#side.open{transform:none}}
   </style>
 </head>
@@ -39,13 +43,13 @@
           <a href="dashboard.html" class="nav-link" data-perm="dashboard">Overview</a>
           <a href="leads.html" class="nav-link" data-perm="leads"><span>Leads &amp; Enquiries</span><span id="nav-leads-pill" class="pill hidden"></span></a>
           <a href="my-shoots.html" class="nav-link" data-perm="myshoots">My Shoots</a>
-          <a href="calendar.html" class="nav-link">Master Calendar</a>
+          <a href="calendar.html" class="nav-link" data-perm="calendar">Master Calendar</a>
         </div>
       </div>
       <div class="nav-group" data-open="1">
         <button class="nav-group-btn" type="button"><i class="ti ti-camera text-[#737373]"></i><span class="flex-1 text-left">Production</span><i class="ti ti-chevron-down text-[#525252] text-sm chev"></i></button>
         <div class="grp mt-1 space-y-0.5">
-          <a href="pipelines.html" class="nav-link">Active Pipelines</a>
+          <a href="pipelines.html" class="nav-link" data-perm="pipelines">Production Pipelines</a>
           <a href="shoots.html" class="nav-link" data-perm="shoots">Shoots</a>
           <a href="shooters.html" class="nav-link" data-perm="crew">Shooters &amp; Crew</a>
         </div>
@@ -53,7 +57,7 @@
       <div class="nav-group" data-open="1">
         <button class="nav-group-btn" type="button"><i class="ti ti-wallet text-[#737373]"></i><span class="flex-1 text-left">Ledgers</span><i class="ti ti-chevron-down text-[#525252] text-sm chev"></i></button>
         <div class="grp mt-1 space-y-0.5">
-          <a href="clients.html" class="nav-link">Studio Clients</a>
+          <a href="clients.html" class="nav-link" data-perm="clients">Studio Clients</a>
           <a href="quote.html" class="nav-link" data-perm="leads">Quotations</a>
           <a href="invoices.html" class="nav-link" data-perm="invoices">Invoices &amp; Dues</a>
         </div>
@@ -83,11 +87,13 @@
       <div class="ml-auto flex items-center gap-2">
         <div class="relative">
           <button id="bell" class="e-btn" style="width:42px;height:42px;padding:0;border-radius:999px;position:relative" aria-label="Notifications"><i class="ti ti-bell text-lg"></i><span id="bell-dot" class="pill hidden" style="position:absolute;top:-4px;right:-4px"></span></button>
-          <div id="bell-pop" class="pop" style="width:min(380px,calc(100vw - 24px));right:-60px">
+          <div id="bell-pop" class="pop">
             <div class="flex items-center justify-between px-4 py-3 border-b border-[#1a1a1a]">
               <span class="text-sm font-bold text-white">Notifications</span>
               <button id="mark-all" class="text-[11px] font-bold text-[#c9a96e] hover:underline">Mark all read</button>
             </div>
+            <div id="bell-tabs" class="flex gap-1.5 px-4 py-2.5 border-b border-[#1a1a1a] overflow-x-auto"></div>
+            <div id="bell-err" class="hidden items-center gap-2 px-4 py-2.5 text-[12px] border-b border-[#1a1a1a]" style="color:var(--warn)" role="status"><i class="ti ti-cloud-off"></i><span class="flex-1" id="bell-err-t"></span><button class="e-btn sm" id="bell-retry">Try again</button></div>
             <div id="bell-list" style="max-height:min(60vh,420px);overflow:auto"></div>
           </div>
         </div>
@@ -102,8 +108,9 @@
               <div id="me-email" class="e-sub truncate"></div>
               <div class="mt-2 flex items-center gap-2"><span id="me-role" class="e-badge qualified"></span><span id="me-ws" class="e-sub truncate"></span></div>
             </div>
+            <div id="me-switch" class="hidden p-2 border-b border-[#1a1a1a]"></div>
             <div class="p-2 text-[13px]">
-              <a href="account.html" class="me-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#151515] text-[#d4d4d4]"><i class="ti ti-user-circle text-base text-[#737373]"></i>Account &amp; profile</a>
+              <a href="account.html?tab=me" class="me-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#151515] text-[#d4d4d4]"><i class="ti ti-user-circle text-base text-[#737373]"></i>My account</a>
               <a href="account.html" class="me-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#151515] text-[#d4d4d4]"><i class="ti ti-building-store text-base text-[#737373]"></i>Company settings</a>
               <a href="team.html" data-perm="team" class="me-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#151515] text-[#d4d4d4]"><i class="ti ti-users text-base text-[#737373]"></i>Team access</a>
               <a href="/app/" id="me-solo" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#151515] text-[#d4d4d4]"><i class="ti ti-arrows-exchange text-base text-[#737373]"></i>Switch to Solo</a>
@@ -115,6 +122,7 @@
     </header>
     <div id="mig" class="hidden px-4 py-2.5 text-[12px] font-semibold flex items-center gap-2" style="background:rgba(250,204,21,.08);border-bottom:1px solid rgba(250,204,21,.25);color:#facc15"><i class="ti ti-alert-triangle"></i><span>One-time database update needed. On GitHub open <b>Actions</b> → <b>Apply Enterprise database update</b> → <b>Run workflow</b>, then refresh this page.</span></div>
     <main class="flex-1 min-h-0 relative">
+      <div id="boot-err" class="hidden absolute inset-0 z-10 bg-[#050505] flex items-center justify-center p-6"><div class="e-card p-7 text-center max-w-sm"><i class="ti ti-cloud-off text-3xl text-[#c9a96e]"></i><p class="text-white font-bold mt-3">Could not open your workspace</p><p class="e-sub mt-1 mb-5" id="boot-err-t" style="line-height:1.6"></p><button class="e-btn primary" id="boot-retry"><i class="ti ti-refresh"></i> Try again</button></div></div>
       <iframe id="view" name="app-viewer" title="Enterprise workspace" class="w-full h-full border-0 bg-[#050505]"></iframe>
     </main>
   </div>
@@ -136,12 +144,16 @@
     </div>
   </div>
 
-  <script src="assets/ent.js"></script>
+  <!-- an invitation to join another company -->
+  <div id="inv-ov" class="e-overlay" style="z-index:82"></div>
+  <div id="inv-m" class="e-modal" style="z-index:83" role="dialog" aria-label="Invitation"></div>
+
+  <script src="assets/ent.js?v=6"></script>
   <script>
   (function () {
     const $ = id => document.getElementById(id);
     const PAGE_OK = /^(?:[a-z0-9_-]+\.html(?:\?[A-Za-z0-9_=&%.-]*)?|\/shooters\/)$/;
-    let ctx = null, notifTimer = null, items = [], loadSeq = 0;   // loadSeq: only the newest refresh may update the list
+    let ctx = null, notifTimer = null, items = [], loadSeq = 0, nF = 'all', known = null, over = false;   // loadSeq: only the newest refresh may update the list
 
     /* ---------- navigation ---------- */
     function activate(page) {
@@ -179,46 +191,66 @@
     });
 
     /* ---------- notifications: stored (database) + live alerts (computed) ---------- */
-    const ICON = { lead: 'ti-user-plus', invoice: 'ti-file-invoice', followup: 'ti-phone-call', assignment: 'ti-camera', info: 'ti-info-circle' };
+    const ICON = { lead: 'ti-user-plus', invoice: 'ti-file-invoice', followup: 'ti-phone-call', assignment: 'ti-camera', task: 'ti-layout-kanban', quote: 'ti-file-description', info: 'ti-info-circle' };
+    const GROUPS = { all: ['All'], lead: ['Leads', ['lead', 'followup', 'quote']], money: ['Money', ['invoice']], work: ['Shoots & work', ['assignment', 'task']] };
+    // A live alert goes away when the thing behind it is dealt with. Until then you can hide it for today.
+    const hideKey = () => 'ent_hidden_' + ctx.ws.id + '_' + ctx.user.id;
+    const hidden = () => { try { const h = JSON.parse(localStorage.getItem(hideKey()) || '{}'); return h.day === ENT.todayStr() ? h.ids : []; } catch (e) { return []; } };
     async function loadNotifs() {
-      if (!ctx || !ctx.ws) return;
-      const mine = ++loadSeq, w = ctx.ws.id, uid = ctx.user.id, list = [];
-      const jobs = [ENT.sb('enterprise_notifications?workspace_id=eq.' + w + '&select=*&order=created_at.desc&limit=30').then(rows => (rows || []).forEach(n => list.push({
-        id: n.id, stored: true, kind: n.kind, title: n.title, body: n.body, link: n.link, at: n.created_at, unread: !(n.read_by || []).includes(uid) }))).catch(() => {})];
-      if (ENT.can(ctx.role, 'invoices')) jobs.push(ENT.sb('enterprise_invoices?workspace_id=eq.' + w + '&status=in.(issued,part_paid,overdue)&due_date=lt.' + ENT.todayStr() + '&select=id,invoice_number,total,amount_paid,due_date&order=due_date.asc&limit=20').then(rows => (rows || []).forEach(i => list.push({
-        id: 'inv-' + i.id, kind: 'invoice', title: 'Invoice ' + i.invoice_number + ' is overdue', body: ENT.money(i.total - i.amount_paid, ctx.ws.currency) + ' due since ' + ENT.dayShort(i.due_date), link: 'invoices.html?id=' + i.id, at: i.due_date, unread: true, live: true }))).catch(() => {}));
-      if (ENT.can(ctx.role, 'leads')) jobs.push(ENT.sb('enterprise_leads?workspace_id=eq.' + w + '&follow_up_at=lte.' + encodeURIComponent(new Date().toISOString()) + '&status=not.in.(won,lost)&select=id,contact_name,follow_up_at&order=follow_up_at.asc&limit=20').then(rows => (rows || []).forEach(l => list.push({
-        id: 'fu-' + l.id, kind: 'followup', title: 'Follow up with ' + (l.contact_name || 'a lead'), body: 'Was due ' + ENT.ago(l.follow_up_at), link: 'leads.html?id=' + l.id, at: l.follow_up_at, unread: true, live: true }))).catch(() => {}));
-      if (ENT.can(ctx.role, 'shootsEdit')) jobs.push(Promise.all([
-        ENT.sb('enterprise_events?workspace_id=eq.' + w + '&status=neq.cancelled&event_date=gte.' + ENT.todayStr() + '&event_date=lte.' + new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) + '&select=id,title,event_date&order=event_date.asc&limit=20'),
+      if (!ctx || !ctx.ws || over) return;
+      const mine = ++loadSeq, w = ctx.ws.id, uid = ctx.user.id, list = [], today = ENT.todayStr(), failed = [];
+      const job = (name, p) => p.catch(e => { failed.push({ name, e }); });
+      const jobs = [job('messages', ENT.sb('enterprise_notifications?workspace_id=eq.' + w + '&select=*&order=created_at.desc&limit=30').then(rows => (rows || []).forEach(n => list.push({
+        id: n.id, stored: true, kind: n.kind, title: n.title, body: n.body, link: n.link, at: n.created_at, unread: !(n.read_by || []).includes(uid) }))))];
+      if (ENT.can(ctx.role, 'invoices')) jobs.push(job('invoices', ENT.sb('enterprise_invoices?workspace_id=eq.' + w + '&status=in.(issued,part_paid,overdue)&due_date=lt.' + today + '&select=id,invoice_number,total,amount_paid,due_date&order=due_date.asc&limit=20').then(rows => (rows || []).forEach(i => list.push({
+        id: 'inv-' + i.id, kind: 'invoice', title: 'Invoice ' + i.invoice_number + ' is overdue', body: ENT.money(i.total - i.amount_paid, ctx.ws.currency) + ' due since ' + ENT.dayShort(i.due_date), link: 'invoices.html?id=' + i.id, at: i.due_date, unread: true, live: true })))));
+      if (ENT.can(ctx.role, 'leads')) jobs.push(job('follow-ups', ENT.sb('enterprise_leads?workspace_id=eq.' + w + '&follow_up_at=lte.' + encodeURIComponent(new Date().toISOString()) + '&status=not.in.(won,lost)&select=id,contact_name,follow_up_at&order=follow_up_at.asc&limit=20').then(rows => (rows || []).forEach(l => list.push({
+        id: 'fu-' + l.id, kind: 'followup', title: 'Follow up with ' + (l.contact_name || 'a lead'), body: 'Was due ' + ENT.ago(l.follow_up_at), link: 'leads.html?id=' + l.id, at: l.follow_up_at, unread: true, live: true })))));
+      if (ENT.can(ctx.role, 'shootsEdit')) jobs.push(job('shoots', Promise.all([
+        ENT.sb('enterprise_events?workspace_id=eq.' + w + '&status=neq.cancelled&event_date=gte.' + today + '&event_date=lte.' + ENT.addDays(today, 7) + '&select=id,title,event_date&order=event_date.asc&limit=20'),
         ENT.sb('enterprise_shoot_assignments?workspace_id=eq.' + w + '&status=neq.declined&select=shoot_id&limit=5000')]).then(([evs, as]) => { const staffed = new Set((as || []).map(a => a.shoot_id)); (evs || []).filter(e => !staffed.has(e.id)).forEach(e => list.push({
-        id: 'nc-' + e.id, kind: 'assignment', title: 'No crew booked for ' + e.title, body: ENT.dayShort(e.event_date) + ', coming up soon', link: 'shoots.html?id=' + e.id, at: e.event_date, unread: true, live: true })); }).catch(() => {}));
+          id: 'nc-' + e.id, kind: 'assignment', title: 'No crew booked for ' + e.title, body: ENT.dayShort(e.event_date) + ', coming up soon', link: 'shoots.html?id=' + e.id, at: e.event_date, unread: true, live: true })); })));
+      if (ENT.can(ctx.role, 'pipelines')) jobs.push(job('deliveries', ENT.sb('enterprise_production_tasks?workspace_id=eq.' + w + '&status=neq.complete&due_date=lte.' + today + '&select=id,title,due_date,assigned_to&order=due_date.asc&limit=20').then(rows => (rows || []).filter(t => ctx.role !== 'editor' || !t.assigned_to || t.assigned_to === uid).forEach(t => list.push({
+        id: 'tk-' + t.id, kind: 'task', title: t.title + (t.due_date < today ? ' is late' : ' is due today'), body: 'Due ' + ENT.dayShort(t.due_date), link: 'pipelines.html?task=' + t.id, at: t.due_date, unread: true, live: true })))));
       await Promise.all(jobs);
-      if (mine !== loadSeq) return;     // something newer (a refresh, or you marking items read) happened meanwhile
-      items = list.sort((a, b) => (b.unread - a.unread) || (new Date(b.at) - new Date(a.at)));
+      if (mine !== loadSeq || over) return;     // something newer (a refresh, or you marking items read) happened meanwhile
+      const err = $('bell-err'); err.classList.toggle('hidden', !failed.length); err.classList.toggle('flex', !!failed.length);
+      if (failed.length) $('bell-err-t').textContent = failed.length === jobs.length ? 'Could not load notifications. Check your connection.' : 'Could not check: ' + failed.map(f => f.name).join(', ') + '.';
+      if (failed.length === jobs.length && items.length) return;      // offline for a moment: keep showing what we had
+      const gone = hidden(); items = list.filter(i => !(i.live && gone.includes(i.id))).sort((a, b) => (b.unread - a.unread) || (new Date(b.at) - new Date(a.at)));
+      const fresh = items.filter(i => i.stored && i.unread);
+      if (known) fresh.filter(i => !known.has(i.id)).slice(0, 2).forEach(i => ENT.toast(i.title));
+      known = new Set([...(known || []), ...fresh.map(i => i.id)]);
       renderNotifs();
     }
     function renderNotifs() {
       const unread = items.filter(i => i.unread).length;
-      const dot = $('bell-dot'); dot.textContent = unread > 9 ? '9+' : unread; dot.classList.toggle('hidden', !unread);
+      const dot = $('bell-dot'); dot.textContent = unread > 9 ? '9+' : unread; dot.classList.toggle('hidden', !unread); $('bell').setAttribute('aria-label', unread ? 'Notifications, ' + unread + ' unread' : 'Notifications');
+      document.title = (unread ? '(' + unread + ') ' : '') + 'Sakkhi Enterprise';
       const newLeads = items.filter(i => i.stored && i.kind === 'lead' && i.unread).length;
       const lp = $('nav-leads-pill'); lp.textContent = newLeads; lp.classList.toggle('hidden', !newLeads);
-      $('bell-list').innerHTML = items.length ? items.map((n, i) => '<button data-i="' + i + '" class="w-full text-left flex gap-3 px-4 py-3 hover:bg-[#151515] border-b border-[#141414]">' +
+      const inG = (n, g) => g === 'all' || GROUPS[g][1].includes(n.kind);
+      $('bell-tabs').innerHTML = Object.keys(GROUPS).map(g => { const c = items.filter(n => n.unread && inG(n, g)).length; return '<button class="e-chip ' + (nF === g ? 'on' : '') + '" style="white-space:nowrap" data-nf="' + g + '">' + GROUPS[g][0].replace('&', '&amp;') + (c ? ' ' + c : '') + '</button>'; }).join('');
+      const html = items.map((n, i) => !inG(n, nF) ? '' : '<div class="nrow"><button data-i="' + i + '" class="flex-1 min-w-0 text-left flex gap-3">' +
         '<span class="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center ' + (n.live ? 'bg-[rgba(248,113,113,.1)] text-[#f87171]' : 'bg-[rgba(201,169,110,.1)] text-[#c9a96e]') + '"><i class="ti ' + (ICON[n.kind] || ICON.info) + '"></i></span>' +
         '<span class="min-w-0 flex-1"><span class="block text-[13px] ' + (n.unread ? 'font-bold text-white' : 'text-[#a3a3a3]') + ' truncate">' + ENT.esc(n.title) + '</span>' +
-        '<span class="block text-[12px] text-[#8a8a8a] truncate">' + ENT.esc(n.body || '') + '</span><span class="block text-[10px] text-[#525252] mt-0.5">' + ENT.ago(n.at) + '</span></span>' +
-        (n.unread ? '<span class="w-2 h-2 rounded-full bg-[#c9a96e] mt-2 flex-shrink-0"></span>' : '') + '</button>').join('')
-        : '<div class="e-empty"><i class="ti ti-bell-off"></i>You are all caught up.</div>';
+        '<span class="block text-[12px] text-[#8a8a8a] truncate">' + ENT.esc(n.body || '') + '</span><span class="block text-[11px] text-[#737373] mt-0.5">' + (n.live ? 'Needs action' : ENT.ago(n.at)) + '</span></span></button>' +
+        (n.live ? '<button class="x" data-hide="' + i + '" title="Hide for today" aria-label="Hide for today"><i class="ti ti-x"></i></button>' : n.unread ? '<span class="w-2 h-2 rounded-full bg-[#c9a96e] mt-2 flex-shrink-0"></span>' : '') + '</div>').join('');
+      $('bell-list').innerHTML = html || '<div class="e-empty"><i class="ti ti-bell-check"></i>You are all caught up.</div>';
     }
+    $('bell-tabs').addEventListener('click', e => { const b = e.target.closest('[data-nf]'); if (b) { e.stopPropagation(); nF = b.dataset.nf; renderNotifs(); } });
+    $('bell-retry').onclick = () => { $('bell-err-t').textContent = 'Trying again...'; loadNotifs(); };
     $('bell-list').addEventListener('click', async e => {
+      const h = e.target.closest('[data-hide]');
+      if (h) { e.stopPropagation(); const n = items[+h.dataset.hide]; localStorage.setItem(hideKey(), JSON.stringify({ day: ENT.todayStr(), ids: hidden().concat(n.id) })); loadSeq++; items = items.filter(x => x !== n); return renderNotifs(); }
       const b = e.target.closest('button[data-i]'); if (!b) return;
       const n = items[+b.dataset.i];
-      if (n.stored && n.unread) { loadSeq++; n.unread = false; renderNotifs(); ENT.rpc('enterprise_mark_notifications_read', { p_workspace_id: ctx.ws.id, p_ids: [n.id] }).catch(() => {}); }
+      if (n.stored && n.unread) { loadSeq++; n.unread = false; renderNotifs(); ENT.rpc('enterprise_mark_notifications_read', { p_workspace_id: ctx.ws.id, p_ids: [n.id] }).catch(() => { n.unread = true; renderNotifs(); }); }
       if (n.link) go(n.link);
     });
     $('mark-all').onclick = async () => {
       try { loadSeq++; await ENT.rpc('enterprise_mark_notifications_read', { p_workspace_id: ctx.ws.id }); loadSeq++; items.forEach(i => { if (i.stored) i.unread = false; }); renderNotifs(); }
-      catch (e) { ENT.toast('Could not update notifications', 'err'); }
+      catch (e) { ENT.toast('Could not update notifications: ' + e.message, 'err'); }
     };
 
     /* ---------- global search ---------- */
@@ -263,27 +295,49 @@
       $('onb-go').onclick = submit; $('onb-name').onkeydown = e => { if (e.key === 'Enter') submit(); };
     }
 
+    /* ---------- joining another company ---------- */
+    async function checkInvites() {
+      let list = []; try { list = await ENT.rpc('enterprise_my_invites') || []; } catch (e) { return; }      // not available until the database update is applied
+      const n = list[0]; if (!n) return;
+      const shut = () => { $('inv-ov').classList.remove('open'); $('inv-m').classList.remove('open'); };
+      $('inv-m').innerHTML = '<div style="padding:26px"><div class="w-12 h-12 rounded-2xl border border-[#c9a96e]/25 bg-[#110f0a] flex items-center justify-center mb-4"><i class="ti ti-users-plus text-2xl text-[#c9a96e]"></i></div><h2 class="e-h1" style="font-size:19px">Join ' + ENT.esc(n.workspace) + '?</h2><p class="e-sub mt-1 mb-5" style="line-height:1.6">You have been invited to join this company as <b class="text-white">' + ENT.esc(n.role) + '</b>. You keep your own workspaces and can switch between them.</p><div class="flex gap-2"><button class="e-btn flex-1" id="inv-no">Decline</button><button class="e-btn primary flex-1" id="inv-yes">Join company</button></div><button class="e-sub w-full mt-3 hover:text-white" id="inv-later">Decide later</button></div>';
+      $('inv-ov').classList.add('open'); $('inv-m').classList.add('open'); $('inv-later').onclick = shut;
+      const answer = async yes => { try { await ENT.rpc('enterprise_respond_invite', { p_member_id: n.id, p_accept: yes }); shut(); if (yes) { sessionStorage.setItem('ent_ws', n.workspace_id); history.replaceState(null, '', location.pathname); location.reload(); } else ENT.toast('Invitation declined'); } catch (e) { ENT.toast(e.message, 'err'); } };
+      $('inv-yes').onclick = () => answer(true); $('inv-no').onclick = () => answer(false);
+    }
+    function sync() {      // company or profile details changed on a page
+      const u = ctx.user, name = u.name || u.email || 'You';
+      $('me-name').textContent = name; $('me-email').textContent = u.email || ''; $('me-role').textContent = ctx.role; $('me-ws').textContent = ctx.ws.name;
+      $('me-av').textContent = ENT.initials(name);
+      const ms = ctx.memberships || []; $('me-switch').classList.toggle('hidden', ms.length < 2);
+      $('me-switch').innerHTML = '<div class="e-label px-3 pt-1">Switch company</div>' + ms.map(m => '<button data-ws="' + m.workspace_id + '" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#151515] text-[13px] text-left ' + (m.workspace_id === ctx.ws.id ? 'text-[#c9a96e] font-bold' : 'text-[#d4d4d4]') + '"><span class="flex-1 truncate">' + ENT.esc((m.enterprise_workspaces || {}).name || 'Company') + '</span>' + (m.workspace_id === ctx.ws.id ? '<i class="ti ti-check"></i>' : '') + '</button>').join('');
+    }
+    const switchTo = id => { if (id === ctx.ws.id) return closePops(); sessionStorage.setItem('ent_ws', id); history.replaceState(null, '', location.pathname); location.reload(); };
+    $('me-switch').addEventListener('click', e => { const b = e.target.closest('[data-ws]'); if (b) switchTo(b.dataset.ws); });
+    function expired() { over = true; clearInterval(notifTimer); closePops(); ENT.expiredBox(); }
+
     function start() {
       window.ENT_CTX = ctx;
       $('mig').classList.toggle('hidden', !ctx.needsMigration);
-      const u = ctx.user, name = u.name || u.email || 'You';
-      $('me-name').textContent = name; $('me-email').textContent = u.email || ''; $('me-role').textContent = ctx.role; $('me-ws').textContent = ctx.ws.name;
-      $('me-av').textContent = name.split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase() || '··';
+      sync();
       document.querySelectorAll('[data-perm]').forEach(el => { if (!ENT.can(ctx.role, el.dataset.perm)) el.style.display = 'none'; });
       const hash = decodeURIComponent((location.hash || '').slice(1));
       go(PAGE_OK.test(hash) ? hash : home());
       loadNotifs(); clearInterval(notifTimer); notifTimer = setInterval(loadNotifs, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNotifs(); });
+      window.addEventListener('online', loadNotifs);
+      checkInvites();
     }
-    window.ENT_SHELL = { go, refresh: loadNotifs };
+    window.ENT_SHELL = { go, refresh: loadNotifs, sync, switchTo, expired };
 
+    $('boot-retry').onclick = () => location.reload();
     (async function boot() {
       try {
         ctx = await ENT.loadContext();
         if (!ctx) { location.href = '/'; return; }
-        if (!ctx.ws) { onboarding(); return; }
+        if (!ctx.ws) { onboarding(); checkInvites(); return; }
         start();
-      } catch (e) { ENT.toast('Could not load your workspace: ' + e.message, 'err'); }
+      } catch (e) { if (over) return; $('boot-err-t').textContent = e.message === 'Failed to fetch' ? 'There seems to be no internet connection.' : e.message; $('boot-err').classList.remove('hidden'); }
     })();
   })();
   </script>

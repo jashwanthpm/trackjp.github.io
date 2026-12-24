@@ -5,8 +5,8 @@
   <title>Shooters &amp; Crew</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
   <style>.e-drawer.wide{width:min(600px,100%)}.sk{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #262626;font-size:10.5px;font-weight:600;color:#a3a3a3;margin:0 4px 4px 0}
   .e-badge.invited{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}.e-badge.declined,.e-badge.cancelled{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}.e-badge.confirmed,.e-badge.approved{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}.e-badge.pending{color:#a3a3a3}.e-badge.paid{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}.e-badge.away{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}</style>
 </head>
@@ -33,7 +33,7 @@
   <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
 </aside>
 
-<script src="assets/ent.js"></script>
+<script src="assets/ent.js?v=6"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
@@ -77,9 +77,9 @@
     $('chips').innerHTML = '<button class="e-chip ' + (!typeF ? 'on' : '') + '" data-ty="">All</button>' + Object.entries(TYPE).map(([k, l]) => '<button class="e-chip ' + (typeF === k ? 'on' : '') + '" data-ty="' + k + '">' + l + '</button>').join('') + '<button class="e-chip ' + (showOff ? 'on' : '') + '" data-off="1">Show inactive</button>';
     const rows = crew.filter(c => (showOff || c.active) && (!typeF || c.employment_type === typeF) && (!t || [c.name, c.role, c.city, c.phone, c.email, (c.skills || []).join(' ')].some(v => (v || '').toLowerCase().includes(t))));
     if (!crew.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-users"></i><p class="text-white font-bold text-[15px] mb-1">No crew yet</p>' + (canEdit ? 'Add your photographers, videographers, editors and vendors.<div class="mt-4"><button class="e-btn primary" id="e-add"><i class="ti ti-user-plus"></i> Add person</button></div>' : 'Your manager will add the team here.') + '</div>'; return; }
-    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Person</th><th>Skills</th><th>City</th><th>Rate</th><th class="text-right">Upcoming</th><th>Status</th></tr></thead><tbody>' + rows.map(c => {
+    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Person</th><th>Skills</th><th>City</th><th>Rate</th><th class="text-right">Upcoming</th><th>Status</th></tr></thead><tbody>' + rows.map(c => {
       const upc = mine(c.id).filter(a => (ev(a.shoot_id).end_date || ev(a.shoot_id).event_date || '') >= today && ev(a.shoot_id).status !== 'cancelled').length, off = awayNow(c.id);
-      return '<tr class="cursor-pointer' + (c.active ? '' : ' opacity-50') + '" data-id="' + c.id + '"><td><div class="font-bold text-white">' + esc(c.name) + '</div><div class="e-sub">' + esc([c.role, TYPE[c.employment_type]].filter(Boolean).join(' · ')) + '</div></td><td>' + (c.skills || []).slice(0, 4).map(s => '<span class="sk">' + esc(s) + '</span>').join('') + '</td><td class="e-sub">' + esc(c.city || '') + '</td><td>' + esc(rate(c)) + '</td><td class="text-right">' + upc + '</td><td>' + (!c.active ? '<span class="e-badge">inactive</span>' : off ? '<span class="e-badge away">away</span>' : '<span class="e-badge ok">available</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No one matches.</div>';
+      return '<tr class="cursor-pointer' + (c.active ? '' : ' opacity-50') + '" data-id="' + c.id + '"><td class="lead"><div class="font-bold text-white">' + esc(c.name) + '</div><div class="e-sub">' + esc([c.role, TYPE[c.employment_type]].filter(Boolean).join(' · ')) + '</div></td><td>' + (c.skills || []).slice(0, 4).map(s => '<span class="sk">' + esc(s) + '</span>').join('') + '</td><td class="e-sub">' + esc(c.city || '') + '</td><td>' + esc(rate(c)) + '</td><td class="text-right">' + upc + '</td><td>' + (!c.active ? '<span class="e-badge">inactive</span>' : off ? '<span class="e-badge away">away</span>' : '<span class="e-badge ok">available</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No one matches.</div>'; ENT.stack($('main'));
   }
   const STATES = ['open', 'pending', 'approved', 'paid', 'cancelled', 'all'];
   function renderPay() {
@@ -88,11 +88,11 @@
     const rows = asg.filter(a => a.status !== 'declined' && (!crewF || a.crew_id === crewF) && (payF === 'all' || (payF === 'open' ? ['pending', 'approved'].includes(a.payout_status) : a.payout_status === payF)) && (!t || who(a.crew_id).name.toLowerCase().includes(t) || ev(a.shoot_id).title.toLowerCase().includes(t)))
       .sort((a, b) => (ev(b.shoot_id).event_date || '').localeCompare(ev(a.shoot_id).event_date || ''));
     const tot = rows.reduce((s, a) => s + Number(a.payout_amount), 0);
-    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Person</th><th>Shoot</th><th>Role</th><th class="text-right">Amount</th><th>Reply</th><th>Payout</th><th></th></tr></thead><tbody>' + rows.map(a => { const e = ev(a.shoot_id), p = who(a.crew_id);
+    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Person</th><th>Shoot</th><th>Role</th><th class="text-right">Amount</th><th>Reply</th><th>Payout</th><th></th></tr></thead><tbody>' + rows.map(a => { const e = ev(a.shoot_id), p = who(a.crew_id);
       const btn = (act, label, st, cls) => can(act) ? '<button class="e-btn sm ' + (cls || '') + '" data-pay="' + a.id + '" data-to="' + st + '">' + label + '</button>' : '';
       const acts = a.payout_status === 'pending' ? btn('approve', 'Approve', 'approved') + btn('cancel', 'Cancel', 'cancelled', 'danger') : a.payout_status === 'approved' ? btn('pay', 'Mark paid', 'paid', 'primary') + btn('cancel', 'Cancel', 'cancelled', 'danger') : a.payout_status === 'paid' ? btn('reopen', 'Reopen', 'approved') : btn('restore', 'Restore', 'pending');
-      return '<tr><td><button class="font-bold text-white hover:underline" data-person="' + a.crew_id + '">' + esc(p.name) + '</button></td><td><div class="text-white">' + esc(e.title) + '</div><div class="e-sub">' + esc(ENT.span(e.event_date, e.end_date)) + '</div></td><td class="e-sub">' + esc(a.assignment_role || '') + '</td><td class="text-right font-bold text-white">' + ENT.money(a.payout_amount, cur) + '</td><td><span class="e-badge ' + a.status + '">' + a.status + '</span></td><td><span class="e-badge ' + a.payout_status + '">' + a.payout_status + '</span>' + (a.paid_at ? '<div class="e-sub">' + ENT.dayShort(a.paid_at) + '</div>' : '') + '</td><td class="text-right whitespace-nowrap space-x-1">' + acts + '</td></tr>'; }).join('') +
-      '</tbody><tfoot><tr><td colspan="3" class="e-sub text-right" style="padding:.8rem .9rem">' + rows.length + ' payout' + (rows.length === 1 ? '' : 's') + '</td><td class="text-right font-extrabold text-white" style="padding:.8rem .9rem">' + ENT.money(tot, cur) + '</td><td colspan="3"></td></tr></tfoot></table></div>' : '<div class="e-card e-empty"><i class="ti ti-circle-check"></i>' + (payF === 'open' ? 'Nothing needs action right now.' : 'No payouts here.') + '</div>';
+      return '<tr><td class="lead"><button class="font-bold text-white hover:underline" data-person="' + a.crew_id + '">' + esc(p.name) + '</button></td><td><div class="text-white">' + esc(e.title) + '</div><div class="e-sub">' + esc(ENT.span(e.event_date, e.end_date)) + '</div></td><td class="e-sub">' + esc(a.assignment_role || '') + '</td><td class="text-right font-bold text-white">' + ENT.money(a.payout_amount, cur) + '</td><td><span class="e-badge ' + a.status + '">' + a.status + '</span></td><td><span class="e-badge ' + a.payout_status + '">' + a.payout_status + '</span>' + (a.paid_at ? '<div class="e-sub">' + ENT.dayShort(a.paid_at) + '</div>' : '') + '</td><td class="text-right whitespace-nowrap space-x-1">' + acts + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td colspan="3" class="e-sub text-right" style="padding:.8rem .9rem">' + rows.length + ' payout' + (rows.length === 1 ? '' : 's') + '</td><td class="text-right font-extrabold text-white" style="padding:.8rem .9rem">' + ENT.money(tot, cur) + '</td><td colspan="3"></td></tr></tfoot></table></div>' : '<div class="e-card e-empty"><i class="ti ti-circle-check"></i>' + (payF === 'open' ? 'Nothing needs action right now.' : 'No payouts here.') + '</div>'; ENT.stack($('main'));
   }
 
   /* ---------- person drawer ---------- */

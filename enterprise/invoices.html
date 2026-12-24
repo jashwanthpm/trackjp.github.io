@@ -5,12 +5,12 @@
   <title>Invoices &amp; Dues</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
   <style id="inv-css"></style>
   <style>.e-drawer.wide{width:min(1120px,100%)}.edgrid{display:grid;gap:22px}@media(min-width:960px){.edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edpv{position:sticky;top:0;align-self:start}}.linkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border:1px solid #3c3427;background:#110f0a;border-radius:14px}.linkbar code{flex:1;min-width:180px;font-size:12px;color:#c9a96e;word-break:break-all}.pv{background:#2a2a2a;border-radius:14px;padding:14px;overflow:auto}.itrow{display:grid;grid-template-columns:1fr 70px 110px 28px;gap:8px;align-items:center}@media(max-width:520px){.itrow{grid-template-columns:1fr 56px 90px 24px}}
 .e-kpi{background:linear-gradient(160deg,#14110b,#0a0a0a 65%)!important;border-radius:18px!important}.e-kpi .v{letter-spacing:-.02em}
-.e-table{border-collapse:separate;border-spacing:0 6px;padding:0 10px}.e-table td{background:#0a0a0a}.e-table th{border:0}.e-table td:first-child{border-radius:14px 0 0 14px;border-left:3px solid #c9a96e}.e-table td:last-child{border-radius:0 14px 14px 0}.e-table tbody tr:hover td{background:#14110b}
+.e-table{border-collapse:separate;border-spacing:0 6px;padding:0 10px}.e-table td{background:#0a0a0a}@media(max-width:640px){.e-table td{border-left:0!important}}.e-table th{border:0}.e-table td:first-child{border-radius:14px 0 0 14px;border-left:3px solid #c9a96e}.e-table td:last-child{border-radius:0 14px 14px 0}.e-table tbody tr:hover td{background:#14110b}
 .dues{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}.dues:empty{display:none}.due{flex:0 0 230px;border:1px solid #262626;background:#0a0a0a;border-radius:18px;padding:14px}.due.late{border-color:#f8717166}.due b{display:block;color:#fff;font-size:18px}.due .e-btn{width:100%;justify-content:center;margin-top:10px}.dues-h{font-size:13px;font-weight:800;color:#fff;margin:4px 0 8px}
 </style>
 </head>
@@ -23,6 +23,7 @@
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="kpis"></div>
   <div id="dues-h" class="dues-h" hidden>Who owes you</div><div class="dues" id="dues"></div>
   <div class="flex flex-wrap items-center gap-2 mb-4">
+    <div class="e-seg" id="tabs" role="tablist"></div>
     <div class="relative w-full sm:w-72"><i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-[#525252]"></i><input id="q" class="e-input" style="padding-left:2.2rem" placeholder="Search invoice number or client" aria-label="Search invoices"></div>
     <select id="cf" class="e-select" style="width:auto" aria-label="Filter by client"><option value="">All clients</option></select>
     <div id="chips" class="flex flex-wrap gap-2"></div>
@@ -40,7 +41,7 @@
 <div id="mov" class="e-overlay" style="z-index:70"></div>
 <div id="md" class="e-modal" style="z-index:71"></div>
 
-<script src="assets/ent.js"></script>
+<script src="assets/ent.js?v=6"></script>
 <script src="assets/invoice.js"></script>
 <script src="assets/invoice-view.js"></script>
 <script>
@@ -51,7 +52,7 @@
   if (!ENT.can(ctx.role, 'invoices')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to invoices.</div>'; return; }
   const W = ctx.ws.id, cur = ctx.ws.currency, me = ctx.user.id, isLead = ENT.can(ctx.role, 'forms'), isAdmin = ['owner', 'admin'].includes(ctx.role), esc = ENT.esc;
   const STATUSES = ['draft', 'issued', 'part_paid', 'overdue', 'paid', 'void'], METHODS = ['UPI', 'Bank transfer', 'Cash', 'Cheque', 'Card', 'Other'];
-  let invoices = [], clients = [], collected = 0, q = '', stF = '', cF = '', openId = null, edit = null, payments = [], lastRemind = null;
+  let invoices = [], clients = [], collected = 0, q = '', stF = '', cF = '', openId = null, edit = null, payments = [], lastRemind = null, allPays = [], shoots = [], view = 'inv', payF = 'month';
   const go = p => { try { parent.ENT_SHELL.go(p); } catch (e) { location.href = p; } };
   const refreshShell = () => { try { parent.ENT_SHELL.refresh(); } catch (e) {} };
   const status = i => INV.effectiveStatus(i), bal = i => INV.balance(i), clientOf = id => clients.find(c => c.id === id);
@@ -63,39 +64,54 @@
   /* ---------- load + list ---------- */
   async function load() {
     try {
-      const monthStart = ENT.todayStr().slice(0, 8) + '01';
-      const [i, c, p] = await Promise.all([
+      const [i, c, p, s] = await Promise.all([
         ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=*&order=created_at.desc&limit=2000'),
         ENT.sb('enterprise_clients?workspace_id=eq.' + W + '&select=id,name,contact_name,phone,email,address,gstin&order=name.asc&limit=2000'),
-        ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&paid_at=gte.' + encodeURIComponent(monthStart + 'T00:00:00') + '&select=amount&limit=5000')
+        ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&select=*&order=paid_at.desc&limit=5000'),
+        ENT.sb('enterprise_events?workspace_id=eq.' + W + '&select=id,title,event_date,client_id,fee,status&order=event_date.desc&limit=2000').catch(() => [])
       ]);
-      invoices = i || []; clients = c || []; collected = (p || []).reduce((t, x) => t + Number(x.amount), 0);
+      invoices = i || []; clients = c || []; shoots = s || []; setPays(p);
       $('cf').innerHTML = '<option value="">All clients</option>' + clients.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
       render();
       const sp = new URLSearchParams(location.search);
       if (sp.get('id')) { if (invoices.some(x => x.id === sp.get('id'))) openInvoice(sp.get('id')); else ENT.toast('That invoice no longer exists', 'err'); }
-      else if (sp.get('new')) newInvoice(sp.get('client'));
+      else if (sp.get('new')) newInvoice(sp.get('client'), null, shoots.find(x => x.id === sp.get('shoot'))); else if (sp.get('view') === 'pay') { view = 'pay'; render(); }
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load invoices: ' + esc(e.message) + '</div>'; }
   }
+  const localDay = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function setPays(p) { allPays = p || []; const m = ENT.todayStr().slice(0, 7); collected = allPays.filter(x => localDay(x.paid_at).slice(0, 7) === m).reduce((t, x) => t + Number(x.amount), 0); }
+  function payRows() {
+    const now = ENT.todayStr().slice(0, 7), prev = ENT.addDays(now + '-01', -1).slice(0, 7), t = q.trim().toLowerCase();
+    return allPays.map(p => ({ p, i: invoices.find(x => x.id === p.invoice_id) || {} })).filter(x => { const m = localDay(x.p.paid_at).slice(0, 7), nm = (clientOf(x.i.client_id) || {}).name || ''; return (payF === 'all' || m === (payF === 'month' ? now : prev)) && (!cF || x.i.client_id === cF) && (!t || [x.i.invoice_number, nm, x.p.method, x.p.reference].some(v => (v || '').toLowerCase().includes(t))); });
+  }
+  function renderPays() {
+    const rows = payRows(), tot = rows.reduce((t, x) => t + Number(x.p.amount), 0), by = {}; rows.forEach(x => { const m = x.p.method || 'Other'; by[m] = (by[m] || 0) + Number(x.p.amount); });
+    $('chips').innerHTML = [['month', 'This month'], ['last', 'Last month'], ['all', 'All time']].map(x => '<button class="e-chip ' + (payF === x[0] ? 'on' : '') + '" data-pf="' + x[0] + '">' + x[1] + '</button>').join(''); $('dues-h').hidden = true; $('dues').innerHTML = '';
+    $('main').innerHTML = rows.length ? '<div class="e-card p-4 mb-3 flex flex-wrap items-center gap-x-8 gap-y-2"><div><span class="e-sub">Received</span><div class="text-[20px] font-extrabold" style="color:var(--ok)">' + ENT.money(tot, cur) + '</div></div>' + Object.entries(by).sort((a, b) => b[1] - a[1]).map(x => '<div><span class="e-sub">' + esc(x[0]) + '</span><div class="text-[14px] font-bold text-white">' + ENT.money(x[1], cur) + '</div></div>').join('') + '</div>' +
+      '<div class="e-card"><table class="e-table stack"><thead><tr><th>Client</th><th>Received</th><th>Invoice</th><th>Method</th><th class="text-right">Amount</th></tr></thead><tbody>' + rows.map(x => '<tr class="cursor-pointer" data-id="' + (x.i.id || '') + '"><td class="lead font-bold text-white">' + esc((clientOf(x.i.client_id) || {}).name || 'No client') + '</td><td class="e-sub">' + ENT.day(x.p.paid_at) + '</td><td>' + esc(x.i.invoice_number || '') + '</td><td class="e-sub">' + esc([x.p.method, x.p.reference].filter(Boolean).join(' · ')) + '</td><td class="text-right font-bold" style="color:var(--ok)">' + ENT.money(x.p.amount, cur) + '</td></tr>').join('') + '</tbody></table></div>'
+      : '<div class="e-card e-empty"><i class="ti ti-cash-off"></i>No payments here. Open an invoice and press “Record payment” when money comes in.</div>'; ENT.stack($('main'));
+  }
   function render() {
+    $('tabs').innerHTML = [['inv', 'Invoices', 'ti-file-invoice'], ['pay', 'Payments received', 'ti-cash']].map(t => '<button role="tab" aria-selected="' + (view === t[0]) + '" class="' + (view === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '"><i class="ti ' + t[2] + '"></i>' + t[1] + '</button>').join('');
     const live = invoices.filter(i => ['issued', 'part_paid'].includes(i.status)), over = live.filter(i => status(i) === 'overdue'), drafts = invoices.filter(i => i.status === 'draft');
     const sum = a => a.reduce((t, i) => t + bal(i), 0);
     $('kpis').innerHTML = [['Outstanding', ENT.money(sum(live), cur), live.length + ' unpaid invoice' + (live.length === 1 ? '' : 's'), 'ti-wallet', ''], ['Overdue', ENT.money(sum(over), cur), over.length + ' past due', 'ti-alarm', over.length ? 'color:var(--bad)' : ''],
       ['Collected this month', ENT.money(collected, cur), 'payments received', 'ti-circle-check', 'color:var(--ok)'], ['Drafts', drafts.length, ENT.money(drafts.reduce((t, i) => t + Number(i.total), 0), cur) + ' not yet sent', 'ti-file-pencil', '']]
       .map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + k[0] + '</span><i class="ti ' + k[3] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:23px;' + k[4] + '">' + k[1] + '</div><div class="e-sub mt-1">' + k[2] + '</div></div>').join('');
-    const owed = {}; live.forEach(i => { const o = owed[i.client_id || '-'] = owed[i.client_id || '-'] || { c: clientOf(i.client_id), total: 0, n: 0, first: i }; o.total += bal(i); o.n++; if (i.due_date < o.first.due_date) o.first = i; });
+    if (view === 'pay') { $('sub').textContent = 'Every payment you have recorded.'; return renderPays(); }
+    const owed = {}; live.forEach(i => { const o = owed[i.client_id || '-'] = owed[i.client_id || '-'] || { c: clientOf(i.client_id), total: 0, n: 0, first: i }; o.total += bal(i); o.n++; if (i.due_date && (!o.first.due_date || i.due_date < o.first.due_date)) o.first = i; });
     const list = Object.values(owed).sort((a, b) => b.total - a.total);
     $('dues-h').hidden = !list.length;
-    $('dues').innerHTML = list.map(o => { const late = status(o.first) === 'overdue'; return '<div class="due' + (late ? ' late' : '') + '"><div class="e-sub">' + esc((o.c || {}).name || 'No client') + '</div><b>' + ENT.money(o.total, cur) + '</b><div class="e-sub" style="' + (late ? 'color:var(--bad)' : '') + '">' + o.n + ' invoice' + (o.n === 1 ? '' : 's') + (late ? ' • overdue since ' + ENT.dayShort(o.first.due_date) : ' • due ' + ENT.dayShort(o.first.due_date)) + '</div><button class="e-btn sm' + (late ? ' primary' : '') + '" data-rem="' + o.first.id + '"><i class="ti ti-brand-whatsapp"></i> Remind</button></div>'; }).join('');
+    $('dues').innerHTML = list.map(o => { const late = status(o.first) === 'overdue'; return '<div class="due' + (late ? ' late' : '') + '"><div class="e-sub">' + esc((o.c || {}).name || 'No client') + '</div><b>' + ENT.money(o.total, cur) + '</b><div class="e-sub" style="' + (late ? 'color:var(--bad)' : '') + '">' + o.n + ' invoice' + (o.n === 1 ? '' : 's') + (late ? ' • overdue since ' + ENT.dayShort(o.first.due_date) : (o.first.due_date ? ' • due ' + ENT.dayShort(o.first.due_date) : '')) + '</div><button class="e-btn sm' + (late ? ' primary' : '') + '" data-rem="' + o.first.id + '"><i class="ti ti-brand-whatsapp"></i> Remind</button></div>'; }).join('');
     const t = q.trim().toLowerCase();
     const base = invoices.filter(i => (!cF || i.client_id === cF) && (!t || i.invoice_number.toLowerCase().includes(t) || ((clientOf(i.client_id) || {}).name || '').toLowerCase().includes(t)));
     $('chips').innerHTML = '<button class="e-chip ' + (!stF ? 'on' : '') + '" data-st="">All ' + base.length + '</button>' + STATUSES.map(s => '<button class="e-chip ' + (stF === s ? 'on' : '') + '" data-st="' + s + '">' + s.replace('_', ' ') + ' ' + base.filter(i => status(i) === s).length + '</button>').join('');
     const rows = base.filter(i => !stF || status(i) === stF);
     $('sub').textContent = invoices.length + ' invoice' + (invoices.length === 1 ? '' : 's');
     if (!invoices.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-file-invoice"></i><p class="text-white font-bold text-[15px] mb-1">No invoices yet</p>Create your first invoice, send it to the client and record payments here.<div class="mt-4"><button class="e-btn primary" id="e-new"><i class="ti ti-plus"></i> New invoice</button></div></div>'; return; }
-    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table"><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Balance</th><th>Status</th></tr></thead><tbody>' +
-      rows.map(i => { const s = status(i); return '<tr class="cursor-pointer" data-id="' + i.id + '"><td class="font-bold text-white">' + esc(i.invoice_number) + '</td><td>' + esc((clientOf(i.client_id) || {}).name || '—') + '</td><td class="e-sub">' + (i.issued_at ? ENT.dayShort(i.issued_at) : '') + '</td><td class="' + (s === 'overdue' ? 'font-bold' : 'e-sub') + '" style="' + (s === 'overdue' ? 'color:var(--bad)' : '') + '">' + (i.due_date ? ENT.dayShort(i.due_date) : '') + '</td><td class="text-right">' + ENT.money(i.total, cur) + '</td><td class="text-right font-bold">' + (['paid', 'void', 'draft'].includes(s) ? '<span class="text-[#525252] font-medium">' + (s === 'paid' ? '—' : '') + '</span>' : ENT.money(bal(i), cur)) + '</td><td><span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span></td></tr>'; }).join('') + '</tbody></table></div>'
-      : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No invoices match.</div>';
+    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Balance</th><th>Status</th></tr></thead><tbody>' +
+      rows.map(i => { const s = status(i); return '<tr class="cursor-pointer" data-id="' + i.id + '"><td class="lead font-bold text-white">' + esc(i.invoice_number) + '</td><td>' + esc((clientOf(i.client_id) || {}).name || '—') + '</td><td class="e-sub">' + (i.issued_at ? ENT.dayShort(i.issued_at) : '') + '</td><td class="' + (s === 'overdue' ? 'font-bold' : 'e-sub') + '" style="' + (s === 'overdue' ? 'color:var(--bad)' : '') + '">' + (i.due_date ? ENT.dayShort(i.due_date) : '') + '</td><td class="text-right">' + ENT.money(i.total, cur) + '</td><td class="text-right font-bold">' + (['paid', 'void', 'draft'].includes(s) ? '<span class="text-[#525252] font-medium">' + (s === 'paid' ? '—' : '') + '</span>' : ENT.money(bal(i), cur)) + '</td><td><span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span></td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No invoices match.</div>'; ENT.stack($('main'));
   }
 
   $('dues').onclick = e => { const b = e.target.closest('[data-rem]'); const i = b && invoices.find(x => x.id === b.dataset.rem); if (i) remind(i, clientOf(i.client_id)); };
@@ -130,7 +146,7 @@
       (inv.status !== 'draft' && inv.status !== 'void' ? act('a-wa', 'ti-brand-whatsapp', 'WhatsApp') + act('a-mail', 'ti-mail', 'Email') + act('a-copy', 'ti-link', 'Copy link') : '') +
       (open && b > 0 ? act('a-remind', 'ti-bell-ringing', 'Remind') : '') +
       (inv.status !== 'draft' ? act('a-print', 'ti-printer', 'Print / PDF') : '') + act('a-dup', 'ti-copy', 'Duplicate') + '</div>' +
-      (inv.status !== 'draft' ? '<div class="linkbar"><i class="ti ti-link"></i><code>' + esc(link(inv)) + '</code></div>' : '<div class="linkbar"><i class="ti ti-info-circle"></i><span class="e-sub">Issue the invoice to get the link you send to your client.</span></div>') + '<div class="e-label">What your client sees</div><div id="cv"></div>' +
+      (inv.status !== 'draft' ? '<div class="linkbar"><i class="ti ti-link"></i><code>' + esc(link(inv)) + '</code></div>' : '<div class="linkbar"><i class="ti ti-info-circle"></i><span class="e-sub">Issue the invoice to get the link you send to your client.</span></div>') + (shoots.some(x => x.id === inv.shoot_id) ? '<button class="e-btn sm mb-4" id="a-shoot"><i class="ti ti-camera"></i> ' + esc(shoots.find(x => x.id === inv.shoot_id).title) + '</button>' : '') + '<div class="e-label">What your client sees</div><div id="cv"></div>' +
       (payments.length ? '<div class="mt-5"><div class="e-label">Payments</div><div class="e-card">' + payments.map(p => '<div class="flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0"><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white">' + ENT.money(p.amount, cur) + ' <span class="e-sub font-medium">' + esc(p.method || '') + '</span></span><span class="block e-sub">' + ENT.day(p.paid_at) + (p.reference ? ' · ref ' + esc(p.reference) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' + (isLead ? '<button class="e-btn danger sm" data-delpay="' + p.id + '" aria-label="Delete payment"><i class="ti ti-trash"></i></button>' : '') + '</div>').join('') + '</div></div>' : '');
     IV.render($('cv'), { invoice: inv, studio: studio(), client: c ? { name: c.name } : null, payments });
     $('dr-foot').innerHTML = (inv.status === 'draft' && isLead ? '<button class="e-btn danger" id="a-del"><i class="ti ti-trash"></i> Delete draft</button>' : '') +
@@ -151,6 +167,7 @@
       try { await ENT.sb('enterprise_invoice_payments?id=eq.' + t.dataset.delpay, { method: 'DELETE' }); await reloadOne(inv.id); ENT.toast('Payment removed'); } catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); } return; }
     switch (t.id) {
       case 'a-edit': return editInvoice(inv);
+      case 'a-shoot': return go('shoots.html?id=' + inv.shoot_id);
       case 'a-dup': return newInvoice(inv.client_id, inv);
       case 'a-pay': return payModal(inv);
       case 'a-print': return void window.open(link(inv) + '&print=1', '_blank', 'noopener');
@@ -174,19 +191,19 @@
   async function reloadOne(id) {
     const rows = await ENT.sb('enterprise_invoices?id=eq.' + id + '&select=*'); const i = invoices.findIndex(x => x.id === id); if (rows && rows[0]) invoices[i] = rows[0];
     payments = await ENT.sb('enterprise_invoice_payments?invoice_id=eq.' + id + '&select=*&order=paid_at.asc') || [];
-    const p = await ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&paid_at=gte.' + encodeURIComponent(ENT.todayStr().slice(0, 8) + '01T00:00:00') + '&select=amount&limit=5000'); collected = (p || []).reduce((t, x) => t + Number(x.amount), 0);
+    setPays(await ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&select=*&order=paid_at.desc&limit=5000'));
     drawView(); render(); refreshShell();
   }
 
   /* ---------- payments + reminders ---------- */
   function payModal(inv) {
     modal('<p class="text-sm font-bold text-white">Record payment</p><p class="e-sub mb-4">' + esc(inv.invoice_number) + ' · balance ' + ENT.money(bal(inv), cur) + '</p>' +
-      '<label class="e-label" for="p-amt">Amount (' + cur + ')</label><input id="p-amt" type="number" min="0" step="0.01" class="e-input mb-3" value="' + bal(inv) + '">' +
+      '<label class="e-label" for="p-amt">Amount (' + cur + ')</label><input id="p-amt" type="number" min="0" step="0.01" class="e-input mb-2" value="' + bal(inv) + '"><div class="flex gap-2 mb-3 flex-wrap">' + [['Full balance', bal(inv)], ['Half of total', Math.min(bal(inv), INV.round2(inv.total / 2))], ['Quarter of total', Math.min(bal(inv), INV.round2(inv.total / 4))]].map(x => '<button type="button" class="e-chip" data-amt="' + x[1] + '">' + x[0] + '</button>').join('') + '</div>' +
       '<div class="grid grid-cols-2 gap-3 mb-3"><div><label class="e-label" for="p-date">Date received</label><input id="p-date" type="date" class="e-input" value="' + ENT.todayStr() + '" max="' + ENT.todayStr() + '"></div><div><label class="e-label" for="p-method">Method</label><select id="p-method" class="e-select">' + METHODS.map(m => '<option>' + m + '</option>').join('') + '</select></div></div>' +
       '<label class="e-label" for="p-ref">Reference / UTR (optional)</label><input id="p-ref" class="e-input mb-3" maxlength="80"><label class="e-label" for="p-note">Note (optional)</label><input id="p-note" class="e-input" maxlength="200">' +
       '<div class="flex justify-end gap-2 mt-5"><button class="e-btn" id="p-cancel">Cancel</button><button class="e-btn primary" id="p-save">Save payment</button></div>');
     setTimeout(() => $('p-amt').select(), 150);
-    $('p-cancel').onclick = closeModal;
+    $('p-cancel').onclick = closeModal; $('md').querySelectorAll('[data-amt]').forEach(b => { b.onclick = () => { $('p-amt').value = b.dataset.amt; }; });
     $('p-save').onclick = async () => {
       const amt = Number($('p-amt').value), when = $('p-date').value;
       if (!(amt > 0)) return ENT.toast('Enter an amount greater than zero', 'err');
@@ -209,17 +226,18 @@
   }
 
   /* ---------- editor ---------- */
-  function newInvoice(clientId, from) {
-    openId = null; edit = { id: null, status: 'draft', client_id: clientId || (from && from.client_id) || '', invoice_number: '', due_date: dateIn(15), items: from ? from.items.map(i => ({ ...i })) : [{ description: '', qty: 1, rate: '' }], discount: from ? from.discount : 0, tax_rate: from ? from.tax_rate : 0, terms: from ? from.terms : (ctx.ws.invoice_terms || ''), notes: from ? from.notes : '' };
+  function newInvoice(clientId, from, shoot) {
+    openId = null; edit = { id: null, status: 'draft', client_id: clientId || (from && from.client_id) || (shoot && shoot.client_id) || '', shoot_id: shoot ? shoot.id : (from && from.shoot_id) || '', invoice_number: '', due_date: dateIn(15), items: from ? from.items.map(i => ({ ...i })) : [{ description: shoot ? shoot.title : '', qty: 1, rate: shoot && Number(shoot.fee) ? Number(shoot.fee) : '' }], discount: from ? from.discount : 0, tax_rate: from ? from.tax_rate : 0, terms: from ? from.terms : (ctx.ws.invoice_terms || ''), notes: from ? from.notes : '' };
     drawEdit(); showDr();
   }
-  function editInvoice(inv) { edit = { id: inv.id, status: inv.status, client_id: inv.client_id || '', invoice_number: inv.invoice_number, due_date: inv.due_date || '', items: (inv.items || []).map(i => ({ ...i })), discount: inv.discount, tax_rate: inv.tax_rate, terms: inv.terms || '', notes: inv.notes || '' }; if (!edit.items.length) edit.items.push({ description: '', qty: 1, rate: '' }); drawEdit(); }
+  function editInvoice(inv) { edit = { id: inv.id, status: inv.status, client_id: inv.client_id || '', shoot_id: inv.shoot_id || '', invoice_number: inv.invoice_number, due_date: inv.due_date || '', items: (inv.items || []).map(i => ({ ...i })), discount: inv.discount, tax_rate: inv.tax_rate, terms: inv.terms || '', notes: inv.notes || '' }; if (!edit.items.length) edit.items.push({ description: '', qty: 1, rate: '' }); drawEdit(); }
   function drawEdit() {
     const e = edit, isNew = !e.id; $('dr-title').textContent = isNew ? 'New invoice' : 'Edit ' + e.invoice_number; $('dr-meta').textContent = isNew ? 'Totals and GST are calculated for you' : 'Changes update the totals automatically';
     const f = (i, l, inp) => '<div><label class="e-label" for="' + i + '">' + l + '</label>' + inp + '</div>';
     $('dr-body').innerHTML = '<div class="edgrid"><div class="space-y-4">' +
       '<div class="grid sm:grid-cols-2 gap-3"><div><label class="e-label" for="e-client">Client *</label><div class="flex gap-2"><select id="e-client" class="e-select"><option value="">Choose a client</option>' + clients.map(c => '<option value="' + c.id + '" ' + (c.id === e.client_id ? 'selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select><button class="e-btn" id="e-newc" type="button" title="New client"><i class="ti ti-user-plus"></i></button></div></div>' +
         f('e-due', 'Due date', '<input id="e-due" type="date" class="e-input" value="' + esc(e.due_date) + '">') + '</div>' +
+      (shoots.length ? f('e-shoot', 'For which shoot', '<select id="e-shoot" class="e-select"><option value="">Not linked to a shoot</option>' + shoots.filter(s => s.id === e.shoot_id || (s.status !== 'cancelled' && (!e.client_id || !s.client_id || s.client_id === e.client_id))).map(s => '<option value="' + s.id + '"' + (s.id === e.shoot_id ? ' selected' : '') + '>' + esc(s.title + ' · ' + ENT.dayShort(s.event_date)) + '</option>').join('') + '</select>') : '') +
       (isNew ? f('e-num', 'Invoice number', '<input id="e-num" class="e-input" maxlength="30" placeholder="Leave blank for the next number" value="' + esc(e.invoice_number) + '">') : '') +
       '<div><div class="e-label">Items</div><div id="e-items" class="space-y-2"></div><button class="e-btn sm mt-2" id="e-addrow" type="button"><i class="ti ti-plus"></i> Add item</button></div>' +
       '<div class="grid sm:grid-cols-2 gap-3">' + f('e-disc', 'Discount (' + cur + ')', '<input id="e-disc" type="number" min="0" step="0.01" class="e-input" value="' + (Number(e.discount) || '') + '">') + f('e-tax', 'GST', '<select id="e-tax" class="e-select">' + [0, 5, 12, 18, 28].map(r => '<option value="' + r + '" ' + (Number(e.tax_rate) === r ? 'selected' : '') + '>' + (r ? r + '%' : 'No GST') + '</option>').join('') + '</select>') + '</div>' +
@@ -261,14 +279,14 @@
       } catch (x) { ENT.toast('Could not add: ' + x.message, 'err'); }
     };
   }
-  function keepEdit() { const g = id => $(id) ? $(id).value : undefined; Object.assign(edit, { client_id: g('e-client'), due_date: g('e-due'), invoice_number: g('e-num') !== undefined ? g('e-num') : edit.invoice_number, discount: g('e-disc'), tax_rate: g('e-tax'), terms: g('e-terms'), notes: g('e-notes') }); }
+  function keepEdit() { const g = id => $(id) ? $(id).value : undefined; Object.assign(edit, { client_id: g('e-client'), shoot_id: g('e-shoot') !== undefined ? g('e-shoot') : edit.shoot_id, due_date: g('e-due'), invoice_number: g('e-num') !== undefined ? g('e-num') : edit.invoice_number, discount: g('e-disc'), tax_rate: g('e-tax'), terms: g('e-terms'), notes: g('e-notes') }); }
   async function saveEdit(issue) {
     keepEdit(); const e = edit, items = e.items.filter(i => String(i.description).trim() || Number(i.rate) > 0).map(i => ({ description: String(i.description).trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0 }));
     if (!e.client_id) return ENT.toast('Choose a client for this invoice', 'err');
     if (!items.length || items.some(i => !i.description)) return ENT.toast('Every item needs a description', 'err');
     if (items.some(i => i.qty <= 0)) return ENT.toast('Quantity must be more than zero', 'err');
     if (INV.calc(items, e.discount, e.tax_rate).total <= 0 && issue) return ENT.toast('The total must be more than zero to issue', 'err');
-    const body = { client_id: e.client_id, due_date: e.due_date || null, items, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, terms: e.terms.trim() || null, notes: e.notes.trim() || null };
+    const body = { client_id: e.client_id, shoot_id: e.shoot_id || null, due_date: e.due_date || null, items, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, terms: e.terms.trim() || null, notes: e.notes.trim() || null };
     const btns = $('dr-foot').querySelectorAll('button'); btns.forEach(b => b.disabled = true);
     try {
       if (e.id) { await patch(e.id, body); ENT.toast('Invoice updated', 'ok'); const id = e.id; edit = null; render(); openInvoice(id); return; }
@@ -309,9 +327,11 @@
   $('add').onclick = () => newInvoice(); $('settings').onclick = settingsModal;
   $('q').addEventListener('input', ENT.debounce(e => { q = e.target.value; render(); }, 150));
   $('cf').onchange = e => { cF = e.target.value; render(); };
-  $('chips').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) { stF = c.dataset.st; render(); } });
-  $('main').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openInvoice(r.dataset.id); if (e.target.closest('#e-new')) newInvoice(); });
+  $('chips').addEventListener('click', e => { const c = e.target.closest('button'); if (!c) return; if (c.dataset.st != null) stF = c.dataset.st; if (c.dataset.pf) payF = c.dataset.pf; render(); });
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { view = b.dataset.tab; render(); } };
+  $('main').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r && r.dataset.id) openInvoice(r.dataset.id); if (e.target.closest('#e-new')) newInvoice(); });
   $('export').onclick = () => {
+    if (view === 'pay') { const pr = payRows(); if (!pr.length) return ENT.toast('Nothing to export'); return ENT.csv(pr, [{ label: 'Received', value: r => localDay(r.p.paid_at) }, { label: 'Client', value: r => (clientOf(r.i.client_id) || {}).name || '' }, { label: 'Invoice', value: r => r.i.invoice_number || '' }, { label: 'Method', value: r => r.p.method }, { label: 'Reference', value: r => r.p.reference }, { label: 'Amount', value: r => r.p.amount }], 'payments-' + ENT.todayStr() + '.csv'); }
     const rows = invoices.filter(i => (!cF || i.client_id === cF) && (!stF || status(i) === stF)); if (!rows.length) return ENT.toast('Nothing to export');
     ENT.csv(rows, [{ label: 'Invoice', key: 'invoice_number' }, { label: 'Client', value: r => (clientOf(r.client_id) || {}).name || '' }, { label: 'Status', value: r => status(r) }, { label: 'Issued', value: r => r.issued_at ? r.issued_at.slice(0, 10) : '' }, { label: 'Due', key: 'due_date' },
       { label: 'Subtotal', key: 'subtotal' }, { label: 'Discount', key: 'discount' }, { label: 'GST', key: 'tax' }, { label: 'Total', key: 'total' }, { label: 'Paid', key: 'amount_paid' }, { label: 'Balance', value: r => ['void', 'draft'].includes(r.status) ? 0 : bal(r) }], 'invoices-' + ENT.todayStr() + '.csv');

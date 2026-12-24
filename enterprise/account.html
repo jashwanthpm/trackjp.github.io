@@ -1,116 +1,123 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sakkhi | Company Settings</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"><style>
-body{font-family:'Plus Jakarta Sans',sans-serif;background:#0a0a0a;color:#e8e8e8}
-::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
-.panel{background:#0f0f0f;border:1px solid #202020;border-radius:12px}
-.field{width:100%;background:#090909;border:1px solid #292929;border-radius:8px;padding:9px 11px;color:#eee;font-size:12px;outline:none}
-.field:focus{border-color:rgba(201,169,110,.7)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;transition:.15s}
-.btn-gold{background:#c9a96e;color:#090909}.btn-gold:hover{background:#e0c184}
-.btn-ghost{border:1px solid #303030;color:#d4d4d4}.btn-ghost:hover{border-color:#c9a96e;color:#c9a96e}
-.eyebrow{font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#777}
-.muted{color:#858585}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#777;font-weight:800;border-bottom:1px solid #252525;padding:10px 12px}td{font-size:12px;color:#ddd;border-bottom:1px solid #1e1e1e;padding:11px 12px;vertical-align:middle}
-.badge{display:inline-flex;align-items:center;border:1px solid #333;border-radius:999px;padding:3px 8px;font-size:10px;color:#aaa}
-.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:#151515;border:1px solid #333;padding:10px 14px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px #0008}
-</style></head>
-<body class="min-h-screen p-3 sm:p-5"><main class="max-w-5xl mx-auto space-y-4">
-<header class="flex items-center justify-between border-b border-neutral-900 pb-3"><div><h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2"><i class="ti ti-settings text-[#c9a96e]"></i> Company Settings</h2><p class="text-[11px] text-neutral-500 mt-1">Set up studio identity, default payment terms, and invoice preferences.</p></div><span id="sync-pill" class="badge"><span class="w-1.5 h-1.5 rounded-full bg-neutral-500 mr-1.5"></span>Workspace</span></header>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Settings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <style>
+    .cols{display:grid;gap:20px}@media(min-width:1000px){.cols{grid-template-columns:minmax(0,1fr) 380px}.side{position:sticky;top:20px;align-self:start}}
+    .logo{width:72px;height:72px;border-radius:18px;border:1px solid var(--line2);background:#0f0f0f;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--gold);font-weight:800;font-size:22px;flex-shrink:0}.logo img{width:100%;height:100%;object-fit:contain}
+    .phone{border:1px solid var(--line2);border-radius:26px;overflow:hidden;background:#0a0a0a;max-height:640px;overflow-y:auto}
+    .savebar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:16px;border:1px solid #3c3427;background:#110f0a;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}.savebar[hidden]{display:none}
+    .hint{font-size:11.5px;color:#8a8a8a;margin-top:5px;line-height:1.5}
+    .e-input:disabled,.e-select:disabled,.e-textarea:disabled{opacity:.7;cursor:not-allowed}
+  </style>
+</head>
+<body class="ent">
+<div class="px-4 sm:px-8 py-7 max-w-[1240px] mx-auto">
+  <div class="mb-5"><h1 class="e-h1">Company Settings</h1><p class="e-sub mt-1" id="sub">These details appear on your enquiry form, quotations and invoices.</p></div>
+  <div class="e-seg mb-5" id="tabs" role="tablist"></div>
+  <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
+</div>
+<script src="assets/ent.js?v=6"></script>
+<script src="assets/invoice.js"></script>
+<script src="assets/invoice-view.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), esc = ENT.esc;
+  let ctx;
+  try { ctx = await ENT.init(); } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>Could not load your settings: ' + esc(e.message) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; return; }
+  const ws = ctx.ws, isAdmin = ['owner', 'admin'].includes(ctx.role), canSee = ENT.can(ctx.role, 'invoices');
+  const TABS = [['company', 'Company', 'ti-building-store', canSee], ['invoice', 'Invoices & tax', 'ti-file-invoice', canSee], ['pay', 'Getting paid', 'ti-wallet', canSee], ['me', 'My account', 'ti-user-circle', true]].filter(t => t[3]);
+  const CUR = [['INR', 'Indian rupee (₹)'], ['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'British pound (£)'], ['AED', 'UAE dirham (AED)'], ['SGD', 'Singapore dollar (S$)'], ['AUD', 'Australian dollar (A$)'], ['CAD', 'Canadian dollar (C$)']];
+  const want = new URLSearchParams(location.search).get('tab'); let tab = TABS.some(t => t[0] === want) ? want : TABS[0][0];
+  const bankOf = w => Object.assign({ account_name: '', account_number: '', ifsc: '', bank: '', upi: '' }, w.bank_details || {});
+  const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', currency: ws.currency || 'INR', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
+  let v = fresh(), member = null;
+  const dirty = () => JSON.stringify(v) !== JSON.stringify(fresh());
 
-<section class="panel p-4"><div class="mb-3"><h3 class="text-sm font-bold">Studio profile</h3><p class="text-[10px] text-neutral-500 mt-1">These defaults are saved to your workspace and can be expanded later.</p></div><form id="settings-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3"><label class="text-[10px] text-neutral-500">Studio / company name<input id="studio-name" class="field mt-1" placeholder="Your studio name"></label><label class="text-[10px] text-neutral-500">Business email<input id="studio-email" type="email" class="field mt-1" placeholder="studio@example.com"></label><label class="text-[10px] text-neutral-500">Phone / WhatsApp<input id="studio-phone" class="field mt-1" placeholder="+91…"></label><label class="text-[10px] text-neutral-500">Website<input id="studio-website" class="field mt-1" placeholder="https://"></label><label class="text-[10px] text-neutral-500">Default currency<select id="studio-currency" class="field mt-1"><option>INR (₹)</option><option>USD ($)</option><option>EUR (€)</option></select></label><label class="text-[10px] text-neutral-500">Default payment terms<input id="studio-terms" class="field mt-1" placeholder="50% advance, balance on delivery"></label><label class="text-[10px] text-neutral-500 sm:col-span-2">Studio address<textarea id="studio-address" rows="2" class="field mt-1" placeholder="Billing address"></textarea></label><label class="text-[10px] text-neutral-500 sm:col-span-2">Quotation / invoice footer<textarea id="studio-footer" rows="2" class="field mt-1" placeholder="Thank you for choosing our studio."></textarea></label><div class="sm:col-span-2"><button class="btn btn-gold">Save settings</button></div></form></section><section class="panel p-4"><h3 class="text-sm font-bold">Workspace data</h3><p class="text-[10px] text-neutral-500 mt-1">Your Enterprise clients, documents, and invitations are stored separately per signed-in account in Supabase.</p><div id="settings-status" class="text-xs text-neutral-400 mt-3">Checking connection…</div></section></main><script>
-const DB_URL='https://smyupcjfusgduaoxqfvu.supabase.co';
-const DB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
-function currentUser(){try{return JSON.parse(localStorage.getItem('currentUser')||sessionStorage.getItem('currentUser')||'null')}catch(e){return null}}
-function storedAuthSession(){
- for(const store of [localStorage,sessionStorage]){
-  for(let i=0;i<store.length;i++){const k=store.key(i);if(!k||!k.startsWith('sb-')||!k.endsWith('-auth-token'))continue;
-   try{const raw=JSON.parse(store.getItem(k));const session=raw&&raw.currentSession?raw.currentSession:raw;if(session&&(session.access_token||session.refresh_token))return {store,key:k,raw,session,nested:!!(raw&&raw.currentSession)}}catch(e){}
+  const f = (key, label, extra, hint) => { const val = key.startsWith('bank.') ? v.bank[key.slice(5)] : v[key]; return '<div><label class="e-label" for="' + key + '">' + label + '</label><input id="' + key + '" data-k="' + key + '" class="e-input" value="' + esc(val) + '" ' + (extra || '') + (isAdmin ? '' : ' disabled') + '>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>'; };
+  const area = (key, label, max, hint, ph) => '<div><label class="e-label" for="' + key + '">' + label + '</label><textarea id="' + key + '" data-k="' + key + '" class="e-textarea" maxlength="' + max + '" placeholder="' + (ph || '') + '"' + (isAdmin ? '' : ' disabled') + '>' + esc(v[key]) + '</textarea>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>';
+  const two = (a, b) => '<div class="grid sm:grid-cols-2 gap-4">' + a + b + '</div>';
+  const card = (title, sub, body) => '<section class="e-card p-5 sm:p-6 mb-4"><h2 class="text-[15px] font-bold text-white">' + title + '</h2><p class="e-sub mt-1 mb-5">' + sub + '</p><div class="space-y-4">' + body + '</div></section>';
+  const logoHtml = () => /^https:\/\//.test(v.logo_url) ? '<img src="' + esc(v.logo_url) + '" alt="Your logo" onerror="this.parentNode.textContent=\'?\'">' : esc(ENT.initials(v.name));
+
+  const FORM = {
+    company: () => card('Company profile', 'What clients see when they open your enquiry form, quotation or invoice.',
+      '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'Paste a public image link that starts with https://') + '</div></div>' +
+      f('name', 'Company name *', 'maxlength="80"') + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
+    invoice: () => card('Invoices and tax', 'Used for every new invoice. You can still change terms on a single invoice.',
+      two(f('invoice_prefix', 'Invoice prefix', 'maxlength="8" style="text-transform:uppercase"', 'Your next invoice looks like <b class="text-white" id="pfx">' + esc(v.invoice_prefix) + '-0001</b>'),
+        '<div><label class="e-label" for="currency">Currency</label><select id="currency" data-k="currency" class="e-select"' + (isAdmin ? '' : ' disabled') + '>' + (CUR.some(c => c[0] === v.currency) ? CUR : CUR.concat([[v.currency, v.currency]])).map(c => '<option value="' + c[0] + '"' + (c[0] === v.currency ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select><p class="hint">Amounts already saved are not converted.</p></div>') +
+      f('gstin', 'GSTIN', 'maxlength="15" style="text-transform:uppercase"', 'Leave blank if you are not registered for GST.') + area('invoice_terms', 'Payment terms', 1500, '', '50% advance to confirm the date, balance before delivery')),
+    pay: () => card('Getting paid', 'Clients see these on the invoice link, with a UPI button on their phone.',
+      f('bank.upi', 'UPI ID', 'maxlength="120" placeholder="name@bank"') + two(f('bank.account_name', 'Account name', 'maxlength="120"'), f('bank.account_number', 'Account number', 'maxlength="34" inputmode="numeric"')) + two(f('bank.ifsc', 'IFSC', 'maxlength="11" style="text-transform:uppercase"'), f('bank.bank', 'Bank and branch', 'maxlength="120"')))
+  };
+  function me() {
+    const u = ctx.user, name = (member && member.display_name) || u.name || u.email || 'You', ms = ctx.memberships || [];
+    return '<div class="grid lg:grid-cols-2 gap-4 items-start"><section class="e-card p-5 sm:p-6"><div class="flex items-center gap-4 mb-5"><span class="logo" style="border-radius:50%">' + esc(ENT.initials(name)) + '</span><div class="min-w-0"><div class="text-[17px] font-extrabold text-white truncate">' + esc(name) + '</div><div class="e-sub truncate">' + esc(u.email || '') + '</div><span class="e-badge qualified mt-2">' + esc(ctx.role) + '</span></div></div>' +
+      (isAdmin && member ? '<label class="e-label" for="dn">Name your team sees</label><div class="flex gap-2"><input id="dn" class="e-input" maxlength="80" value="' + esc(name) + '"><button class="e-btn" id="dn-save">Save</button></div>' : '<p class="hint">Ask an owner or admin to change the name your team sees.</p>') + '</section>' +
+      '<section class="e-card p-5 sm:p-6"><h2 class="text-[15px] font-bold text-white">Change password</h2><p class="e-sub mt-1 mb-4">This is the same login you use for Sakkhi Solo.</p><form id="pw" class="space-y-3"><input type="text" autocomplete="username" value="' + esc(u.email || '') + '" hidden><div><label class="e-label" for="p1">New password</label><input id="p1" type="password" class="e-input" autocomplete="new-password" minlength="8"></div><div><label class="e-label" for="p2">Type it again</label><input id="p2" type="password" class="e-input" autocomplete="new-password"></div><button class="e-btn primary" id="p-save">Change password</button></form></section>' +
+      '<section class="e-card p-5 sm:p-6 lg:col-span-2"><h2 class="text-[15px] font-bold text-white">Your companies</h2><p class="e-sub mt-1 mb-4">Every company you belong to, and your role there.</p><div class="space-y-2">' + ms.map(m => { const on = m.workspace_id === ws.id; return '<div class="flex items-center gap-3 p-3 rounded-xl border ' + (on ? 'border-[#c9a96e]/40 bg-[#110f0a]' : 'border-[#1a1a1a]') + '"><span class="e-av" style="width:34px;height:34px;font-size:11px">' + esc(ENT.initials((m.enterprise_workspaces || {}).name)) + '</span><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white truncate">' + esc((m.enterprise_workspaces || {}).name || 'Company') + '</span><span class="e-sub">' + esc(m.role) + '</span></span>' + (on ? '<span class="e-badge ok">open now</span>' : '<button class="e-btn sm" data-ws="' + m.workspace_id + '">Switch</button>') + '</div>'; }).join('') + '</div></section></div>';
   }
- }
- return null;
-}
-function sessionToken(){const s=storedAuthSession();if(s&&s.session.access_token)return s.session.access_token;const u=currentUser();return u&&(u.access_token||u.accessToken||u.token)||null}
-function refreshTokenValue(){const s=storedAuthSession();if(s&&s.session.refresh_token)return s.session.refresh_token;const u=currentUser();return u&&(u.refresh_token||u.refreshToken)||null}
-function tokenNeedsRefresh(t){try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return !!p.exp&&p.exp*1000<Date.now()+45000}catch(e){return false}}
-async function refreshSession(){
- const rt=refreshTokenValue();if(!rt)return null;
- const res=await fetch(DB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:DB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt}),cache:'no-store'});
- const txt=await res.text();if(!res.ok)throw new Error(txt||'Session refresh failed');const next=JSON.parse(txt),s=storedAuthSession();
- if(s){if(s.nested)s.raw.currentSession=Object.assign({},s.raw.currentSession,next);else s.raw=Object.assign({},s.raw,next);s.store.setItem(s.key,JSON.stringify(s.raw))}
- try{for(const store of [localStorage,sessionStorage]){const raw=store.getItem('currentUser');if(!raw)continue;const u=JSON.parse(raw);if(u&&typeof u==='object'){if('access_token'in u)u.access_token=next.access_token;if('accessToken'in u)u.accessToken=next.access_token;if('token'in u)u.token=next.access_token;if(next.refresh_token&&'refresh_token'in u)u.refresh_token=next.refresh_token;store.setItem('currentUser',JSON.stringify(u))}}}catch(e){}
- return next.access_token;
-}
-function userId(){const u=currentUser();return u&&(u.id||u.user_id)}
-function authHeaders(extra){const t=sessionToken();return Object.assign({'apikey':DB_KEY,'Authorization':'Bearer '+(t||DB_KEY),'Content-Type':'application/json'},extra||{})}
-async function api(path,opts){
- if(!currentUser()||!userId())throw new Error('Please sign in to Sakkhi again before using Enterprise.');
- let token=sessionToken();if(!token)throw new Error('Your secure Supabase session was not found. Please sign in again to reconnect Enterprise.');
- if(tokenNeedsRefresh(token)&&refreshTokenValue()){try{token=await refreshSession()||token}catch(e){}}
- const options=opts||{};
- const send=()=>{const extra=Object.assign({},options.headers||{});delete extra.Authorization;delete extra.apikey;delete extra['Content-Type'];return fetch(DB_URL+'/rest/v1/'+path,Object.assign({cache:'no-store'},options,{headers:authHeaders(extra)}))};
- let res=await send();
- if((res.status===401||res.status===403)&&refreshTokenValue()){try{const fresh=await refreshSession();if(fresh)res=await send()}catch(e){}}
- const txt=await res.text();if(!res.ok){let detail=txt;try{const j=JSON.parse(txt);detail=j.message||j.msg||j.hint||txt}catch(e){}throw new Error(detail||('Request failed ('+res.status+')'))}
- return txt?JSON.parse(txt):null;
-}
+  function preview() {
+    if (!$('pv')) return; const today = ENT.todayStr();
+    IV.render($('pv'), { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: today, due_date: ENT.addDays(today, 15), items: [{ description: 'Wedding photography', qty: 1, rate: 100000 }], discount: 0, tax: 0, tax_rate: 0, total: 100000, amount_paid: 50000, terms: v.invoice_terms }, studio: { name: v.name || 'Your company', phone: v.phone, email: v.email, address: v.address, gstin: v.gstin, logo: v.logo_url, currency: v.currency, bank: v.bank }, client: { name: 'Sample client' }, payments: [{ amount: 50000, paid_at: today, method: 'UPI' }] });
+  }
+  function draw() {
+    $('tabs').innerHTML = TABS.map(t => '<button role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '"><i class="ti ' + t[2] + '"></i>' + t[1].replace('&', '&amp;') + '</button>').join('');
+    const sel = $('tabs').querySelector('.on'); if (sel) $('tabs').scrollLeft = sel.offsetLeft - 60;
+    if (tab === 'me') { $('main').innerHTML = me(); return; }
+    $('main').innerHTML = (isAdmin ? '' : '<div class="e-card p-4 mb-4 text-[12.5px] flex gap-3 items-center"><i class="ti ti-lock text-[#c9a96e] text-lg"></i>Only owners and admins can change company details. You can view them here.</div>') +
+      '<div class="cols"><form id="form" novalidate>' + FORM[tab]() + (isAdmin ? '<div class="savebar" id="bar" hidden><span class="flex-1 text-[12.5px] font-semibold text-white">You have unsaved changes</span><button type="button" class="e-btn" id="undo">Discard</button><button class="e-btn primary" id="save">Save changes</button></div>' : '') + '</form><aside class="side"><div class="e-label">What your client sees</div><div class="phone"><div id="pv"></div></div></aside></div>';
+    preview(); bar();
+  }
+  function bar() { if ($('bar')) $('bar').hidden = !dirty(); }
 
-function enc(v){return encodeURIComponent(String(v==null?'':v))}
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function money(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(v)||0)}
-function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3200)}
-async function getSetting(suffix, fallback){
- const key=userId()+'_'+suffix;const rows=await api('enterprise_settings?key=eq.'+enc(key)+'&select=value');
- return rows&&rows.length?rows[0].value:fallback;
-}
-async function setSetting(suffix,value){
- const id=userId(),key=id+'_'+suffix;
- await api('enterprise_settings?on_conflict=key%2Cuser_id',{method:'POST',headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({key:key,user_id:id,value:value})});
-}
-function requireUser(){if(!currentUser()||!userId()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Sign in required</h2><p class="text-sm text-neutral-400 mt-2">Please sign in to Sakkhi and reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}if(!sessionToken()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Session refresh needed</h2><p class="text-sm text-neutral-400 mt-2">A secure Supabase session is needed to save changes. Sign out and sign in again, then reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}return true}
-
-
-let activeWorkspaceId = null;
-async function load(){
- if(!requireUser())return;
- try{
-  const memberships=await api('enterprise_workspace_members?user_id=eq.'+enc(userId())+'&status=eq.active&select=workspace_id,enterprise_workspaces(id,name,email,phone,address,currency,invoice_terms)&order=created_at.asc');
-  if(!memberships||!memberships.length||!memberships[0].enterprise_workspaces)throw new Error('No active company workspace was found.');
-  const wanted=sessionStorage.getItem('ent_ws');
-  const membership=memberships.find(x=>x.workspace_id===wanted)||memberships[0];
-  const ws=membership.enterprise_workspaces;activeWorkspaceId=ws.id;
-  const legacy=await getSetting('enterprise_profile',{});
-  const values={name:ws.name||legacy.name||'',email:ws.email||legacy.email||'',phone:ws.phone||legacy.phone||'',website:legacy.website||'',currency:ws.currency||legacy.currency||'INR',terms:ws.invoice_terms||legacy.terms||'',address:ws.address||legacy.address||'',footer:legacy.footer||''};
-  Object.keys(values).forEach(k=>{const el=document.getElementById('studio-'+k);if(el)el.value=values[k]});
-  const currency=document.getElementById('studio-currency');
-  if(currency){const code=String(values.currency||'INR').toUpperCase().split(/\s/)[0];currency.value=({INR:'INR (₹)',USD:'USD ($)',EUR:'EUR (€)'})[code]||'INR (₹)';}
-  document.getElementById('settings-status').textContent='Connected. Company identity is synced with enquiry forms and quotations.';
-  document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
- }catch(e){document.getElementById('settings-status').textContent='Could not load settings: '+e.message;}
-}
-document.getElementById('settings-form').onsubmit=async e=>{
- e.preventDefault();
- if(!activeWorkspaceId)return toast('Company workspace is not loaded. Refresh and try again.');
- const legacy={};['website','footer'].forEach(k=>legacy[k]=document.getElementById('studio-'+k).value.trim());
- const currencyValue=document.getElementById('studio-currency').value;
- const currency=currencyValue.slice(0,3).toUpperCase();
- const body={
-  name:document.getElementById('studio-name').value.trim(),
-  email:document.getElementById('studio-email').value.trim()||null,
-  phone:document.getElementById('studio-phone').value.trim()||null,
-  address:document.getElementById('studio-address').value.trim()||null,
-  currency:currency,
-  invoice_terms:document.getElementById('studio-terms').value.trim()||null
- };
- if(!body.name)return toast('Please enter your studio / company name.');
- try{
-  await api('enterprise_workspaces?id=eq.'+enc(activeWorkspaceId),{method:'PATCH',headers:authHeaders({'Prefer':'return=representation'}),body:body});
-  try{
-   const previous=await getSetting('enterprise_profile',{});
-   await setSetting('enterprise_profile',Object.assign({},previous,legacy,{name:body.name,email:body.email||'',phone:body.phone||'',currency:body.currency,terms:body.invoice_terms||'',address:body.address||''}));
-  }catch(legacyError){ /* Workspace profile is the source of truth; legacy-only fields are optional. */ }
-  document.getElementById('settings-status').textContent='Saved to your company workspace. Enquiry forms and quotations will use the updated company details.';
-  document.getElementById('sync-pill').innerHTML='<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Synced';
-  toast('Company settings saved and synced');
- }catch(err){toast('Save failed: '+err.message);}
-};
-load();</script></body></html>
+  document.addEventListener('input', e => {
+    const k = e.target.dataset.k; if (!k) return; let x = e.target.value; if (['invoice_prefix', 'gstin', 'bank.ifsc'].includes(k)) x = x.toUpperCase();
+    if (k.startsWith('bank.')) v.bank[k.slice(5)] = x; else v[k] = x;
+    if ($('logo')) $('logo').innerHTML = logoHtml(); if ($('pfx')) $('pfx').textContent = (v.invoice_prefix.replace(/[^A-Z0-9]/g, '') || 'INV') + '-0001'; preview(); bar();
+  });
+  function check() {
+    const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, logo_url: t(v.logo_url) || null, currency: v.currency, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
+    const bad = (tabName, id, msg) => { if (tab !== tabName) { tab = tabName; draw(); } const el = $(id); if (el) el.focus(); ENT.toast(msg, 'err'); return null; };
+    if (o.name.length < 2) return bad('company', 'name', 'Please enter your company name');
+    if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return bad('company', 'email', 'That email address does not look right');
+    if (o.logo_url && !/^https:\/\//.test(o.logo_url)) return bad('company', 'logo_url', 'The logo link must start with https://');
+    if (o.gstin && !/^[0-9A-Z]{15}$/.test(o.gstin)) return bad('invoice', 'gstin', 'GSTIN should be 15 letters and digits');
+    if (o.bank_details.upi && !/^[\w.\-]{2,256}@[\w.\-]{2,64}$/.test(o.bank_details.upi)) return bad('pay', 'bank.upi', 'UPI ID should look like name@bank');
+    if (o.bank_details.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.bank_details.ifsc)) return bad('pay', 'bank.ifsc', 'IFSC should be 11 characters, like HDFC0001234');
+    return o;
+  }
+  document.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (e.target.id === 'pw') {
+      const a = $('p1').value, b = $('p2').value; if (a.length < 8) return ENT.toast('Use at least 8 characters', 'err'); if (a !== b) return ENT.toast('The two passwords do not match', 'err');
+      const btn = $('p-save'); btn.disabled = true;
+      try { await ENT.setPassword(a); $('p1').value = $('p2').value = ''; ENT.toast('Password changed', 'ok'); } catch (x) { ENT.toast('Could not change it: ' + x.message, 'err'); } btn.disabled = false; return;
+    }
+    const body = check(); if (!body) return; const btn = $('save'); btn.disabled = true; btn.textContent = 'Saving...';
+    try {
+      const rows = await ENT.sb('enterprise_workspaces?id=eq.' + ws.id, { method: 'PATCH', prefer: 'return=representation', body }); if (!rows || !rows.length) throw new Error('You are not allowed to change company details.');
+      Object.assign(ws, body); v = fresh(); draw(); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast('Company settings saved', 'ok');
+    } catch (x) { btn.disabled = false; btn.textContent = 'Save changes'; ENT.toast('Could not save: ' + x.message, 'err'); }
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
+    if (t.id === 'undo') { v = fresh(); draw(); }
+    if (t.dataset.ws) { try { parent.ENT_SHELL.switchTo(t.dataset.ws); } catch (x) { sessionStorage.setItem('ent_ws', t.dataset.ws); location.reload(); } }
+    if (t.id === 'dn-save') { const n = $('dn').value.trim(); if (!n) return ENT.toast('Please enter a name', 'err');
+      try { await ENT.sb('enterprise_workspace_members?id=eq.' + member.id, { method: 'PATCH', body: { display_name: n } }); member.display_name = n; draw(); ENT.toast('Name saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
+  });
+  window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+  draw();
+  try { member = ((await ENT.sb('enterprise_workspace_members?workspace_id=eq.' + ws.id + '&user_id=eq.' + ENT.q(ctx.user.id) + '&select=id,display_name')) || [])[0] || null; if (tab === 'me') draw(); } catch (e) { /* the page works without it */ }
+})();
+</script>
+</body>
+</html>

@@ -5,11 +5,11 @@
   <title>Overview</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
 </head>
 <body class="ent">
-<div class="max-w-6xl mx-auto px-4 sm:px-8 py-7">
+<div class="max-w-[1400px] mx-auto px-4 sm:px-8 py-7">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
     <div>
       <h1 class="e-h1" id="hello">Overview</h1>
@@ -28,6 +28,7 @@
     <div class="e-card p-4 e-skel" style="height:104px"></div><div class="e-card p-4 e-skel" style="height:104px"></div>
   </div>
 
+  <section id="today" class="e-card mb-4 hidden"></section>
   <div class="grid lg:grid-cols-3 gap-4">
     <section class="e-card lg:col-span-2">
       <div class="flex items-center justify-between px-5 pt-4"><h2 class="text-sm font-bold text-white">Recent enquiries</h2><button class="e-btn sm" data-go="leads.html">View all</button></div>
@@ -49,9 +50,17 @@
       <div class="flex items-center justify-between px-5 pt-4"><div><h2 class="text-sm font-bold text-white">Overdue invoices</h2><p class="e-sub">Past their due date</p></div><button class="e-btn sm" data-go="invoices.html">Invoices</button></div>
       <div id="overdue" class="p-2"></div>
     </section>
+    <section class="e-card lg:col-span-2">
+      <div class="flex items-center justify-between px-5 pt-4"><div><h2 class="text-sm font-bold text-white">Deliveries due</h2><p class="e-sub">Photos, films and albums clients are waiting for</p></div><button class="e-btn sm" data-go="pipelines.html" id="b-pipe">Pipelines</button></div>
+      <div id="work" class="p-2"></div>
+    </section>
+    <section class="e-card">
+      <div class="flex items-center justify-between px-5 pt-4"><div><h2 class="text-sm font-bold text-white">Money received</h2><p class="e-sub">Last six months</p></div><button class="e-btn sm" data-go="invoices.html?view=pay">Payments</button></div>
+      <div id="cash" class="p-5"></div>
+    </section>
   </div>
 </div>
-<script src="assets/ent.js"></script>
+<script src="assets/ent.js?v=6"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -70,12 +79,16 @@
   const badge = s => '<span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span>';
 
   try {
-    const [leads, invoices, forms, members, shoots] = await Promise.all([
+    const [leads, invoices, forms, members, shoots, tasks, pays, asg, names] = await Promise.all([
       ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&select=id,contact_name,event_type,event_date,budget,status,created_at,follow_up_at,source&order=created_at.desc&limit=1000'),
       ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=id,invoice_number,status,total,amount_paid,due_date&limit=1000'),
       ENT.sb('enterprise_inquiry_forms?workspace_id=eq.' + W + '&select=id&limit=1'),
       ENT.sb('enterprise_workspace_members?workspace_id=eq.' + W + '&select=id&limit=50'),
-      ENT.sb('enterprise_events?workspace_id=eq.' + W + '&status=neq.cancelled&event_date=gte.' + ENT.todayStr() + '&select=id,title,event_type,event_date,end_date,location&order=event_date.asc&limit=5').catch(() => [])
+      ENT.sb('enterprise_events?workspace_id=eq.' + W + '&status=neq.cancelled&event_date=gte.' + ENT.todayStr() + '&select=id,title,event_type,event_date,end_date,location&order=event_date.asc&limit=5').catch(() => []),
+      ENT.sb('enterprise_production_tasks?workspace_id=eq.' + W + '&status=neq.complete&select=id,title,shoot_id,due_date,assigned_to&order=due_date.asc&limit=1000').catch(() => []),
+      ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&select=amount,paid_at&order=paid_at.desc&limit=5000').catch(() => []),
+      ENT.sb('enterprise_shoot_assignments?workspace_id=eq.' + W + '&status=neq.declined&select=shoot_id,crew_id,status&limit=5000').catch(() => []),
+      ENT.sb('enterprise_events?workspace_id=eq.' + W + '&status=neq.cancelled&select=id,title,event_date,end_date,start_time,location&limit=3000').catch(() => [])
     ]);
     const L = leads || [], I = invoices || [], today = ENT.todayStr(), now = Date.now();
     const weekAgo = now - 7 * 864e5, monthStart = today.slice(0, 8) + '01';
@@ -117,6 +130,16 @@
     if (real.length) $('events').innerHTML = real.map(s => row(s.title, [s.event_type, s.location].filter(Boolean).join(' · ') || 'Shoot', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.span(s.event_date, s.end_date) + '</span>', 'shoots.html?id=' + s.id)).join('');
     const ev = L.filter(l => l.status === 'won' && l.event_date && l.event_date >= today).sort((a, b) => a.event_date.localeCompare(b.event_date)).slice(0, 5);
     if (!real.length) $('events').innerHTML = ev.length ? ev.map(l => row(l.contact_name || 'Unnamed', l.event_type || 'Event', '<span class="text-[11px] font-bold text-[#c9a96e]">' + ENT.dayShort(l.event_date) + '</span>', 'leads.html?id=' + l.id)).join('') : empty('ti-calendar-event', 'No upcoming booked events.');
+
+    const all = names || [], canPipe = ENT.can(ctx.role, 'pipelines'), now0 = all.filter(s => s.event_date <= today && (s.end_date || s.event_date) >= today), fuToday = open.filter(l => l.follow_up_at && new Date(l.follow_up_at) <= new Date(today + 'T23:59:59')).length, tk = (tasks || []).filter(t => t.due_date && all.some(s => s.id === t.shoot_id)), dueNow = tk.filter(t => t.due_date <= today).length;
+    if (now0.length || fuToday || dueNow) { $('today').classList.remove('hidden');
+      $('today').innerHTML = '<div class="p-5"><div class="flex flex-wrap items-center gap-2 mb-1"><h2 class="text-sm font-bold text-white flex-1">Today, ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h2>' + (fuToday ? '<button class="e-chip" data-go="leads.html">' + fuToday + ' follow-up' + (fuToday === 1 ? '' : 's') + '</button>' : '') + (dueNow ? '<button class="e-chip" data-go="' + (canPipe ? 'pipelines.html' : 'calendar.html') + '">' + dueNow + ' deliver' + (dueNow === 1 ? 'y' : 'ies') + ' due</button>' : '') + '</div>' +
+        (now0.length ? '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">' + now0.map(s => { const n = (asg || []).filter(a => a.shoot_id === s.id).length; return '<button data-go="shoots.html?id=' + s.id + '" class="text-left p-4 rounded-2xl border border-[#3c3427] bg-[#110f0a] hover:border-[#c9a96e]"><span class="block text-[14px] font-bold text-white truncate">' + ENT.esc(s.title) + '</span><span class="block e-sub mt-1 truncate">' + ENT.esc([(s.start_time || '').slice(0, 5), s.location].filter(Boolean).join(' · ') || 'No time or place yet') + '</span><span class="block text-[12px] mt-2 ' + (n ? 'text-[#4ade80]' : 'text-[#facc15]') + '">' + (n ? n + ' on the team' : 'Nobody booked') + '</span></button>'; }).join('') + '</div>' : '<p class="e-sub">No shoots today.</p>') + '</div>'; }
+    if (!canPipe) $('b-pipe').remove();
+    $('work').innerHTML = tk.length ? tk.slice(0, 6).map(t => row(t.title, (all.find(s => s.id === t.shoot_id) || {}).title || '', '<span class="text-[11px] font-bold" style="color:' + (t.due_date < today ? 'var(--bad)' : 'var(--gold)') + '">' + (t.due_date < today ? 'Late, ' : '') + ENT.dayShort(t.due_date) + '</span>', canPipe ? 'pipelines.html?task=' + t.id : 'shoots.html?id=' + t.shoot_id)).join('') : empty('ti-package', 'Nothing due. Add what you owe each client in Production Pipelines.');
+    const mon = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); mon.push({ y: d.getFullYear(), m: d.getMonth(), l: d.toLocaleDateString('en-IN', { month: 'short' }), v: 0 }); }
+    (pays || []).forEach(p => { const d = new Date(p.paid_at), x = mon.find(z => z.y === d.getFullYear() && z.m === d.getMonth()); if (x) x.v += Number(p.amount) || 0; }); const top = Math.max(1, ...mon.map(x => x.v));
+    $('cash').innerHTML = '<div class="text-[20px] font-extrabold text-white">' + ENT.money(mon[5].v, cur) + ' <span class="e-sub font-medium">this month</span></div><div class="flex items-end gap-2 mt-4" style="height:110px">' + mon.map((x, i) => '<div class="flex-1 h-full flex flex-col justify-end items-center gap-1.5" title="' + x.l + ': ' + ENT.money(x.v, cur) + '"><div class="w-full" style="max-width:34px;border-radius:4px 4px 0 0;height:' + (x.v ? Math.max(4, x.v / top * 84) : 2) + 'px;background:' + (i === 5 ? 'var(--gold)' : '#3c3427') + '"></div><span class="e-sub">' + x.l + '</span></div>').join('') + '</div>';
 
     const od = owing.filter(i => i.due_date && i.due_date < today).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 5);
     $('overdue').innerHTML = od.length ? od.map(i => row(i.invoice_number, 'Due ' + ENT.dayShort(i.due_date), '<span class="text-[12px] font-bold text-[#f87171]">' + ENT.money(i.total - i.amount_paid, cur) + '</span>', 'invoices.html?id=' + i.id)).join('') : empty('ti-circle-check', 'Nothing overdue. Nice.');

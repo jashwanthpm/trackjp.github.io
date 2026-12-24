@@ -1,77 +1,261 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sakkhi | Active Pipelines</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"><style>
-body{font-family:'Plus Jakarta Sans',sans-serif;background:#0a0a0a;color:#e8e8e8}
-::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}
-.panel{background:#0f0f0f;border:1px solid #202020;border-radius:12px}
-.field{width:100%;background:#090909;border:1px solid #292929;border-radius:8px;padding:9px 11px;color:#eee;font-size:12px;outline:none}
-.field:focus{border-color:rgba(201,169,110,.7)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;transition:.15s}
-.btn-gold{background:#c9a96e;color:#090909}.btn-gold:hover{background:#e0c184}
-.btn-ghost{border:1px solid #303030;color:#d4d4d4}.btn-ghost:hover{border-color:#c9a96e;color:#c9a96e}
-.eyebrow{font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#777}
-.muted{color:#858585}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#777;font-weight:800;border-bottom:1px solid #252525;padding:10px 12px}td{font-size:12px;color:#ddd;border-bottom:1px solid #1e1e1e;padding:11px 12px;vertical-align:middle}
-.badge{display:inline-flex;align-items:center;border:1px solid #333;border-radius:999px;padding:3px 8px;font-size:10px;color:#aaa}
-.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:#151515;border:1px solid #333;padding:10px 14px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px #0008}
-</style></head>
-<body class="min-h-screen p-3 sm:p-5"><main class="max-w-5xl mx-auto space-y-4">
-<header class="flex items-center justify-between border-b border-neutral-900 pb-3"><div><h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2"><i class="ti ti-route text-[#c9a96e]"></i> Active Pipelines</h2><p class="text-[11px] text-neutral-500 mt-1">Move shoots through booking, production, editing, and delivery.</p></div><button type="button" class="btn btn-ghost" onclick="load()"><i class="ti ti-refresh"></i> Refresh</button><span id="sync-pill" class="badge"><span class="w-1.5 h-1.5 rounded-full bg-neutral-500 mr-1.5"></span>Workspace</span></header>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production Pipelines</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <style>
+    .bar{height:5px;border-radius:99px;background:#1c1c1c;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+    .stg{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+    .pick{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;cursor:pointer}.pick:has(input:checked){border-color:var(--gold);background:#110f0a}.pick input{accent-color:#c9a96e;width:16px;height:16px}
+    .tpl{border:1px solid var(--line2);border-radius:14px;padding:14px;text-align:left;background:var(--card);width:100%}.tpl:hover{border-color:var(--gold)}
+  </style>
+</head>
+<body class="ent">
+<div class="px-4 sm:px-8 py-7 max-w-[1500px] mx-auto">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+    <div><h1 class="e-h1">Production Pipelines</h1><p class="e-sub mt-1" id="sub">From the shoot day to the final delivery.</p></div>
+    <div class="flex gap-2 flex-wrap"><button class="e-btn hidden" id="newpipe"><i class="ti ti-layout-kanban"></i> New pipeline</button><button class="e-btn primary hidden" id="addwork"><i class="ti ti-plus"></i> Add work</button></div>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="kpis"></div>
+  <div class="e-seg mb-4" id="tabs" role="tablist"></div>
+  <div class="flex flex-wrap items-center gap-2 mb-4">
+    <div class="relative w-full sm:w-64"><i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-[#525252]"></i><input id="q" class="e-input" style="padding-left:2.2rem" placeholder="Search work or shoot" aria-label="Search"></div>
+    <select id="pf" class="e-select" style="width:auto" aria-label="Filter by person"></select>
+    <button class="e-chip" id="late">Late only</button>
+    <button class="e-btn sm ml-auto hidden" id="stages"><i class="ti ti-adjustments"></i> Edit stages</button>
+  </div>
+  <div id="main"><div class="e-card e-skel" style="height:300px"></div></div>
+</div>
+<div id="ov" class="e-overlay"></div>
+<aside id="dr" class="e-drawer" aria-label="Details">
+  <div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 id="dr-title" class="text-base font-bold text-white truncate"></h2><p id="dr-meta" class="e-sub truncate"></p></div><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div>
+  <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="dr-body"></div>
+  <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
+</aside>
+<script src="assets/ent.js?v=6"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), esc = ENT.esc, ctx = await ENT.init();
+  if (!ENT.can(ctx.role, 'pipelines')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to pipelines.</div>'; return; }
+  const W = ctx.ws.id, me = ctx.user.id, lead = ENT.can(ctx.role, 'shootsEdit'), isAdmin = ['owner', 'admin'].includes(ctx.role), today = ENT.todayStr();
+  const SHOOT = ['booked', 'confirmed', 'shot', 'editing', 'delivered'];
+  const STATUS = [['queued', 'To do'], ['in_progress', 'In progress'], ['review', 'Review'], ['blocked', 'On hold'], ['complete', 'Done']];
+  // Ready-made pipelines. The last step is the one that counts as finished.
+  const READY = { photo: ['Photos', 'ti-photo', ['Backup', 'Culling', 'Editing', 'Client review', 'Delivered']], video: ['Video & reels', 'ti-video', ['Backup', 'Rough cut', 'Colour and sound', 'Client review', 'Delivered']], film: ['Films', 'ti-movie', ['Story edit', 'Rough cut', 'Colour and sound', 'Client review', 'Delivered']], album: ['Albums', 'ti-book', ['Photo selection', 'Design', 'Client approval', 'Printing', 'Delivered']], general: ['General', 'ti-checklist', ['To do', 'Doing', 'Review', 'Done']] };
+  const ORDER = Object.keys(READY), label = t => READY[t] ? READY[t][0] : t, icon = t => READY[t] ? READY[t][1] : 'ti-layout-kanban';
+  const WORK = [['Edited photos', 'photo', 'photo', 30], ['Teaser', 'teaser', 'video', 10], ['Reels', 'video', 'video', 15], ['Highlight film', 'film', 'film', 45], ['Full film', 'film', 'film', 60], ['Photo album', 'album', 'album', 60]];   // name, task type, pipeline, days after the shoot
+  let stages = [], tasks = [], shoots = [], clients = [], members = [], crew = [], asg = [], tab = null, q = '', person = '', late = false, panel = null;
 
-<section class="grid grid-cols-2 xl:grid-cols-5 gap-2" id="pipeline-summary"></section>
-<section class="panel p-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold">Production board</h3><p class="text-[10px] text-neutral-500 mt-1">Change a status here; it updates the linked shoot record.</p></div><a href="calendar.html?new=1#new-shoot" class="btn btn-gold"><i class="ti ti-plus"></i> New shoot</a></div><div id="pipeline-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-4"></div></section></main><script>
-const DB_URL='https://smyupcjfusgduaoxqfvu.supabase.co';
-const DB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
-function currentUser(){try{return JSON.parse(localStorage.getItem('currentUser')||sessionStorage.getItem('currentUser')||'null')}catch(e){return null}}
-function storedAuthSession(){
- for(const store of [localStorage,sessionStorage]){
-  for(let i=0;i<store.length;i++){const k=store.key(i);if(!k||!k.startsWith('sb-')||!k.endsWith('-auth-token'))continue;
-   try{const raw=JSON.parse(store.getItem(k));const session=raw&&raw.currentSession?raw.currentSession:raw;if(session&&(session.access_token||session.refresh_token))return {store,key:k,raw,session,nested:!!(raw&&raw.currentSession)}}catch(e){}
+  const typeOf = t => { const s = stages.find(x => x.id === t.stage_id); return s ? s.pipeline_type : { photo: 'photo', video: 'video', teaser: 'video', film: 'film', album: 'album' }[t.task_type] || 'general'; };
+  const stagesOf = ty => stages.filter(s => s.pipeline_type === ty).sort((a, b) => a.sort_order - b.sort_order);
+  const shootOf = t => shoots.find(s => s.id === t.shoot_id), done = t => t.status === 'complete', isLate = t => !done(t) && t.due_date && t.due_date < today;
+  const who = id => { const m = members.find(x => x.user_id === id); return m ? m.display_name || m.email : ''; };
+  const live = () => tasks.filter(t => { const s = shootOf(t); return !(s && s.status === 'cancelled'); });
+  const types = () => { const u = new Set(stages.map(s => s.pipeline_type).concat(live().map(typeOf))); return ORDER.filter(t => u.has(t)).concat([...u].filter(t => !READY[t]).sort()); };
+  const colsOf = ty => { const s = stagesOf(ty); return s.length ? s.map(x => ({ id: x.id, name: x.name, last: x.is_terminal })) : STATUS.map(x => ({ id: '~' + x[0], name: x[1], last: x[0] === 'complete' })); };
+  const colOf = (t, cols) => (cols.find(c => c.id === t.stage_id) || cols.find(c => c.id === '~' + t.status) || cols[0]).id;
+
+  async function load() {
+    try {
+      const g = (t, x) => ENT.sb(t + '?workspace_id=eq.' + W + '&' + x), none = p => p.catch(() => []);
+      [stages, tasks, members] = await Promise.all([g('enterprise_pipeline_stages', 'select=*&order=sort_order.asc&limit=500'), g('enterprise_production_tasks', 'select=*&order=created_at.asc&limit=3000'), g('enterprise_workspace_members', 'status=eq.active&select=user_id,display_name,email,role')]);
+      if (lead) [shoots, clients, crew, asg] = await Promise.all([g('enterprise_events', 'select=id,title,event_type,event_date,end_date,location,status,client_id&order=event_date.asc&limit=2000'), g('enterprise_clients', 'select=id,name&limit=2000'), g('enterprise_crew', 'select=id,name&limit=1000'), g('enterprise_shoot_assignments', 'status=neq.declined&select=shoot_id,crew_id&limit=5000')]);
+      else { shoots = await none(ENT.rpc('enterprise_work_shoots', { p_workspace_id: W })) || []; tasks = tasks.filter(t => !t.assigned_to || t.assigned_to === me); }
+      const p = new URLSearchParams(location.search), one = p.get('task') && tasks.find(t => t.id === p.get('task'));
+      tab = one ? typeOf(one) : p.get('type') && types().includes(p.get('type')) ? p.get('type') : lead ? 'shoots' : types()[0] || 'photo';
+      $('pf').innerHTML = '<option value="">Everyone</option><option value="-">Not assigned</option>' + members.map(m => '<option value="' + esc(m.user_id) + '">' + esc(m.display_name || m.email) + '</option>').join(''); $('pf').hidden = !lead;
+      ['newpipe', 'addwork'].forEach(i => $(i).classList.toggle('hidden', !lead));
+      if (!lead) $('sub').textContent = 'The editing work assigned to you, and work nobody has picked up yet.';
+      render();
+      if (one) openTask(one.id); else if (p.get('task')) ENT.toast('That work no longer exists', 'err'); if (p.get('add') && lead) addWork(p.get('add'));
+    } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>Could not load your pipelines: ' + esc(e.message) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; }
   }
- }
- return null;
-}
-function sessionToken(){const s=storedAuthSession();if(s&&s.session.access_token)return s.session.access_token;const u=currentUser();return u&&(u.access_token||u.accessToken||u.token)||null}
-function refreshTokenValue(){const s=storedAuthSession();if(s&&s.session.refresh_token)return s.session.refresh_token;const u=currentUser();return u&&(u.refresh_token||u.refreshToken)||null}
-function tokenNeedsRefresh(t){try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return !!p.exp&&p.exp*1000<Date.now()+45000}catch(e){return false}}
-async function refreshSession(){
- const rt=refreshTokenValue();if(!rt)return null;
- const res=await fetch(DB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:DB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt}),cache:'no-store'});
- const txt=await res.text();if(!res.ok)throw new Error(txt||'Session refresh failed');const next=JSON.parse(txt),s=storedAuthSession();
- if(s){if(s.nested)s.raw.currentSession=Object.assign({},s.raw.currentSession,next);else s.raw=Object.assign({},s.raw,next);s.store.setItem(s.key,JSON.stringify(s.raw))}
- try{for(const store of [localStorage,sessionStorage]){const raw=store.getItem('currentUser');if(!raw)continue;const u=JSON.parse(raw);if(u&&typeof u==='object'){if('access_token'in u)u.access_token=next.access_token;if('accessToken'in u)u.accessToken=next.access_token;if('token'in u)u.token=next.access_token;if(next.refresh_token&&'refresh_token'in u)u.refresh_token=next.refresh_token;store.setItem('currentUser',JSON.stringify(u))}}}catch(e){}
- return next.access_token;
-}
-function userId(){const u=currentUser();return u&&(u.id||u.user_id)}
-function authHeaders(extra){const t=sessionToken();return Object.assign({'apikey':DB_KEY,'Authorization':'Bearer '+(t||DB_KEY),'Content-Type':'application/json'},extra||{})}
-async function api(path,opts){
- if(!currentUser()||!userId())throw new Error('Please sign in to Sakkhi again before using Enterprise.');
- let token=sessionToken();if(!token)throw new Error('Your secure Supabase session was not found. Please sign in again to reconnect Enterprise.');
- if(tokenNeedsRefresh(token)&&refreshTokenValue()){try{token=await refreshSession()||token}catch(e){}}
- const options=opts||{};
- const send=()=>{const extra=Object.assign({},options.headers||{});delete extra.Authorization;delete extra.apikey;delete extra['Content-Type'];return fetch(DB_URL+'/rest/v1/'+path,Object.assign({cache:'no-store'},options,{headers:authHeaders(extra)}))};
- let res=await send();
- if((res.status===401||res.status===403)&&refreshTokenValue()){try{const fresh=await refreshSession();if(fresh)res=await send()}catch(e){}}
- const txt=await res.text();if(!res.ok){let detail=txt;try{const j=JSON.parse(txt);detail=j.message||j.msg||j.hint||txt}catch(e){}throw new Error(detail||('Request failed ('+res.status+')'))}
- return txt?JSON.parse(txt):null;
-}
 
-function enc(v){return encodeURIComponent(String(v==null?'':v))}
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function money(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(v)||0)}
-function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3200)}
-async function getSetting(suffix, fallback){
- const key=userId()+'_'+suffix;const rows=await api('enterprise_settings?key=eq.'+enc(key)+'&select=value');
- return rows&&rows.length?rows[0].value:fallback;
-}
-async function setSetting(suffix,value){
- const id=userId(),key=id+'_'+suffix;
- await api('enterprise_settings?on_conflict=key%2Cuser_id',{method:'POST',headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify({key:key,user_id:id,value:value})});
-}
-function requireUser(){if(!currentUser()||!userId()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Sign in required</h2><p class="text-sm text-neutral-400 mt-2">Please sign in to Sakkhi and reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}if(!sessionToken()){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6"><div class="panel p-6 max-w-sm text-center"><h2 class="font-bold text-white">Session refresh needed</h2><p class="text-sm text-neutral-400 mt-2">A secure Supabase session is needed to save changes. Sign out and sign in again, then reopen Enterprise.</p><a class="btn btn-gold mt-4" href="/">Go to Sakkhi</a></div></div>';return false}return true}
+  /* ---------- boards ---------- */
+  function render() {
+    const l = live(), week = ENT.addDays(today, 7), open = l.filter(t => !done(t)), n = { late: l.filter(isLate).length };
+    $('kpis').innerHTML = [['In progress', open.length, 'pieces of work', 'ti-progress', ''], ['Due in 7 days', open.filter(t => t.due_date && t.due_date >= today && t.due_date <= week).length, 'to finish soon', 'ti-calendar-due', ''], ['Late', n.late, 'past the due date', 'ti-alarm', n.late ? 'color:var(--bad)' : ''], ['Finished this month', l.filter(t => done(t) && (t.completed_at || '').slice(0, 7) === today.slice(0, 7)).length, 'delivered', 'ti-circle-check', 'color:var(--ok)']]
+      .map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + k[0] + '</span><i class="ti ' + k[3] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:23px;' + k[4] + '">' + k[1] + '</div><div class="e-sub mt-1">' + k[2] + '</div></div>').join('');
+    const ts = types(); if (tab !== 'shoots' && !ts.includes(tab) && lead) tab = 'shoots';
+    $('tabs').innerHTML = (lead ? [['shoots', 'Shoots', 'ti-camera', shoots.filter(s => !['cancelled', 'delivered'].includes(s.status)).length]] : []).concat(ts.map(t => [t, label(t), icon(t), l.filter(x => typeOf(x) === t && !done(x)).length])).map(t => '<button role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + esc(t[0]) + '"><i class="ti ' + t[2] + '"></i>' + esc(t[1]) + '<small>' + t[3] + '</small></button>').join('');
+    const sel = $('tabs').querySelector('.on'); if (sel) $('tabs').scrollLeft = sel.offsetLeft - 60;
+    $('stages').classList.toggle('hidden', tab === 'shoots' || !lead); $('late').classList.toggle('on', late);
+    tab === 'shoots' ? drawShoots() : drawWork();
+  }
+  const has = (...v) => { const t = q.trim().toLowerCase(); return !t || v.some(x => (x || '').toLowerCase().includes(t)); };
+  const fits = t => (!late || isLate(t)) && (!person || (person === '-' ? !t.assigned_to : t.assigned_to === person));
+  const mover = (attr, id, list, cur) => '<select class="e-select e-touch mt-3" aria-label="Move to" ' + attr + '="' + id + '" style="padding:.4rem .5rem">' + list.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+  const column = (id, head, count, cards, hint) => '<div class="e-col" data-col="' + id + '"><div class="flex items-center justify-between px-3 pt-3 pb-2">' + head + '<span class="text-[11px] text-[#8a8a8a] font-bold">' + count + '</span></div><div class="px-2 pb-2 space-y-2 flex-1">' + (cards || '<div class="text-center text-[11px] text-[#525252] py-6">' + hint + '</div>') + '</div></div>';
+  function drawShoots() {
+    if (!shoots.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-camera"></i><p class="text-white font-bold text-[15px] mb-1">Your shoots will move through here</p>Book a shoot first, then add the photos, films and albums you owe the client.<div class="mt-4"><button class="e-btn primary" data-go="shoots.html?new=1"><i class="ti ti-plus"></i> New shoot</button></div></div>'; return; }
+    const old = ENT.addDays(today, -60), rows = shoots.filter(s => s.status !== 'cancelled' && (s.status !== 'delivered' || (s.end_date || s.event_date) >= old) && has(s.title, s.location, (clients.find(c => c.id === s.client_id) || {}).name) && ((!late && !person) || tasks.some(t => t.shoot_id === s.id && fits(t))));
+    $('main').innerHTML = '<div class="e-board">' + SHOOT.map(st => { const c = rows.filter(s => s.status === st); return column(st, '<span class="e-badge ' + st + '">' + st + '</span>', c.length, c.map(shootCard).join(''), 'Drop a shoot here'); }).join('') + '</div>';
+  }
+  function shootCard(s) {
+    const w = tasks.filter(t => t.shoot_id === s.id), d = w.filter(done).length, lt = w.filter(isLate).length, ppl = asg.filter(a => a.shoot_id === s.id).map(a => (crew.find(c => c.id === a.crew_id) || {}).name || '?');
+    return '<div class="e-tcard' + (lt ? ' late' : '') + '" draggable="true" data-shoot="' + s.id + '"><div class="text-[13px] font-bold text-white truncate">' + esc(s.title) + '</div><div class="e-sub truncate">' + esc([ENT.span(s.event_date, s.end_date), s.location].filter(Boolean).join(' · ')) + '</div>' +
+      (w.length ? '<div class="flex justify-between e-sub mt-3 mb-1"><span>' + d + ' of ' + w.length + ' done</span>' + (lt ? '<span style="color:var(--bad)" class="font-bold">' + lt + ' late</span>' : '') + '</div><div class="bar"><i style="width:' + Math.round(d / w.length * 100) + '%"></i></div>' : '') +
+      '<div class="flex items-center justify-between mt-3"><span class="flex gap-1">' + (ppl.length ? ppl.slice(0, 4).map(n => '<span class="e-av" title="' + esc(n) + '">' + esc(ENT.initials(n)) + '</span>').join('') : '<span class="e-sub">No crew</span>') + '</span><button class="e-btn sm" data-add="' + s.id + '"><i class="ti ti-plus"></i> Work</button></div>' + mover('data-mvs', s.id, SHOOT.map(x => [x, x]), s.status) + '</div>';
+  }
+  function drawWork() {
+    const all = live().filter(t => typeOf(t) === tab), cols = colsOf(tab), rows = all.filter(t => fits(t) && has(t.title, t.notes, (shootOf(t) || {}).title)), old = ENT.addDays(today, -30);
+    if (!all.length && !lead) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-circle-check"></i>No editing work for you right now.</div>'; return; }
+    $('main').innerHTML = '<div class="e-board">' + cols.map(c => { const r = rows.filter(t => colOf(t, cols) === c.id && !(c.last && t.completed_at && t.completed_at.slice(0, 10) < old)).sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9'));
+      return column(c.id, '<span class="text-[12px] font-bold text-white">' + (c.last ? '<i class="ti ti-flag-check text-[#4ade80]"></i> ' : '') + esc(c.name) + '</span>', r.length, r.map(t => taskCard(t, cols)).join(''), 'Nothing here'); }).join('') + '</div>' + (all.length ? '' : '<p class="e-sub text-center mt-2">This pipeline is ready. Press “Add work” to put something in it.</p>');
+  }
+  function taskCard(t, cols) {
+    const s = shootOf(t), a = who(t.assigned_to), lt = isLate(t);
+    return '<div class="e-tcard' + (lt ? ' late' : '') + '" draggable="true" data-task="' + t.id + '"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[13px] font-bold text-white truncate">' + esc(t.title) + '</div><div class="e-sub truncate">' + esc(s ? s.title : lead ? 'Deleted shoot' : '') + '</div></div>' + (t.status === 'blocked' ? '<span class="e-badge blocked">on hold</span>' : '') + '</div>' +
+      '<div class="flex items-center justify-between mt-3 text-[11px]"><span class="font-bold" style="color:' + (lt ? 'var(--bad)' : done(t) ? 'var(--ok)' : '#a3a3a3') + '">' + (done(t) ? 'Finished ' + ENT.dayShort(t.completed_at) : t.due_date ? (lt ? 'Was due ' : 'Due ') + ENT.dayShort(t.due_date) : 'No due date') + '</span>' + (a ? '<span class="e-av" title="' + esc(a) + '">' + esc(ENT.initials(a)) + '</span>' : '<span class="e-sub">Not assigned</span>') + '</div>' + mover('data-mvt', t.id, cols.map(c => [c.id, c.name]), colOf(t, cols)) + '</div>';
+  }
 
+  /* ---------- moving ---------- */
+  function placing(colId) {
+    if (colId[0] === '~') { const st = colId.slice(1); return { status: st, completed_at: st === 'complete' ? new Date().toISOString() : null }; }
+    const s = stages.find(x => x.id === colId), first = stagesOf(s.pipeline_type)[0].id === s.id, st = s.is_terminal ? 'complete' : first ? 'queued' : /review|approv/i.test(s.name) ? 'review' : 'in_progress';
+    return { stage_id: s.id, status: st, completed_at: st === 'complete' ? new Date().toISOString() : null };
+  }
+  async function saveTask(t, body) {
+    const rows = await ENT.sb('enterprise_production_tasks?id=eq.' + t.id, { method: 'PATCH', prefer: 'return=representation', body: Object.assign({ updated_at: new Date().toISOString() }, body) });
+    if (!rows || !rows.length) throw new Error('You are not allowed to change this.'); Object.assign(t, rows[0]); try { parent.ENT_SHELL.refresh(); } catch (e) {}
+  }
+  async function moveTask(id, colId) {
+    const t = tasks.find(x => x.id === id); if (!t || colOf(t, colsOf(typeOf(t))) === colId) return; const was = Object.assign({}, t), body = placing(colId);
+    Object.assign(t, body); render();
+    try { await saveTask(t, body); render(); if (done(t)) await maybeDelivered(t); } catch (e) { Object.assign(t, was); render(); ENT.toast('Could not move it: ' + e.message, 'err'); }
+  }
+  async function maybeDelivered(t) {
+    const s = shootOf(t), w = tasks.filter(x => x.shoot_id === t.shoot_id); if (!lead || !s || s.status === 'delivered' || !w.every(done)) return void ENT.toast('Finished', 'ok');
+    if (await ENT.confirm('All ' + w.length + ' pieces of work for “' + s.title + '” are finished.', { title: 'Mark this shoot as delivered?', ok: 'Mark delivered' })) moveShoot(s.id, 'delivered');
+  }
+  async function moveShoot(id, st) {
+    const s = shoots.find(x => x.id === id); if (!s || s.status === st || !SHOOT.includes(st)) return; const was = s.status; s.status = st; render();
+    try { await ENT.sb('enterprise_events?id=eq.' + id, { method: 'PATCH', body: { status: st } }); ENT.toast(s.title + ': ' + st, 'ok'); if (st === 'shot' && !tasks.some(t => t.shoot_id === id)) addWork(id); } catch (e) { s.status = was; render(); ENT.toast('Could not move it: ' + e.message, 'err'); }
+  }
+  const main = $('main');
+  main.addEventListener('dragstart', e => { const c = e.target.closest('.e-tcard'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.task || c.dataset.shoot); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
+  main.addEventListener('dragend', () => main.querySelectorAll('.over,.drag').forEach(x => x.classList.remove('over', 'drag')));
+  main.addEventListener('dragover', e => { const c = e.target.closest('.e-col'); if (!c) return; e.preventDefault(); main.querySelectorAll('.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+  main.addEventListener('drop', e => { const c = e.target.closest('.e-col'); if (!c) return; e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); tab === 'shoots' ? moveShoot(id, c.dataset.col) : moveTask(id, c.dataset.col); });
+  main.addEventListener('change', e => { const d = e.target.dataset; if (d.mvs) moveShoot(d.mvs, e.target.value); if (d.mvt) moveTask(d.mvt, e.target.value); });
+  main.addEventListener('click', e => { if (e.target.closest('select')) return; const g = e.target.closest('[data-go]'); if (g) return ENT.go(g.dataset.go); const a = e.target.closest('[data-add]'); if (a) return addWork(a.dataset.add); const c = e.target.closest('.e-tcard'); if (c) c.dataset.task ? openTask(c.dataset.task) : openShoot(c.dataset.shoot); });
 
-const stages=['Upcoming','Confirmed','In Production','Editing','Delivered'];
-async function load(){if(!requireUser())return;try{const rows=await api('enterprise_shoots?select=id,name,date,event,company,amount,part_paid,pay_status,booking_status,location&order=date.asc');const counts={};stages.forEach(s=>counts[s]=rows.filter(r=>(r.booking_status||'Upcoming').toLowerCase()===s.toLowerCase()).length);document.getElementById('pipeline-summary').innerHTML=stages.map(s=>'<div class="panel p-3"><p class="text-[10px] text-neutral-500">'+s+'</p><p class="text-xl font-bold mt-1">'+counts[s]+'</p></div>').join('');
- document.getElementById('pipeline-board').innerHTML=stages.map(stage=>'<div class="panel p-3 min-h-32"><div class="flex items-center justify-between"><h4 class="text-xs font-bold">'+stage+'</h4><span class="badge">'+counts[stage]+'</span></div><div class="space-y-2 mt-3">'+rows.filter(r=>(r.booking_status||'Upcoming').toLowerCase()===stage.toLowerCase()).map(r=>'<article class="rounded-lg border border-neutral-800 p-3"><p class="text-xs font-semibold">'+esc(r.name||'Untitled shoot')+'</p><p class="text-[10px] text-neutral-500 mt-1">'+esc(r.date||'No date')+' · '+esc(r.company||r.event||'Direct client')+'</p><div class="flex items-center justify-between mt-3 gap-2"><span class="text-[10px] text-neutral-400">'+money(r.amount)+'</span><select class="field !w-auto !py-1.5 !text-[10px]" data-stage="'+esc(r.id)+'">'+stages.map(s=>'<option '+(s===stage?'selected':'')+'>'+s+'</option>').join('')+'</select></div></article>').join('')+(counts[stage]?'':'<p class="text-[10px] text-neutral-600 py-4 text-center">Nothing here yet</p>')+'</div></div>').join('');
- document.querySelectorAll('[data-stage]').forEach(sel=>sel.onchange=async()=>{try{await api('enterprise_shoots?id=eq.'+enc(sel.dataset.stage),{method:'PATCH',headers:authHeaders({'Prefer':'return=representation'}),body:JSON.stringify({booking_status:sel.value})});toast('Pipeline updated');load()}catch(e){toast('Update failed: '+e.message)}})
- }catch(e){toast('Could not load pipeline: '+e.message);document.getElementById('pipeline-board').innerHTML='<div class="panel p-4 text-sm text-red-300">Pipeline could not sync. <button class="btn btn-ghost ml-2" onclick="load()">Retry</button><p class="text-xs text-neutral-500 mt-2">'+esc(e.message)+'</p></div>'}}load();window.addEventListener('focus',()=>load());</script></body></html>
+  /* ---------- drawer ---------- */
+  const show = (t, m, body, foot) => { $('dr-title').textContent = t; $('dr-meta').textContent = m; $('dr-body').innerHTML = body; $('dr-foot').innerHTML = foot; $('ov').classList.add('open'); $('dr').classList.add('open'); };
+  const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); panel = null; };
+  $('dr-x').onclick = close; $('ov').onclick = close; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const fld = (id, l, x) => '<div><label class="e-label" for="' + id + '">' + l + '</label>' + x + '</div>';
+  const people = cur => '<option value="">Not assigned</option>' + members.map(m => '<option value="' + esc(m.user_id) + '"' + (m.user_id === cur ? ' selected' : '') + '>' + esc(m.display_name || m.email) + '</option>').join('');
+
+  function openShoot(id) {
+    const s = shoots.find(x => x.id === id), w = tasks.filter(t => t.shoot_id === id); panel = { k: 'shoot', id };
+    show(s.title, [ENT.span(s.event_date, s.end_date), (clients.find(c => c.id === s.client_id) || {}).name].filter(Boolean).join(' · '),
+      (s.location ? '<a class="e-btn w-full" target="_blank" rel="noopener" href="' + esc(ENT.mapLink(s.location)) + '"><i class="ti ti-map-pin"></i> ' + esc(s.location.slice(0, 60)) + '</a>' : '') + '<div><div class="e-label">Work for this shoot</div>' + (w.length ? '<div class="space-y-2">' + w.map(t => '<button class="e-tcard' + (isLate(t) ? ' late' : '') + '" data-task="' + t.id + '"><span class="flex justify-between gap-3"><span class="text-[13px] font-bold text-white">' + esc(t.title) + '</span><span class="e-badge ' + t.status + '">' + esc((stages.find(x => x.id === t.stage_id) || {}).name || STATUS.find(x => x[0] === t.status)[1]) + '</span></span><span class="block e-sub mt-1">' + esc([who(t.assigned_to) || 'Not assigned', t.due_date ? 'due ' + ENT.dayShort(t.due_date) : ''].filter(Boolean).join(' · ')) + '</span></button>').join('') + '</div>' : '<p class="e-sub">Nothing added yet.</p>') + '</div>',
+      '<button class="e-btn" data-a="full"><i class="ti ti-external-link"></i> Full shoot</button><button class="e-btn primary ml-auto" data-a="more"><i class="ti ti-plus"></i> Add work</button>');
+  }
+  function openTask(id) {
+    const t = tasks.find(x => x.id === id); if (!t) return; const cols = colsOf(typeOf(t)), s = shootOf(t), dis = lead ? '' : ' disabled'; panel = { k: 'task', id };
+    show(t.title, s ? s.title : '', fld('t-title', 'Work', '<input id="t-title" class="e-input" maxlength="160" value="' + esc(t.title) + '"' + dis + '>') + fld('t-col', 'Stage', '<select id="t-col" class="e-select">' + cols.map(c => '<option value="' + c.id + '"' + (colOf(t, cols) === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>') +
+      '<div class="grid grid-cols-2 gap-3">' + fld('t-who', 'Assigned to', lead ? '<select id="t-who" class="e-select">' + people(t.assigned_to) + '</select>' : '<select id="t-who" class="e-select"><option value="">Not assigned</option><option value="' + esc(me) + '"' + (t.assigned_to === me ? ' selected' : '') + '>Me</option></select>') + fld('t-due', 'Due', '<input id="t-due" type="date" class="e-input" value="' + esc(t.due_date || '') + '"' + dis + '>') + '</div>' +
+      '<label class="pick"><input type="checkbox" id="t-hold"' + (t.status === 'blocked' ? ' checked' : '') + '><span><span class="block text-[13px] font-bold text-white">On hold</span><span class="e-sub">Waiting for the client or for files</span></span></label>' + fld('t-notes', 'Notes', '<textarea id="t-notes" class="e-textarea" maxlength="2000" placeholder="Links to files, client changes, anything the editor needs">' + esc(t.notes || '') + '</textarea>'),
+      (lead ? '<button class="e-btn danger" data-a="del" aria-label="Delete"><i class="ti ti-trash"></i></button><button class="e-btn" data-a="toshoot"><i class="ti ti-camera"></i> Shoot</button>' : '') + '<button class="e-btn primary ml-auto" data-a="save">Save</button>');
+  }
+  function addWork(shootId) {
+    const list = shoots.filter(s => s.status !== 'cancelled').sort((a, b) => b.event_date.localeCompare(a.event_date)); if (!list.length) return ENT.toast('Book a shoot first, then add work to it', 'err');
+    const custom = types().filter(t => !READY[t]); panel = { k: 'add' };
+    show('Add work', 'Everything you owe the client for this shoot', fld('w-shoot', 'Shoot *', '<select id="w-shoot" class="e-select"><option value="">Choose a shoot</option>' + list.map(s => '<option value="' + s.id + '"' + (s.id === shootId ? ' selected' : '') + '>' + esc(s.title + ' · ' + ENT.dayShort(s.event_date)) + '</option>').join('') + '</select>') +
+      '<div><div class="e-label">What to deliver</div><div class="space-y-2" id="w-list"></div></div><div class="e-card p-4"><div class="e-label">Something else</div><input id="w-own" class="e-input mb-2" maxlength="160" placeholder="e.g. Same-day edit, extra prints"><select id="w-pipe" class="e-select" aria-label="Pipeline">' + ORDER.concat(custom).map(t => '<option value="' + esc(t) + '"' + (t === (tab === 'shoots' ? 'general' : tab) ? ' selected' : '') + '>' + esc(label(t)) + '</option>').join('') + '</select></div>' + fld('w-who', 'Give all of it to', '<select id="w-who" class="e-select">' + people('') + '</select>'),
+      '<button class="e-btn" data-a="close">Cancel</button><button class="e-btn primary ml-auto" data-a="create">Add work</button>'); workList();
+  }
+  function workList() {
+    const s = shoots.find(x => x.id === $('w-shoot').value), had = s ? tasks.filter(t => t.shoot_id === s.id).map(t => t.title) : [], base = s ? s.end_date || s.event_date : today, from = base > today ? base : today;
+    $('w-list').innerHTML = WORK.map((w, i) => '<div class="flex gap-2 items-stretch"><label class="pick flex-1"><input type="checkbox" data-w="' + i + '"' + (had.includes(w[0]) ? ' disabled' : '') + '><span class="text-[13px] font-semibold text-white">' + w[0] + (had.includes(w[0]) ? ' <span class="e-sub">already added</span>' : '') + '</span></label><input type="date" class="e-input" style="width:150px" data-wd="' + i + '" value="' + ENT.addDays(from, w[3]) + '" aria-label="' + w[0] + ' due"></div>').join('');
+  }
+  async function ensure(ty) {      // make the ready-made stages the first time a pipeline is used
+    if (stagesOf(ty).length || !READY[ty]) return; const n = READY[ty][2];
+    const rows = await ENT.sb('enterprise_pipeline_stages', { method: 'POST', prefer: 'return=representation', body: n.map((name, i) => ({ workspace_id: W, pipeline_type: ty, name, sort_order: i + 1, is_terminal: i === n.length - 1 })) }); stages = stages.concat(rows || []);
+  }
+  async function createWork() {
+    const sid = $('w-shoot').value; if (!sid) throw new Error('Choose a shoot'); const picks = [...$('w-list').querySelectorAll('[data-w]:checked')].map(x => { const w = WORK[+x.dataset.w]; return { title: w[0], task_type: w[1], pipe: w[2], due: $('w-list').querySelector('[data-wd="' + x.dataset.w + '"]').value || null }; }), own = $('w-own').value.trim(), pipe = $('w-pipe').value;
+    if (own) picks.push({ title: own, task_type: ['photo', 'video', 'film', 'album'].includes(pipe) ? pipe : 'other', pipe, due: null }); if (!picks.length) throw new Error('Tick at least one thing to deliver');
+    for (const t of new Set(picks.map(p => p.pipe))) await ensure(t);
+    const rows = await ENT.sb('enterprise_production_tasks', { method: 'POST', prefer: 'return=representation', body: picks.map(p => ({ workspace_id: W, shoot_id: sid, title: p.title, task_type: p.task_type, stage_id: (stagesOf(p.pipe)[0] || {}).id || null, assigned_to: $('w-who').value || null, due_date: p.due, status: 'queued', created_by: me })) });
+    tasks = tasks.concat(rows || []); close(); render(); ENT.toast(picks.length + (picks.length === 1 ? ' piece' : ' pieces') + ' of work added', 'ok');
+  }
+
+  /* ---------- your own pipelines and stages ---------- */
+  function newPipe() {
+    const free = ORDER.filter(t => !stagesOf(t).length); panel = { k: 'pipe' };
+    show('New pipeline', 'Start from a ready-made one, or name your own', (free.length ? '<div><div class="e-label">Ready-made</div><div class="space-y-2">' + free.map(t => '<button class="tpl" data-tpl="' + t + '"><span class="text-[13px] font-bold text-white"><i class="ti ' + icon(t) + ' text-[#c9a96e]"></i> ' + esc(label(t)) + '</span><span class="block e-sub mt-1">' + READY[t][2].join(' → ') + '</span></button>').join('') + '</div></div>' : '') +
+      '<div class="e-card p-4 space-y-3"><div class="text-[13px] font-bold text-white">Your own</div>' + fld('p-name', 'Pipeline name', '<input id="p-name" class="e-input" maxlength="40" placeholder="e.g. Baby shoots, Prints">') + fld('p-stages', 'Stages, one per line. The last one means finished.', '<textarea id="p-stages" class="e-textarea" style="min-height:130px">To do\nDoing\nClient review\nDelivered</textarea>') + '</div>', '<button class="e-btn" data-a="close">Cancel</button><button class="e-btn primary ml-auto" data-a="mkpipe">Create pipeline</button>');
+  }
+  async function makePipe() {
+    const name = $('p-name').value.trim().replace(/\s+/g, ' '), names = [...new Set($('p-stages').value.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean))]; if (name.length < 2) throw new Error('Give the pipeline a name'); if (names.length < 2) throw new Error('Add at least two stages');
+    if (types().concat(ORDER).some(t => t.toLowerCase() === name.toLowerCase() || label(t).toLowerCase() === name.toLowerCase())) throw new Error('A pipeline with that name already exists');
+    try { const rows = await ENT.sb('enterprise_pipeline_stages', { method: 'POST', prefer: 'return=representation', body: names.map((n, i) => ({ workspace_id: W, pipeline_type: name, name: n, sort_order: i + 1, is_terminal: i === names.length - 1 })) }); stages = stages.concat(rows || []); }
+    catch (e) { throw /check constraint/i.test(e.message) ? new Error('Your own pipeline names need the pending database update. For now, use a ready-made one: you can rename all its stages.') : e; }
+    tab = name; close(); render(); ENT.toast('Pipeline created', 'ok');
+  }
+  function editStages() { panel = { k: 'stages', ty: tab, rows: stagesOf(tab).map(s => ({ id: s.id, name: s.name, last: s.is_terminal })), gone: [] }; if (!panel.rows.length) panel.rows = (READY[tab] ? READY[tab][2] : ['To do', 'Done']).map((n, i, a) => ({ name: n, last: i === a.length - 1 })); drawStages(); }
+  function drawStages() {
+    const p = panel, n = r => r.id ? tasks.filter(t => t.stage_id === r.id).length : 0;
+    show('Stages in ' + label(p.ty), 'Rename, reorder or add the steps your work goes through', '<div class="space-y-2">' + p.rows.map((r, i) => '<div class="stg"><span class="flex flex-col"><button class="text-[#8a8a8a] hover:text-white px-1" data-up="' + i + '"' + (i ? '' : ' disabled style="opacity:.25"') + ' aria-label="Move up"><i class="ti ti-chevron-up"></i></button><button class="text-[#8a8a8a] hover:text-white px-1" data-down="' + i + '"' + (i < p.rows.length - 1 ? '' : ' disabled style="opacity:.25"') + ' aria-label="Move down"><i class="ti ti-chevron-down"></i></button></span><input class="e-input" data-sn="' + i + '" maxlength="40" value="' + esc(r.name) + '" aria-label="Stage name"><button class="e-btn sm" data-last="' + i + '" title="Work here counts as finished" aria-pressed="' + r.last + '" style="' + (r.last ? 'color:var(--ok);border-color:rgba(74,222,128,.4)' : '') + '"><i class="ti ti-flag-check"></i></button>' + (n(r) ? '<span class="e-sub">' + n(r) + '</span>' : '') + (!r.id || isAdmin ? '<button class="e-btn sm danger" data-rm="' + i + '" aria-label="Remove stage"><i class="ti ti-x"></i></button>' : '') + '</div>').join('') + '</div><button class="e-btn sm" data-a="addstage"><i class="ti ti-plus"></i> Add stage</button><p class="e-sub" style="line-height:1.6"><i class="ti ti-flag-check text-[#4ade80]"></i> marks the step where work counts as finished. If you remove a stage, its work moves to the first stage.</p>',
+      (isAdmin && p.rows.some(r => r.id) ? '<button class="e-btn danger" data-a="delpipe">Delete pipeline</button>' : '') + '<button class="e-btn primary ml-auto" data-a="savestages">Save stages</button>');
+  }
+  async function saveStages() {
+    const p = panel, rows = p.rows.map(r => Object.assign({}, r, { name: r.name.trim() })); if (rows.some(r => !r.name)) throw new Error('Every stage needs a name'); if (new Set(rows.map(r => r.name.toLowerCase())).size !== rows.length) throw new Error('Two stages have the same name'); if (rows.length < 2) throw new Error('Keep at least two stages'); if (!rows.some(r => r.last)) throw new Error('Mark the stage where work is finished');
+    if (rows[0].last) throw new Error('The first stage cannot be the finished one');
+    const url = id => 'enterprise_pipeline_stages?id=eq.' + id;
+    try {
+      // Old names go first, so a new or renamed stage can use a name that has just become free.
+      const now = r => (stages.find(s => s.id === r.id) || {}).name, swap = rows.filter(r => r.id && now(r) !== r.name && rows.some(o => o !== r && o.name === now(r))); for (const r of swap) await ENT.sb(url(r.id), { method: 'PATCH', body: { name: '~' + r.id.slice(0, 30) } });
+      let first = rows[0].id; const moving = tasks.filter(t => p.gone.includes(t.stage_id));
+      if (p.gone.length && !first) { const r = await ENT.sb('enterprise_pipeline_stages', { method: 'POST', prefer: 'return=representation', body: [{ workspace_id: W, pipeline_type: p.ty, name: p.gone.some(id => (stages.find(s => s.id === id) || {}).name === rows[0].name) ? '~' + Date.now() : rows[0].name, sort_order: 1, is_terminal: false }] }); first = rows[0].id = r[0].id; stages.push(r[0]); }
+      if (moving.length) await ENT.sb('enterprise_production_tasks?stage_id=in.(' + p.gone.join(',') + ')', { method: 'PATCH', body: { stage_id: first, status: 'queued', completed_at: null } });
+      for (const id of p.gone) await ENT.sb(url(id), { method: 'DELETE' });
+      for (let i = 0; i < rows.length; i++) { const r = rows[i], s = stages.find(x => x.id === r.id); if (r.id && (!s || swap.includes(r) || s.name !== r.name || s.sort_order !== i + 1 || s.is_terminal !== r.last)) await ENT.sb(url(r.id), { method: 'PATCH', body: { name: r.name, sort_order: i + 1, is_terminal: r.last } }); }
+      const add = rows.map((r, i) => ({ r, i })).filter(x => !x.r.id); if (add.length) await ENT.sb('enterprise_pipeline_stages', { method: 'POST', body: add.map(x => ({ workspace_id: W, pipeline_type: p.ty, name: x.r.name, sort_order: x.i + 1, is_terminal: x.r.last })) });
+      // Work already sitting in a stage follows its finished mark.
+      for (const r of rows) { const s = stages.find(x => x.id === r.id); if (s && s.is_terminal !== r.last && tasks.some(t => t.stage_id === r.id)) await ENT.sb('enterprise_production_tasks?stage_id=eq.' + r.id, { method: 'PATCH', body: r.last ? { status: 'complete', completed_at: new Date().toISOString() } : { status: 'in_progress', completed_at: null } }); }
+      close(); ENT.toast('Stages saved', 'ok');
+    } finally { await again(); }
+  }
+  async function again() { [stages, tasks] = await Promise.all([ENT.sb('enterprise_pipeline_stages?workspace_id=eq.' + W + '&select=*&order=sort_order.asc&limit=500'), ENT.sb('enterprise_production_tasks?workspace_id=eq.' + W + '&select=*&order=created_at.asc&limit=3000')]); render(); }
+
+  $('dr').addEventListener('input', e => { if (e.target.dataset.sn != null) panel.rows[+e.target.dataset.sn].name = e.target.value; });
+  $('dr').addEventListener('change', e => { if (e.target.id === 'w-shoot') workList(); });
+  $('dr').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || !panel) return; const d = b.dataset, r = panel.rows;
+    if (d.task) return openTask(d.task);
+    if (d.up != null || d.down != null) { const i = +(d.up != null ? d.up : d.down), j = d.up != null ? i - 1 : i + 1; [r[i], r[j]] = [r[j], r[i]]; return drawStages(); }
+    if (d.last != null) { r[+d.last].last = !r[+d.last].last; return drawStages(); }
+    if (d.rm != null) { const x = r.splice(+d.rm, 1)[0]; if (x.id) panel.gone.push(x.id); return drawStages(); }
+    if (!d.a && !d.tpl) return; const id = panel.id, t = tasks.find(x => x.id === id);
+    if (d.a === 'close') return close(); if (d.a === 'addstage') { r.splice(Math.max(1, r.length - 1), 0, { name: '', last: false }); drawStages(); return $('dr-body').querySelector('[data-sn="' + Math.max(1, r.length - 2) + '"]').focus(); }
+    if (d.a === 'full') return ENT.go('shoots.html?id=' + id); if (d.a === 'toshoot') return ENT.go('shoots.html?id=' + t.shoot_id); if (d.a === 'more') return addWork(id);
+    b.disabled = true;
+    try {
+      if (d.tpl) { await ensure(d.tpl); tab = d.tpl; close(); render(); ENT.toast(label(d.tpl) + ' pipeline is ready', 'ok'); }
+      if (d.a === 'mkpipe') await makePipe(); if (d.a === 'create') await createWork(); if (d.a === 'savestages') await saveStages();
+      if (d.a === 'delpipe') { const ty = panel.ty, n = tasks.filter(x => typeOf(x) === ty).length; if (n) throw new Error('Move or delete the ' + n + ' piece' + (n === 1 ? '' : 's') + ' of work in it first'); if (await ENT.confirm('Its stages will be removed.', { title: 'Delete the ' + label(ty) + ' pipeline?', danger: true, ok: 'Delete' })) { await ENT.sb('enterprise_pipeline_stages?workspace_id=eq.' + W + '&pipeline_type=eq.' + ENT.q(ty), { method: 'DELETE' }); stages = stages.filter(s => s.pipeline_type !== ty); tab = 'shoots'; close(); render(); } }
+      if (d.a === 'save') {
+        const col = $('t-col').value, moved = colOf(t, colsOf(typeOf(t))) !== col, hold = $('t-hold').checked, body = { notes: $('t-notes').value.trim() || null, assigned_to: $('t-who').value || null }; if (lead) { body.title = $('t-title').value.trim(); body.due_date = $('t-due').value || null; if (!body.title) throw new Error('Give this work a name'); }
+        if (moved || (t.status === 'blocked' && !hold)) Object.assign(body, placing(col)); if (hold && body.status !== 'complete' && !done(t)) body.status = 'blocked'; const fin = !done(t) && body.status === 'complete';
+        await saveTask(t, body); close(); render(); fin ? await maybeDelivered(t) : ENT.toast('Saved', 'ok');
+      }
+      if (d.a === 'del' && await ENT.confirm('“' + t.title + '” will be removed from this shoot.', { title: 'Delete this work?', danger: true, ok: 'Delete' })) { await ENT.sb('enterprise_production_tasks?id=eq.' + t.id, { method: 'DELETE' }); tasks = tasks.filter(x => x !== t); close(); render(); ENT.toast('Deleted'); }
+    } catch (x) { ENT.toast(x.message, 'err'); } b.disabled = false;
+  });
+
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; render(); } };
+  $('q').addEventListener('input', ENT.debounce(e => { q = e.target.value; render(); }, 150)); $('pf').onchange = e => { person = e.target.value; render(); }; $('late').onclick = () => { late = !late; render(); };
+  $('newpipe').onclick = newPipe; $('addwork').onclick = () => addWork(''); $('stages').onclick = editStages;
+  load();
+})();
+</script>
+</body>
+</html>
