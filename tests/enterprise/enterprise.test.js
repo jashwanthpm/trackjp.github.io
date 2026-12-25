@@ -94,7 +94,7 @@ test('shell: shows who you are, role-aware menu, and loads the overview', async 
   await until(() => p.$('me-role').textContent === 'Owner');
   assert.equal(p.$('me-name').textContent, 'Olivia Owner');
   assert.equal(p.$('me-ws').textContent, 'Acme Weddings');
-  assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
+  assert.match(p.$('view').getAttribute('src'), /dashboard\.html\?v=\w+$/);
   const hid = [...p.d.querySelectorAll('[data-perm]')].filter(e => e.style.display === 'none').map(e => e.getAttribute('href'));
   assert.deepEqual(hid, ['my-shoots.html'], 'owner sees every menu item except My Shoots, which is for crew');
   for (const h of ['shoots.html', 'shooters.html']) assert.ok(p.d.querySelector('[data-perm][href="' + h + '"]'), h + ' is in the menu');
@@ -108,16 +108,16 @@ test('shell: a shooter only sees what their role allows', async () => {
   const hidden = [...p.d.querySelectorAll('[data-perm]')].filter(e => e.style.display === 'none').map(e => e.getAttribute('href'));
   for (const h of ['leads.html', 'forms.html', 'invoices.html', 'team.html', 'dashboard.html', 'shoots.html', 'shooters.html']) assert.ok(hidden.includes(h), h + ' hidden');
   assert.ok(!hidden.includes('my-shoots.html'), 'crew see My Shoots');
-  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html$/, 'lands on their own shoots, not the money dashboard');
+  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html\?v=\w+$/, 'lands on their own shoots, not the money dashboard');
   p.w.ENT_SHELL.go('leads.html');
-  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html$/, 'typing a forbidden page in the URL does not open it');
+  assert.match(p.$('view').getAttribute('src'), /my-shoots\.html\?v=\w+$/, 'typing a forbidden page in the URL does not open it');
 });
 test('shell: deep links only open pages from the allow-list', async () => {
   const p = await open('enterprise/index.html', { url: 'https://sakkhi.co.in/enterprise/#leads.html%3Fid%3Dl2' });
   await until(() => p.$('me-role').textContent === 'Owner');
-  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l2$/);
-  p.w.ENT_SHELL.go('https://evil.example/x.html'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
-  p.w.ENT_SHELL.go('javascript:alert(1)'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
+  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l2&v=\w+$/);
+  p.w.ENT_SHELL.go('https://evil.example/x.html'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html\?v=\w+$/);
+  p.w.ENT_SHELL.go('javascript:alert(1)'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html\?v=\w+$/);
 });
 test('shell: notifications combine saved alerts with live overdue invoices and follow-ups', async () => {
   const p = await open('enterprise/index.html');
@@ -131,7 +131,7 @@ test('shell: notifications combine saved alerts with live overdue invoices and f
   const first = [...p.$('bell-list').querySelectorAll('button')].find(b => /Priya Nair/.test(b.textContent));
   p.click(first);
   await until(() => p.$('bell-dot').textContent === '3');
-  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l1$/);
+  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l1&v=\w+$/);
   assert.ok(p.db.calls.some(c => c.path === 'rpc/enterprise_mark_notifications_read' && c.body.p_ids[0] === 'n1'));
   p.click(p.$('mark-all'));
   await until(() => p.$('bell-dot').textContent === '2', 2000);     // only the two live alerts remain
@@ -144,7 +144,7 @@ test('shell: global search finds leads, clients and invoices, and opens them', a
   await until(() => p.$('gs-pop').classList.contains('open') && /Priya Nair/.test(p.$('gs-pop').textContent), 2500);
   assert.match(p.$('gs-pop').textContent, /Leads/); assert.match(p.$('gs-pop').textContent, /Clients/); assert.match(p.$('gs-pop').textContent, /Priya Nair Studio/);
   p.click(p.$('gs-pop').querySelector('[data-go^="leads.html?id=l1"]'));
-  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l1$/);
+  assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l1&v=\w+$/);
   assert.equal(p.$('gs').value, '');
   p.type(p.$('gs'), 'INV-00'); await until(() => /INV-001/.test(p.$('gs-pop').textContent), 2500);
   p.type(p.$('gs'), 'zzzz'); await until(() => /No matches/.test(p.$('gs-pop').textContent), 2500);
@@ -791,10 +791,10 @@ test('public invoice: drafts, unknown and malformed links show a clear page', as
 });
 test('shell: search and alerts jump straight to the invoice or client', async () => {
   const p = await open('enterprise/index.html'); await until(() => p.$('me-role').textContent === 'Owner');
-  p.type(p.$('gs'), 'INV-001'); await until(() => /INV-001/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="invoices.html?id=i1"]')); assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1$/);
-  p.type(p.$('gs'), 'acme'); await until(() => /Acme Corp/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="clients.html?id=c2"]')); assert.match(p.$('view').getAttribute('src'), /clients\.html\?id=c2$/);
+  p.type(p.$('gs'), 'INV-001'); await until(() => /INV-001/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="invoices.html?id=i1"]')); assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1&v=\w+$/);
+  p.type(p.$('gs'), 'acme'); await until(() => /Acme Corp/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="clients.html?id=c2"]')); assert.match(p.$('view').getAttribute('src'), /clients\.html\?id=c2&v=\w+$/);
   p.click(p.$('bell')); await until(() => /Invoice INV-001 is overdue/.test(p.$('bell-list').textContent)); p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /INV-001/.test(b.textContent)));
-  assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1$/);
+  assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1&v=\w+$/);
 });
 
 /* ======================= Shoots and crew ======================= */
@@ -956,10 +956,10 @@ test('my shoots: days away, and a login that is not linked yet', async () => {
 test('shell: search finds shoots and crew, and an alert warns about shoots with nobody booked', async () => {
   const db = crewDb(); db.tables.enterprise_events.push(crewEv('evs', 'Soon Unstaffed', day(3)), crewEv('evt', 'Soon Staffed', day(4))); db.tables.enterprise_shoot_assignments.push(crewAsg('a9', 'evt', 'cr1'));
   const p = await open('enterprise/index.html', { db }); await until(() => p.$('me-role').textContent === 'Owner');
-  p.type(p.$('gs'), 'sharma'); await until(() => /Sharma Wedding/.test(p.$('gs-pop').textContent), 2500); assert.match(p.$('gs-pop').textContent, /Shoots/); p.click(p.$('gs-pop').querySelector('[data-go="shoots.html?id=ev1"]')); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=ev1$/);
-  p.type(p.$('gs'), 'sam shoo'); await until(() => /Sam Shooter/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go="shooters.html?id=cr1"]')); assert.match(p.$('view').getAttribute('src'), /shooters\.html\?id=cr1$/);
+  p.type(p.$('gs'), 'sharma'); await until(() => /Sharma Wedding/.test(p.$('gs-pop').textContent), 2500); assert.match(p.$('gs-pop').textContent, /Shoots/); p.click(p.$('gs-pop').querySelector('[data-go="shoots.html?id=ev1"]')); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=ev1&v=\w+$/);
+  p.type(p.$('gs'), 'sam shoo'); await until(() => /Sam Shooter/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go="shooters.html?id=cr1"]')); assert.match(p.$('view').getAttribute('src'), /shooters\.html\?id=cr1&v=\w+$/);
   p.click(p.$('bell')); await until(() => /No crew booked for Soon Unstaffed/.test(p.$('bell-list').textContent)); assert.ok(!/Soon Staffed/.test(p.$('bell-list').textContent) && !/Sharma Wedding/.test(p.$('bell-list').textContent), 'only unstaffed shoots in the next 7 days');
-  p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /Soon Unstaffed/.test(b.textContent))); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=evs$/);
+  p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /Soon Unstaffed/.test(b.textContent))); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=evs&v=\w+$/);
   const f = await open('enterprise/index.html', Object.assign({ db }, FIN)); await until(() => f.$('me-role').textContent === 'Accounts'); f.click(f.$('bell')); await wait(250); assert.ok(!/No crew booked/.test(f.$('bell-list').textContent), 'booking crew is not finance\'s job');
 });
 test('dashboard and leads: shoots show up, and a won lead can be booked', async () => {

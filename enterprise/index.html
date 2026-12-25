@@ -162,12 +162,14 @@
       document.querySelectorAll('#nav .nav-link').forEach(a => a.classList.toggle('on', a.getAttribute('href') === base));
     }
     const home = () => ENT.can(ctx.role, 'dashboard') ? 'dashboard.html' : ENT.can(ctx.role, 'myshoots') ? 'my-shoots.html' : 'calendar.html';
+    // Changes with every publish, so nobody is shown an older copy of a page that their browser kept.
+    const BUILD = (Date.parse(document.lastModified) || Date.now()).toString(36);
     function go(page) {
       if (!PAGE_OK.test(page)) page = home();
       const link = [...document.querySelectorAll('#nav .nav-link')].find(a => a.getAttribute('href') === page.split('?')[0]);
       if (link && link.dataset.perm && !ENT.can(ctx.role, link.dataset.perm)) page = home();
       activate(page);
-      $('view').src = page;
+      $('view').src = page + (page.includes('?') ? '&' : '?') + 'v=' + BUILD;
       history.replaceState(null, '', '#' + page);
       closeSide(); closePops();
     }
