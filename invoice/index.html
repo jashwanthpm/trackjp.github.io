@@ -8,14 +8,14 @@
   <title>Your invoice</title>
   <link rel="icon" type="image/png" href="/sakkhi%20300px.png">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>*{box-sizing:border-box;margin:0;padding:0}body{background:#050505;color:#a3a3a3;font:14px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;padding:14px}.msg{max-width:460px;margin:12vh auto;text-align:center}.msg h1{color:#fff;font-size:24px;margin-top:10px}</style>
+  <style>*{box-sizing:border-box;margin:0;padding:0}body{background:#050505;color:#a3a3a3;font:14px/1.65 'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;padding:14px}#paper{display:none}@media print{#out,.msg{display:none!important}#paper{display:block}body{padding:0;min-height:0}}.msg{max-width:460px;margin:12vh auto;text-align:center}.msg h1{color:#fff;font-size:24px;margin-top:10px}</style>
 </head>
 <body>
-  <div id="out" hidden></div>
+  <style id="inv-css"></style><div id="out" hidden></div><div id="paper"></div>
   <div class="msg" id="gone" style="display:none"><h1>This invoice isn't available</h1><p>The link may be incomplete or no longer valid. Please ask the studio to send it again.</p></div>
   <div class="msg" id="load"><p>Loading...</p></div>
   <script src="../enterprise/assets/invoice.js"></script>
-  <script src="../enterprise/assets/invoice-view.js"></script>
+  <script src="../enterprise/assets/invoice-view.js?v=7"></script>
   <script>
   (function () {
     var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
@@ -28,7 +28,7 @@
       .then(function (d) {
         if (!d || !d.invoice) return gone();
         document.title = 'Invoice ' + d.invoice.number + ' \u00b7 ' + ((d.studio || {}).name || '');
-        IV.render($('out'), d);
+        IV.render($('out'), d); $('inv-css').textContent = INV.CSS; $('paper').innerHTML = INV.render(d);
         $('load').style.display = 'none'; $('out').hidden = false;
         if (p.get('print') === '1') setTimeout(function () { window.print(); }, 400);
       })

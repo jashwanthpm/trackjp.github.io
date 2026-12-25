@@ -11,6 +11,7 @@ function makeDb(seed) {
     if (op === 'neq') return String(v) !== arg;
     if (op === 'lt') return v != null && v < arg;
     if (op === 'lte') return v != null && v <= arg;
+    if (op === 'gt') return v != null && Number(v) > Number(arg);
     if (op === 'gte') return v != null && v >= arg;
     if (op === 'ilike') return v != null && new RegExp('^' + decodeURIComponent(arg).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i').test(String(v));
     if (op === 'is') return arg === 'null' ? v == null : String(v) === arg;
@@ -37,6 +38,7 @@ function makeDb(seed) {
   function invoiceRules(row) {
     const items = Array.isArray(row.items) ? row.items : []; if (items.length > 100) fail('An invoice can have at most 100 line items.');
     items.forEach(i => { const q = Number(i.qty || 0), r = Number(i.rate || 0); if (isNaN(q) || isNaN(r) || q < 0 || r < 0) fail('Invoice line items are not valid.'); });
+    row.events = row.events || []; row.schedule = row.schedule || []; if (row.schedule.reduce((t, p) => t + Number(p.percent || 0), 0) > 100) fail('The payment plan adds up to more than 100%.');
     const discount = Number(row.discount || 0), rate = Number(row.tax_rate || 0), paid = Number(row.amount_paid || 0), sub = INV.calc(items, 0, 0).subtotal;
     if (discount < 0 || discount > sub) fail('Discount cannot be more than the invoice subtotal.'); if (rate < 0 || rate > 100) fail('Tax rate must be between 0 and 100.');
     const c = INV.calc(items, discount, rate); Object.assign(row, { subtotal: c.subtotal, tax: c.tax, total: c.total, discount, tax_rate: rate, amount_paid: paid, items });
@@ -44,9 +46,23 @@ function makeDb(seed) {
     if (['issued', 'part_paid', 'paid', 'overdue'].includes(row.status)) { if (row.total < paid) fail('The total cannot be lower than the payments already received (' + paid + ').');
       row.status = row.total > 0 && paid >= row.total ? 'paid' : paid > 0 ? 'part_paid' : 'issued'; if (!row.issued_at) row.issued_at = new Date().toISOString(); }
   }
+  // Every quotation, invoice and shoot belongs to a job (tested for real in db/test-workflow.sql).
+  const T = n => db.tables[n] = db.tables[n] || [];
+  ['enterprise_pricing', 'enterprise_projects', 'enterprise_workflow_stages'].forEach(T);
+  const RANKS = ['enquiry', 'lead', 'quote', 'invoice', 'approval', 'crew', 'data', 'work', 'done'];
+  if (db.tables.enterprise_workspaces) db.tables.enterprise_workspaces.forEach(w => ['Enquiry', 'Lead', 'Quotation', 'Invoice', 'Client approval', 'Shoot & team', 'Data collection', 'Deliverables', 'Done'].forEach((name, i) => T('enterprise_workflow_stages').push({ id: w.id + '-s' + i, workspace_id: w.id, name, sort_order: i + 1, key: RANKS[i], client_visible: i > 1 })));
+  const project = (ws, o) => { const st = T('enterprise_workflow_stages').find(s => s.workspace_id === ws); const p = Object.assign({ id: id(), workspace_id: ws, title: 'New job', client_id: null, lead_id: null, stage_id: st && st.id, auto_rank: 1, state: 'open', share_token: hex(32), share_on: true, show_team: true, show_payment: true, approved_at: null, approved_by: null, links: [], note: null, viewed_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, o); T('enterprise_projects').push(p); return p; };
+  const joinJob = (path, row) => { if (row.project_id) return; const q = row.quote_id && T('enterprise_quotes').find(x => x.id === row.quote_id), sh = row.shoot_id && T('enterprise_events').find(x => x.id === row.shoot_id), l = row.lead_id && T('enterprise_projects').find(x => x.lead_id === row.lead_id);
+    const c = db.tables.enterprise_clients.find(x => x.id === row.client_id); row.project_id = (q && q.project_id) || (sh && sh.project_id) || (l && l.id) || project(row.workspace_id, { title: [c && c.name, row.title || row.invoice_number].filter(Boolean).join(' · '), client_id: row.client_id || null }).id; };
+  function bookPaid(inv) {
+    if (inv.shoots_made || !(inv.amount_paid > 0)) return; const evs = (inv.events || []).filter(e => /^\d{4}-\d\d-\d\d$/.test(e.date || '')); if (!evs.length) return; joinJob('', inv); const c = db.tables.enterprise_clients.find(x => x.id === inv.client_id);
+    evs.forEach(e => { if (db.tables.enterprise_events.some(x => x.project_id === inv.project_id && x.event_date === e.date)) return; const n = Object.values(e.crew || {}).reduce((t, x) => t + Number(x), 0);
+      const row = { id: id(), workspace_id: inv.workspace_id, project_id: inv.project_id, client_id: inv.client_id, title: [c && c.name, e.name].filter(Boolean).join(' · '), event_type: e.name, event_date: e.date, location: e.venue || null, fee: Math.round(inv.total / evs.length), crew_needed: n || 2, requirements: e.crew || {}, status: 'booked', notes: 'Booked from ' + inv.invoice_number, created_at: new Date().toISOString() }; db.tables.enterprise_events.push(row); if (!inv.shoot_id) inv.shoot_id = row.id; });
+    inv.shoots_made = true;
+  }
   const syncPaid = invId => { const inv = db.tables.enterprise_invoices.find(x => x.id === invId); if (!inv) return;
-    inv.amount_paid = db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === invId).reduce((s, p) => s + Number(p.amount), 0); invoiceRules(inv); };
-  const hex = n => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    inv.amount_paid = db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === invId).reduce((s, p) => s + Number(p.amount), 0); invoiceRules(inv); bookPaid(inv); };
+  function hex(n) { return Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join(''); }
 
   // Link names (the database enforces these for real; see db/test-formstudio.sql)
   const RESERVED = ['admin', 'api', 'app', 'enterprise', 'booking', 'ledger', 'invoice', 'invoices', 'enquiry', 'enquiries', 'login', 'logout', 'signup', 'sakkhi', 'support', 'help', 'www', 'static', 'assets', 'settings', 'dashboard', 'shooters', 'solo', 'mcp', 'connect', 'docs', 'meeting', 'quotation', 'notifications', 'privacy', 'terms', 'about', 'contact', 'pricing', 'blog', 'test', 'demo', 'null', 'undefined'];
@@ -99,9 +115,18 @@ function makeDb(seed) {
       do { w.invoice_counter = (w.invoice_counter || 0) + 1; c = (w.invoice_prefix || 'INV') + '-' + String(w.invoice_counter).padStart(4, '0'); } while (db.tables.enterprise_invoices.some(i => i.workspace_id === w.id && i.invoice_number === c)); return c; },
     enterprise_get_public_invoice: a => { const i = db.tables.enterprise_invoices.find(x => x.share_token === a.p_token && x.status !== 'draft'); if (!i) return null;
       const w = db.tables.enterprise_workspaces.find(x => x.id === i.workspace_id), c = db.tables.enterprise_clients.find(x => x.id === i.client_id);
-      return { invoice: { number: i.invoice_number, status: i.status, issued_at: i.issued_at, due_date: i.due_date, items: i.items, subtotal: i.subtotal, discount: i.discount, tax_rate: i.tax_rate, tax: i.tax, total: i.total, amount_paid: i.amount_paid, terms: i.terms, notes: i.notes },
-        studio: { name: w.name, phone: w.phone, email: w.email, address: w.address, gstin: w.gstin, logo: w.logo_url, currency: w.currency, bank: w.bank_details }, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null,
+      return { invoice: { number: i.invoice_number, status: i.status, issued_at: i.issued_at, due_date: i.due_date, items: i.items, subtotal: i.subtotal, discount: i.discount, tax_rate: i.tax_rate, tax: i.tax, total: i.total, amount_paid: i.amount_paid, terms: i.terms, notes: i.notes, events: i.events || [], schedule: i.schedule || [], theme: i.theme || 'gold' },
+        studio: { name: w.name, phone: w.phone, email: w.email, address: w.address, gstin: w.gstin, logo: w.logo_url, currency: w.currency, bank: w.bank_details, instagram: w.instagram || null }, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null,
         payments: db.tables.enterprise_invoice_payments.filter(p => p.invoice_id === i.id).map(p => ({ amount: p.amount, paid_at: p.paid_at, method: p.method })) }; },
+    enterprise_leave_company: (a, who) => { const M = db.tables.enterprise_workspace_members, m = M.find(x => x.workspace_id === a.p_workspace_id && x.user_id === who); if (!m) fail('You are not part of this company.'); if (m.role === 'owner') fail('The owner cannot leave the company.'); M.splice(M.indexOf(m), 1); return null; },
+    enterprise_get_tracking: a => { const p = T('enterprise_projects').find(x => x.share_token === a.p_token && x.share_on && x.state === 'open'); if (!p) return null; const w = db.tables.enterprise_workspaces.find(x => x.id === p.workspace_id), S = T('enterprise_workflow_stages').filter(s => s.workspace_id === w.id).sort((x, y) => x.sort_order - y.sort_order), cur = (S.find(s => s.id === p.stage_id) || S[0]).sort_order;
+      const evs = db.tables.enterprise_events.filter(e => e.project_id === p.id && e.status !== 'cancelled'), inv = db.tables.enterprise_invoices.filter(i => i.project_id === p.id && !['draft', 'void'].includes(i.status)), l = db.tables.enterprise_leads.find(x => x.id === p.lead_id), c = db.tables.enterprise_clients.find(x => x.id === p.client_id);
+      return { title: p.title, client: (c && c.name) || (l && l.contact_name) || null, note: p.note, approved_at: p.approved_at, approved_by: p.approved_by, can_approve: !p.approved_at && inv.length > 0, studio: { name: w.name, logo: w.logo_url, phone: w.phone, email: w.email, instagram: w.instagram || null, currency: w.currency },
+        stages: S.filter(s => s.client_visible).map(s => ({ name: s.name, key: s.key, state: s.sort_order < cur || (s.sort_order === cur && s.key === 'done') ? 'done' : s.sort_order === cur ? 'now' : 'next' })),
+        events: evs.map(e => ({ title: e.event_type || e.title, date: e.event_date, end_date: e.end_date || null, start_time: e.start_time || null, location: e.location, status: e.status, team: p.show_team ? db.tables.enterprise_shoot_assignments.filter(x => x.shoot_id === e.id && x.status !== 'declined').map(x => ({ name: db.tables.enterprise_crew.find(y => y.id === x.crew_id).name, role: x.assignment_role, confirmed: x.status === 'confirmed' })) : null })),
+        payment: p.show_payment ? { total: inv.reduce((t, i) => t + i.total, 0), paid: inv.reduce((t, i) => t + i.amount_paid, 0), invoices: inv.map(i => ({ number: i.invoice_number, total: i.total, paid: i.amount_paid, due_date: i.due_date, status: i.status, token: i.share_token })) } : null,
+        deliverables: db.tables.enterprise_production_tasks.filter(t => evs.some(e => e.id === t.shoot_id)).map(t => ({ title: t.title, status: t.status, due_date: t.due_date, link: t.delivery_link || null, stage: (db.tables.enterprise_pipeline_stages.find(s => s.id === t.stage_id) || {}).name || null })), links: p.links }; },
+    enterprise_client_approve: a => { const p = T('enterprise_projects').find(x => x.share_token === a.p_token); if (!p) fail('This link is not valid.'); if (p.approved_at) return p.approved_at; if (String(a.p_name || '').trim().length < 2) fail('Please type your name to approve.'); p.approved_at = new Date().toISOString(); p.approved_by = a.p_name.trim(); return p.approved_at; },
     enterprise_crew_conflicts: (a, who) => { const ev = db.tables.enterprise_events.find(e => e.id === a.p_event_id); if (!ev) fail('not allowed'); needRole(who, ev.workspace_id, ['owner', 'admin', 'manager']); return conflictsFor(ev, a.p_crew_id); },
     enterprise_assign_crew: (a, who) => { const ev = db.tables.enterprise_events.find(e => e.id === a.p_event_id); if (!ev) fail('not allowed'); needRole(who, ev.workspace_id, ['owner', 'admin', 'manager']);
       const c = db.tables.enterprise_crew.find(x => x.id === a.p_crew_id && x.workspace_id === ev.workspace_id); if (!c) fail('Crew member not found.'); if (!c.active) fail('This person is marked as not active.'); if (ev.status === 'cancelled') fail('This shoot is cancelled.');
@@ -166,20 +191,24 @@ function makeDb(seed) {
       return reply(200, JSON.parse(JSON.stringify(rows)));
     }
     if (method === 'POST' && ['enterprise_events', 'enterprise_crew', 'enterprise_crew_unavailability'].includes(path)) { try { const row = { id: id(), created_at: new Date().toISOString(), ...(path === 'enterprise_events' ? { status: 'booked', fee: 0 } : path === 'enterprise_crew' ? { active: true, skills: [], role: 'crew', payout_rate: 0 } : {}), ...body };
-      if (path === 'enterprise_events') eventCheck(row); if (path === 'enterprise_crew') crewCheck(row, null); if (path === 'enterprise_crew_unavailability' && row.to_date < row.from_date) fail('new row violates check constraint');
+      if (path === 'enterprise_events') { eventCheck(row); joinJob(path, row); } if (path === 'enterprise_crew') crewCheck(row, null); if (path === 'enterprise_crew_unavailability' && row.to_date < row.from_date) fail('new row violates check constraint');
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
     if (method === 'POST' && path === 'enterprise_invoices') { try { const dupe = table.some(i => i.workspace_id === body.workspace_id && i.invoice_number === body.invoice_number); if (dupe) return reply(409, { message: 'duplicate key value violates unique constraint "enterprise_invoices_workspace_id_invoice_number_key"' });
-      const row = { id: id(), created_at: new Date().toISOString(), share_token: hex(24), amount_paid: 0, sent_at: null, ...body }; invoiceRules(row); table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(400, { message: e.message }); } }
+      const row = { id: id(), created_at: new Date().toISOString(), share_token: hex(24), amount_paid: 0, sent_at: null, ...body }; invoiceRules(row); joinJob(path, row); table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [JSON.parse(JSON.stringify(row))] : null); } catch (e) { return reply(400, { message: e.message }); } }
     if (method === 'POST' && path === 'enterprise_invoice_payments') { try { const inv = db.tables.enterprise_invoices.find(x => x.id === body.invoice_id); if (!inv || inv.workspace_id !== body.workspace_id) fail('Invoice not found.');
       if (inv.status === 'draft') fail('Issue the invoice before recording a payment.'); if (inv.status === 'void') fail('This invoice is void.');
       const row = { id: id(), paid_at: new Date().toISOString(), ...body }; table.push(row); syncPaid(inv.id);
       db.tables.enterprise_notifications.push({ id: id(), workspace_id: body.workspace_id, kind: 'invoice', title: 'Payment received for ' + inv.invoice_number, body: INV.money(body.amount).replace(/\.00$/, '') + (body.method ? ' via ' + body.method : ''), link: 'invoices.html?id=' + inv.id, read_by: [], created_at: new Date().toISOString() });
       return reply(201, null); } catch (e) { return reply(400, { message: e.message }); } }
+    if (method === 'POST' && u.searchParams.get('on_conflict')) { const k = u.searchParams.get('on_conflict'), hit = table.find(r => r[k] === body[k]); if (hit) Object.assign(hit, body); else table.push({ ...body }); return reply(201, null); }
+    if (method === 'POST' && path === 'enterprise_workspace_members') { const email = String(body.email).trim().toLowerCase(), known = (db.logins || {})[email]; if (table.some(m => m.workspace_id === body.workspace_id && m.email === email)) return reply(409, { message: 'duplicate key value violates unique constraint' });
+      const row = { id: id(), status: 'invited', user_id: null, created_at: new Date().toISOString(), ...body, email }; if (known) Object.assign(row, { user_id: known, status: 'active' }); table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }
     if (method === 'POST' && Array.isArray(body)) { const add = body.map(b => ({ id: id(), created_at: new Date().toISOString(), ...b }));      // several rows at once: all or nothing
       if (path === 'enterprise_pipeline_stages') { if (db.oldTypes && add.some(r => !['photo', 'video', 'film', 'album', 'general'].includes(r.pipeline_type))) return reply(400, { message: 'new row for relation "enterprise_pipeline_stages" violates check constraint "enterprise_pipeline_stages_pipeline_type_check"' });
         if (add.some(r => table.some(x => x.pipeline_type === r.pipeline_type && x.name === r.name))) return reply(409, { message: 'duplicate key value violates unique constraint' }); }
       table.push(...add); return reply(201, (opts.headers.Prefer || '').includes('representation') ? JSON.parse(JSON.stringify(add)) : null); }
     if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_inquiry_forms') { Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!', slug: null, config: null }, body); try { assignSlug(row); configCheck(row.config); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
+      if (path === 'enterprise_quotes') joinJob(path, row); if (path === 'enterprise_leads') project(row.workspace_id, { lead_id: row.id, title: [row.contact_name, row.event_type].filter(Boolean).join(' · ') });
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }
     if (method === 'PATCH') { const hit = filterRows(table, params);
       if (path === 'enterprise_pipeline_stages' && body.name && hit.some(h => table.some(x => x !== h && x.pipeline_type === h.pipeline_type && x.name === body.name))) return reply(409, { message: 'duplicate key value violates unique constraint' });
@@ -188,6 +217,6 @@ function makeDb(seed) {
     if (method === 'DELETE') { const gone = filterRows(table, params); gone.forEach(r => table.splice(table.indexOf(r), 1)); if (path === 'enterprise_invoice_payments') gone.forEach(p => syncPaid(p.invoice_id)); if (path === 'enterprise_events') gone.forEach(e => { db.tables.enterprise_shoot_assignments = db.tables.enterprise_shoot_assignments.filter(a => a.shoot_id !== e.id); }); if (path === 'enterprise_crew') gone.forEach(c => { db.tables.enterprise_shoot_assignments = db.tables.enterprise_shoot_assignments.filter(a => a.crew_id !== c.id); }); return reply(204, null); }
     return reply(405, { message: 'method' });
   };
-  return db;
+  db.project = project; return db;
 }
 module.exports = { makeDb };

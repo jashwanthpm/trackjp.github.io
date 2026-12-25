@@ -6,7 +6,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>
     .bar{height:5px;border-radius:99px;background:#1c1c1c;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
     .stg{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
@@ -17,7 +17,7 @@
 <body class="ent">
 <div class="px-4 sm:px-8 py-7 max-w-[1500px] mx-auto">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-    <div><h1 class="e-h1">Production Pipelines</h1><p class="e-sub mt-1" id="sub">From the shoot day to the final delivery.</p></div>
+    <div><h1 class="e-h1">Editing Work</h1><p class="e-sub mt-1" id="sub">Photos, films and albums your editors are working on.</p></div>
     <div class="flex gap-2 flex-wrap"><button class="e-btn hidden" id="newpipe"><i class="ti ti-layout-kanban"></i> New pipeline</button><button class="e-btn primary hidden" id="addwork"><i class="ti ti-plus"></i> Add work</button></div>
   </div>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="kpis"></div>
@@ -36,7 +36,7 @@
   <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="dr-body"></div>
   <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
 </aside>
-<script src="assets/ent.js?v=6"></script>
+<script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc, ctx = await ENT.init();

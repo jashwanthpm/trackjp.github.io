@@ -63,7 +63,7 @@ do $$ declare l record; n record; begin
   assert l.contact_name = 'Priya Nair' and l.contact_email = 'priya@example.com', 'lead stored with cleaned email';
   assert l.budget = 150000, 'budget parsed from "₹1,50,000": got ' || l.budget;
   assert l.event_date = date '2027-02-14' and l.status = 'new' and l.source = 'Enquiry form' and l.form_id is not null, 'lead fields';
-  select * into n from enterprise_notifications;
+  select * into n from enterprise_notifications where kind = 'lead';
   assert n.kind = 'lead' and n.title = 'New enquiry from Priya Nair' and n.link = 'leads.html?id=' || l.id, 'notification created with deep link';
   raise notice 'ok  lead + notification stored correctly (budget %, link %)', l.budget, n.link;
 end $$;
@@ -121,7 +121,7 @@ reset role;
 set role authenticated; select set_config('request.jwt.claim.sub', :'shooter', false);
 do $$ begin
   assert (select count(*) from enterprise_leads) = 0, 'shooter must not see leads';
-  assert (select count(*) from enterprise_notifications) = 0, 'shooter must not see lead notifications';
+  assert (select count(*) from enterprise_notifications where kind = 'lead') = 0, 'shooter must not see lead notifications';
   assert (select count(*) from enterprise_inquiry_forms) = 0, 'shooter must not see forms';
   raise notice 'ok  shooter sees NO leads, forms or lead notifications';
 end $$;

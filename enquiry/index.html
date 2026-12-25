@@ -57,7 +57,7 @@
       document.title = 'Enquiry · ' + info.studio;
       $('load').hidden = true; $('form').hidden = false;
       EF.mount($('form'), {
-        config: cfg, legacy: info, studio: { name: info.studio, logo: info.logo, phone: info.phone }, title: info.title, intro: info.intro, success: info.success_message, storageKey: key.toLowerCase(),
+        config: cfg, legacy: info, studio: { name: info.studio, logo: info.logo, phone: info.phone, instagram: info.instagram }, title: info.title, intro: info.intro, success: info.success_message, storageKey: key.toLowerCase(),
         onSubmit: function (payload) { return call('enterprise_submit_inquiry', { p_token: key, p_payload: payload }); }
       });
     }).catch(gone);

@@ -6,60 +6,71 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
-  <style>.rolec{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;background:var(--bg)}.rolec.on{border-color:var(--gold);background:#110f0a}</style>
+  <link rel="stylesheet" href="assets/ent.css?v=7">
+  <style>
+    .how{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}@media(min-width:760px){.how{grid-template-columns:repeat(3,1fr)}}.how div{background:var(--card);padding:16px 18px}.how b{display:block;color:#fff;font-size:13.5px;margin-bottom:3px}.how i{color:var(--gold);font-size:18px;display:block;margin-bottom:8px}
+    .mem{display:flex;align-items:center;gap:14px;padding:13px 18px;border-top:1px solid var(--line)}.mem:first-child{border-top:0}.mem select{width:130px;padding:.45rem .7rem;font-size:12.5px}@media(max-width:640px){.mem{flex-wrap:wrap;gap:10px 12px;padding:14px}.mem .who{flex:1 1 calc(100% - 60px)!important}.mem select{font-size:16px;flex:1 1 90px;width:auto;min-width:0}}
+    .can{width:100%;border-collapse:collapse;font-size:12.5px;min-width:620px}.can th,.can td{padding:10px 12px;border-top:1px solid var(--line);text-align:center}.can th{color:#fff;font-weight:700;border-top:0}.can th:first-child,.can td:first-child{text-align:left;color:#d4d4d4}.can i{color:var(--ok);font-size:15px}.can small{color:#8a8a8a;font-size:11px}.can .no{color:#3a3a3a}
+    .rolec{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line2);border-radius:14px;padding:11px 14px;background:var(--bg)}.rolec:before{content:'';width:16px;height:16px;border-radius:50%;border:1.5px solid #454545;flex:none;margin-top:2px}.rolec.on{border-color:var(--gold);background:#110f0a}.rolec.on:before{border:5px solid var(--gold)}.rolec:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  </style>
 </head>
 <body class="ent">
-<div class="px-4 sm:px-8 py-7 max-w-[1200px] mx-auto">
+<div class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-    <div><h1 class="e-h1">Team Access</h1><p class="e-sub mt-1">Who can sign in to your company, and what they can open.</p></div>
-    <button class="e-btn primary hidden" id="add"><i class="ti ti-user-plus"></i> Invite someone</button>
+    <div><h1 class="e-h1">Team Access</h1><p class="e-sub mt-1">Let your staff sign in to this company with their own email. Each person only sees what their role needs.</p></div>
+    <button class="e-btn primary hidden" id="add"><i class="ti ti-user-plus"></i> Add a teammate</button>
   </div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="kpis"></div>
   <div id="note" class="hidden e-card p-4 mb-4 text-[12.5px]" style="border-color:rgba(250,204,21,.3);color:#facc15"><i class="ti ti-alert-triangle"></i> People cannot accept invitations yet. A database update has to be applied first. You can prepare the invitations now.</div>
   <div id="main"><div class="e-card e-skel" style="height:240px"></div></div>
-  <h2 class="text-sm font-bold text-white mt-8 mb-3">What each role can do</h2><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="roles"></div>
+  <h2 class="text-sm font-bold text-white mt-9 mb-3">How it works</h2>
+  <div class="how"><div><i class="ti ti-mail"></i><b>You add their email and role</b><span class="e-sub">For example, your editor as Editor, your accountant as Accounts.</span></div><div><i class="ti ti-login-2"></i><b>They sign in with that email</b><span class="e-sub">Already on Sakkhi? They are in straight away. If not, they create a login first and then join.</span></div><div><i class="ti ti-adjustments"></i><b>You stay in charge</b><span class="e-sub">Change a role or turn off access whenever you like. Their past work stays with you.</span></div></div>
+  <h2 class="text-sm font-bold text-white mt-9 mb-3">What each role can open</h2>
+  <div class="e-card overflow-x-auto" id="roles"></div>
 </div>
 <div id="ov" class="e-overlay"></div>
-<aside id="dr" class="e-drawer" aria-label="Team member">
+<aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Team member">
   <div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 id="dr-title" class="text-base font-bold text-white truncate"></h2><p id="dr-meta" class="e-sub truncate"></p></div><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div>
   <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="dr-body"></div>
   <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
 </aside>
-<script src="assets/ent.js?v=6"></script>
+<script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc, ctx = await ENT.init();
   if (!ENT.can(ctx.role, 'team')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to this page.</div>'; return; }
   const W = ctx.ws.id, me = ctx.user.id, edit = ['owner', 'admin'].includes(ctx.role);
-  const ROLES = { owner: ['Owner', 'Everything, including company settings and team.'], admin: ['Admin', 'Everything, including company settings and team.'], manager: ['Manager', 'Leads, quotations, shoots, crew, pipelines and invoices.'], finance: ['Finance', 'Invoices, payments, clients and payouts. Can view shoots and leads.'], editor: ['Editor', 'Their own editing work in the pipelines, and My Shoots.'], shooter: ['Shooter', 'Only My Shoots: their bookings, call times and pay.'], crew: ['Crew', 'Only My Shoots: their bookings, call times and pay.'] };
+  const ROLES = { owner: ['Owner', 'Everything. There is one owner.'], admin: ['Admin', 'Everything, including company settings and this page.'], manager: ['Manager', 'Runs the work: enquiries, quotations, invoices, shoots and the pipeline.'], finance: ['Accounts', 'Invoices, payments, clients and shooter payouts.'], editor: ['Editor', 'Their own editing tasks and bookings.'], shooter: ['Shooter', 'Only their own bookings, call times and pay.'], crew: ['Crew', 'Only their own bookings, call times and pay.'] };
   const GIVE = ['admin', 'manager', 'finance', 'editor', 'shooter', 'crew'];
   let list = [], openId = null, role = 'manager';
   const nm = m => m.display_name || m.email || 'Team member', appUrl = location.origin + '/enterprise/';
-  const inviteText = m => 'Hi ' + nm(m) + ', you are invited to join ' + ctx.ws.name + ' on Sakkhi as ' + ROLES[m.role][0].toLowerCase() + '. Open ' + appUrl + ' and sign in with ' + m.email + '. You will be asked to accept the invitation.';
+  const inviteText = m => 'Hi ' + nm(m) + ', you are invited to join ' + ctx.ws.name + ' on Sakkhi as ' + ROLES[m.role][0].toLowerCase() + '. Open ' + appUrl + ' and sign in with ' + m.email + '. New to Sakkhi? Create a login with the same email.';
 
-  $('roles').innerHTML = Object.keys(ROLES).filter(r => !['admin', 'crew'].includes(r)).map(r => '<div class="e-card p-4"><div class="text-[13px] font-bold text-white">' + (r === 'owner' ? 'Owner and Admin' : r === 'shooter' ? 'Shooter and Crew' : ROLES[r][0]) + '</div><p class="e-sub mt-1" style="line-height:1.6">' + ROLES[r][1] + '</p></div>').join('');
+  // Built from the permissions the pages really use, so this table is never out of date.
+  const COLS = [['Admin', 'admin'], ['Manager', 'manager'], ['Accounts', 'finance'], ['Editor', 'editor'], ['Shooter / Crew', 'shooter']], AREAS = [['Leads and quotations', 'leads'], ['Invoices and payments', 'invoices'], ['Production pipeline', 'workflow'], ['All shoots and calendar', 'shoots'], ['Shooters and payouts', 'crew'], ['Editing tasks', 'pipelines'], ['Own bookings and pay', 'myshoots'], ['Company settings and team', null]];
+  $('roles').innerHTML = '<table class="can"><thead><tr><th></th>' + COLS.map(c => '<th>' + c[0] + '</th>').join('') + '</tr></thead><tbody>' + AREAS.map(a => '<tr><td>' + a[0] + '</td>' + COLS.map(c => { const yes = a[1] ? ENT.can(c[1], a[1]) : c[1] === 'admin'; return '<td>' + (yes ? '<i class="ti ti-check" aria-label="Yes"></i>' : '<span class="no" aria-label="No">–</span>') + '</td>'; }).join('') + '</tr>').join('') + '</tbody></table>';
   async function load() {
     try { list = await ENT.sb('enterprise_workspace_members?workspace_id=eq.' + W + '&select=*&order=created_at.asc&limit=500') || []; $('add').classList.toggle('hidden', !edit); render(); if (edit && new URLSearchParams(location.search).get('new')) invite(); }
     catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>Could not load your team: ' + esc(e.message) + '</div>'; }
   }
   function render() {
-    const n = s => list.filter(m => m.status === s).length;
-    $('kpis').innerHTML = [['Can sign in', n('active'), 'ti-users'], ['Invited', n('invited'), 'ti-mail-forward'], ['Turned off', n('disabled'), 'ti-user-off'], ['Shooters & crew', list.filter(m => m.status === 'active' && ['shooter', 'crew', 'editor'].includes(m.role)).length, 'ti-camera']].map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + esc(k[0]) + '</span><i class="ti ' + k[2] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:23px">' + k[1] + '</div></div>').join('');
-    $('main').innerHTML = '<div class="e-card overflow-hidden"><table class="e-table stack"><thead><tr><th>Person</th><th>Role</th><th>Added</th><th>Status</th></tr></thead><tbody>' + list.map(m => '<tr class="' + (edit ? 'cursor-pointer' : '') + '" data-id="' + m.id + '"><td class="lead"><div class="flex items-center gap-3"><span class="e-av" style="width:34px;height:34px;font-size:11px">' + esc(ENT.initials(nm(m))) + '</span><div class="min-w-0"><div class="font-bold text-white truncate">' + esc(nm(m)) + (m.user_id === me ? ' <span class="e-sub font-medium">(you)</span>' : '') + '</div><div class="e-sub truncate">' + esc(m.email) + '</div></div></div></td><td>' + esc((ROLES[m.role] || [m.role])[0]) + '</td><td class="e-sub">' + ENT.day(m.created_at) + '</td><td><span class="e-badge ' + (m.status === 'active' ? 'ok' : m.status) + '">' + (m.status === 'disabled' ? 'turned off' : m.status) + '</span></td></tr>').join('') + '</tbody></table></div>' +
-      (list.length < 2 && edit ? '<div class="e-card e-empty mt-3"><i class="ti ti-users-plus"></i>It is just you so far. Invite your manager, accountant, editors or shooters.</div>' : ''); ENT.stack($('main'));
+    const word = m => m.status === 'active' ? '<span class="e-badge ok">can sign in</span>' : m.status === 'invited' ? '<span class="e-badge invited">waiting to join</span>' : '<span class="e-badge disabled">turned off</span>';
+    const rank = { invited: 0, active: 1, disabled: 2 }, rows = list.slice().sort((a, b) => (b.role === 'owner') - (a.role === 'owner') || rank[a.status] - rank[b.status]);
+    $('main').innerHTML = '<div class="e-card">' + rows.map(m => { const fixed = !edit || m.role === 'owner' || m.user_id === me;
+      return '<div class="mem" data-id="' + m.id + '"><span class="e-av" style="width:38px;height:38px;font-size:12px">' + esc(ENT.initials(nm(m))) + '</span><div class="who min-w-0" style="flex:1"><div class="font-bold text-white truncate text-[13.5px]">' + esc(nm(m)) + (m.user_id === me ? ' <span class="e-sub font-medium">(you)</span>' : '') + '</div><div class="e-sub truncate">' + esc(m.email) + '</div></div>' + word(m) +
+        (fixed ? '<span class="text-[12.5px] font-semibold text-[#d4d4d4]" style="width:130px;padding-left:.7rem">' + esc((ROLES[m.role] || [m.role])[0]) + '</span>' : '<select class="e-select" data-role-of="' + m.id + '" aria-label="Role of ' + esc(nm(m)) + '">' + GIVE.map(r => '<option value="' + r + '"' + (r === m.role ? ' selected' : '') + '>' + ROLES[r][0] + '</option>').join('') + '</select>') + (edit ? '<button class="e-btn sm" data-open="' + m.id + '">' + (m.status === 'invited' ? 'Share invite' : 'Manage') + '</button>' : '') + '</div>'; }).join('') + '</div>' +
+      (list.length < 2 && edit ? '<div class="e-card e-empty mt-3"><i class="ti ti-users-plus"></i><p class="text-white font-bold text-[14px] mb-1">It is just you so far</p>Add your manager, accountant, editors or shooters. They will not see each other’s pay.</div>' : '');
   }
   const show = () => { $('ov').classList.add('open'); $('dr').classList.add('open'); }, close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); openId = null; };
   $('dr-x').onclick = close; $('ov').onclick = close; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  const roleCards = () => '<div><div class="e-label">Role</div><div class="space-y-2">' + GIVE.map(r => '<button type="button" class="rolec ' + (role === r ? 'on' : '') + '" data-role="' + r + '" aria-pressed="' + (role === r) + '"><span class="block text-[13px] font-bold text-white">' + ROLES[r][0] + '</span><span class="e-sub">' + ROLES[r][1] + '</span></button>').join('') + '</div></div>';
+  const roleCards = () => '<div><div class="e-label">What will they do?</div><div class="space-y-2">' + GIVE.map(r => '<button type="button" class="rolec ' + (role === r ? 'on' : '') + '" data-role="' + r + '" aria-pressed="' + (role === r) + '"><span><span class="block text-[13px] font-bold text-white">' + ROLES[r][0] + '</span><span class="e-sub">' + ROLES[r][1] + '</span></span></button>').join('') + '</div></div>';
   function invite() {
-    openId = null; role = 'manager'; $('dr-title').textContent = 'Invite someone'; $('dr-meta').textContent = 'They sign in with this email and accept';
-    $('dr-body').innerHTML = '<div><label class="e-label" for="i-name">Name *</label><input id="i-name" class="e-input" maxlength="80"></div><div><label class="e-label" for="i-email">Email they use to sign in *</label><input id="i-email" type="email" class="e-input" maxlength="160" placeholder="name@example.com"></div><div id="rl">' + roleCards() + '</div>';
-    $('dr-foot').innerHTML = '<button class="e-btn" data-a="close">Cancel</button><button class="e-btn primary ml-auto" data-a="invite">Create invitation</button>'; show(); setTimeout(() => $('i-name').focus(), 250);
+    openId = null; role = 'manager'; $('dr-title').textContent = 'Add a teammate'; $('dr-meta').textContent = 'They sign in with this email. You can change the role later.';
+    $('dr-body').innerHTML = '<div class="grid sm:grid-cols-2 gap-3"><div><label class="e-label" for="i-name">Name</label><input id="i-name" class="e-input" maxlength="80"></div><div><label class="e-label" for="i-email">Email they sign in with</label><input id="i-email" type="email" class="e-input" maxlength="160" placeholder="name@example.com"></div></div><div id="rl">' + roleCards() + '</div>';
+    $('dr-foot').innerHTML = '<button class="e-btn" data-a="close">Cancel</button><button class="e-btn primary ml-auto" data-a="invite">Add teammate</button>'; show(); setTimeout(() => { if ($('i-name')) $('i-name').focus(); }, 200);
   }
   function open(id) {
     const m = list.find(x => x.id === id); if (!m || !edit) return; openId = id; role = m.role; $('dr-title').textContent = nm(m); $('dr-meta').textContent = m.email; const fixed = m.role === 'owner' || m.user_id === me;
-    $('dr-body').innerHTML = (m.status === 'invited' ? '<div class="p-4 rounded-2xl" style="border:1px solid #3c3427;background:#110f0a"><p class="text-[13px] font-bold text-white">Waiting for ' + esc(nm(m)) + ' to accept</p><p class="e-sub mt-1" style="line-height:1.6">Sakkhi does not send this for you. Share the invitation, then they sign in with <b class="text-white">' + esc(m.email) + '</b>.</p><div class="flex gap-2 mt-3 flex-wrap"><a class="e-btn sm primary" target="_blank" rel="noopener" href="https://wa.me/?text=' + ENT.q(inviteText(m)) + '"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a><a class="e-btn sm" href="mailto:' + esc(m.email) + '?subject=' + ENT.q('Join ' + ctx.ws.name + ' on Sakkhi') + '&body=' + ENT.q(inviteText(m)) + '"><i class="ti ti-mail"></i> Email</a><button class="e-btn sm" data-a="copy"><i class="ti ti-copy"></i> Copy</button></div></div>' : '') +
+    $('dr-body').innerHTML = (m.status === 'invited' ? '<div class="p-4 rounded-2xl" style="border:1px solid #3c3427;background:#110f0a"><p class="text-[13px] font-bold text-white">Share this with ' + esc(nm(m)) + '</p><p class="e-sub mt-1" style="line-height:1.6">This email has no Sakkhi login yet, and we do not message them for you. Send the invitation, then they create a login with <b class="text-white">' + esc(m.email) + '</b> and join.</p><div class="flex gap-2 mt-3 flex-wrap"><a class="e-btn sm primary" target="_blank" rel="noopener" href="https://wa.me/?text=' + ENT.q(inviteText(m)) + '"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a><a class="e-btn sm" href="mailto:' + esc(m.email) + '?subject=' + ENT.q('Join ' + ctx.ws.name + ' on Sakkhi') + '&body=' + ENT.q(inviteText(m)) + '"><i class="ti ti-mail"></i> Email</a><button class="e-btn sm" data-a="copy"><i class="ti ti-copy"></i> Copy</button></div></div>' : '') +
       '<div><label class="e-label" for="m-name">Name</label><input id="m-name" class="e-input" maxlength="80" value="' + esc(m.display_name || '') + '"></div>' + (fixed ? '<div class="e-card p-4 text-[13px]"><b class="text-white">' + ROLES[m.role][0] + '</b><p class="e-sub mt-1">' + (m.user_id === me ? 'You cannot change your own role.' : 'The owner’s role cannot be changed.') + '</p></div>' : '<div id="rl">' + roleCards() + '</div>');
     $('dr-foot').innerHTML = (fixed ? '' : m.status === 'invited' ? '<button class="e-btn danger" data-a="remove">Cancel invitation</button>' : m.status === 'active' ? '<button class="e-btn danger" data-a="off">Turn off access</button>' : '<button class="e-btn" data-a="on">Turn access back on</button>') + '<button class="e-btn primary ml-auto" data-a="save">Save</button>'; show();
   }
@@ -70,7 +81,7 @@
     try {
       if (a === 'invite') {
         const name = $('i-name').value.trim(), email = $('i-email').value.trim().toLowerCase(); if (!name) throw new Error('Please enter their name'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('That email address does not look right'); if (list.some(x => (x.email || '').toLowerCase() === email)) throw new Error('That email is already on your team');
-        const rows = await ENT.sb('enterprise_workspace_members', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, email, display_name: name, role, status: 'invited' } }); list.push(rows[0]); render(); open(rows[0].id); ENT.toast('Invitation created. Now share it.', 'ok');
+        const rows = await ENT.sb('enterprise_workspace_members', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, email, display_name: name, role, status: 'invited' } }); list.push(rows[0]); render(); if (rows[0].status === 'active') { close(); ENT.toast(name + ' already uses Sakkhi, so they are in now as ' + ROLES[role][0].toLowerCase(), 'ok'); } else { open(rows[0].id); ENT.toast('Added. Now share the invitation.', 'ok'); }
       } else if (a === 'copy') { await navigator.clipboard.writeText(inviteText(m)); ENT.toast('Invitation copied', 'ok'); }
       else if (a === 'save') { const body = { display_name: $('m-name').value.trim() || null }; if (m.role !== 'owner' && m.user_id !== me) body.role = role; await patch(m, body, 'Saved'); return close(); }
       else if (a === 'off') { if (await ENT.confirm(nm(m) + ' will no longer be able to open your company. Their past work stays.', { title: 'Turn off access?', danger: true, ok: 'Turn off' })) { await patch(m, { status: 'disabled' }, 'Access turned off'); return close(); } }
@@ -78,7 +89,8 @@
       else if (a === 'remove') { if (await ENT.confirm('They will not be able to join with this invitation.', { title: 'Cancel invitation?', danger: true, ok: 'Cancel invitation' })) { await ENT.sb('enterprise_workspace_members?id=eq.' + m.id, { method: 'DELETE' }); list = list.filter(x => x !== m); render(); return close(); } }
     } catch (x) { ENT.toast(x.message, 'err'); } b.disabled = false;
   });
-  $('main').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) open(r.dataset.id); }); $('add').onclick = invite;
+  $('main').addEventListener('click', e => { const r = e.target.closest('[data-open]'); if (r) open(r.dataset.open); });
+  $('main').addEventListener('change', async e => { const m = list.find(x => x.id === e.target.dataset.roleOf); if (!m) return; try { await patch(m, { role: e.target.value }, nm(m) + ' is now ' + ROLES[e.target.value][0].toLowerCase()); } catch (x) { ENT.toast(x.message, 'err'); render(); } }); $('add').onclick = invite;
   load(); if (edit) ENT.rpc('enterprise_my_invites').catch(e => { if (e.status === 404) $('note').classList.remove('hidden'); });
 })();
 </script>

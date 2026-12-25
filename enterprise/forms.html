@@ -6,7 +6,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style id="ef-css"></style>
   <style>
     .studio{display:grid;gap:20px}@media(min-width:1024px){.studio{grid-template-columns:minmax(0,1fr) 400px}}
@@ -55,7 +55,7 @@
   <div class="seg vsw mb-3"><button class="on" data-view="edit">Edit</button><button data-view="preview">Preview</button></div>
   <div id="main" class="studio" data-tab="q" data-view="edit"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
-<script src="/enterprise/assets/ent.js?v=6"></script>
+<script src="/enterprise/assets/ent.js?v=7"></script>
 <script src="/enterprise/assets/form-engine.js"></script>
 <script>
 (async function () {
@@ -214,7 +214,7 @@
     if (ctrl) { pvStep = ctrl.step(); ctrl.destroy(); }
     const visible = EF.visibleSteps(draft.config);
     pvStep = Math.max(0, Math.min(pvStep, visible.length));
-    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index, count, sourceIndex) => {
+    ctrl = EF.mount($('pv'), { config: draft.config, legacy: draft, studio: { name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone, instagram: ctx.ws.instagram }, title: draft.title, intro: draft.intro, success: draft.success, preview: true, startAt: pvStep, onStepChange: (index, count, sourceIndex) => {
       pvStep = index;
       // Older/cached form-engine builds may call this callback without the
       // third sourceIndex argument. Never let undefined turn the editor index

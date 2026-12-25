@@ -43,6 +43,7 @@ end $$;
 reset role;
 
 -- ===== crew roster =====
+do $$ begin assert (select count(*) from enterprise_crew c join w on w.ws = c.workspace_id where c.user_id is not null) = 2, 'shooters on the team get a crew card by themselves'; delete from enterprise_crew; end $$;
 set role authenticated; select set_config('request.jwt.claim.sub', :'manager', false);
 do $$ declare ws uuid; v uuid; begin
   select w.ws into ws from w;
@@ -128,7 +129,7 @@ reset role;
 do $$ begin
   assert (select count(*) from enterprise_notifications where user_id = '66666666-6666-6666-6666-666666666666' and kind = 'assignment' and title = 'You are booked: Sharma Wedding' and link = 'my-shoots.html') = 1, 'the person booked is notified';
   assert (select body from enterprise_notifications where user_id = '66666666-6666-6666-6666-666666666666' and title = 'You are booked: Sharma Wedding') like '10 May 2030 · Kochi', 'with the date and place';
-  assert (select count(*) from enterprise_notifications where user_id = '55555555-5555-5555-5555-555555555555') = 0 and (select count(*) from enterprise_notifications where title like 'You are booked%' and user_id is null) = 0, 'crew without a login get no notification';
+  assert (select count(*) from enterprise_notifications where user_id = '55555555-5555-5555-5555-555555555555' and kind = 'assignment') = 0 and (select count(*) from enterprise_notifications where title like 'You are booked%' and user_id is null) = 0, 'crew without a login get no notification';
   raise notice 'ok  a booked person with a login gets a notification with the date and place';
 end $$;
 

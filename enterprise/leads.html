@@ -6,7 +6,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>
     .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
     .col{background:#080808;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:200px;scroll-snap-align:start}
@@ -65,7 +65,7 @@
   <div class="flex justify-end gap-2 mt-3"><button class="e-btn" id="lost-skip">Skip</button><button class="e-btn danger" id="lost-ok">Mark lost</button></div>
 </div></div>
 
-<script src="assets/ent.js?v=6"></script>
+<script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -114,7 +114,7 @@
     $('sub').textContent = leads.length + ' total · ' + leads.filter(l => !['won', 'lost'].includes(l.status)).length + ' active';
     $('v-follow').style.color = view === 'follow' ? 'var(--gold)' : '';
     const active = leads.filter(isOpen), due = active.filter(l => l.follow_up_at && new Date(l.follow_up_at) <= endToday()), won = leads.filter(l => l.status === 'won').length, closed = won + leads.filter(l => l.status === 'lost').length;
-    $('kpis').innerHTML = [[active.length, 'Open enquiries'], [due.length, 'Follow-ups due'], [ENT.money(active.filter(l => l.status === 'quoted').reduce((t, l) => t + (Number(l.budget) || 0), 0), cur), 'Budget in quoted leads'], [closed ? Math.round(won / closed * 100) + '%' : '–', 'Won of closed']].map((k, i) => '<button class="kpi"' + (i === 1 ? ' data-follow="1"' : '') + '><b>' + k[0] + '</b><span>' + k[1] + '</span></button>').join('');
+    $('kpis').innerHTML = [[active.length, 'Open enquiries'], [due.length, 'Follow-ups due'], [ENT.money(active.filter(l => l.status === 'quoted').reduce((t, l) => t + ENT.budget(l.budget), 0), cur), 'Budget in quoted leads'], [closed ? Math.round(won / closed * 100) + '%' : '–', 'Won of closed']].map((k, i) => '<button class="kpi"' + (i === 1 ? ' data-follow="1"' : '') + '><b>' + k[0] + '</b><span>' + k[1] + '</span></button>').join('');
     if (view === 'follow') return renderFollow(all);
     view === 'board' ? renderBoard(all) : renderList(visible(true));
   }
@@ -154,21 +154,21 @@
     return '<div class="lcard" draggable="true" data-s="' + ENT.esc(l.status) + '" data-id="' + l.id + '"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[13px] font-bold text-white truncate">' + ENT.esc(l.contact_name || 'Unnamed') + '</div>' +
       '<div class="e-sub truncate">' + ENT.esc([l.event_type, l.event_date ? ENT.dayShort(l.event_date) : ''].filter(Boolean).join(' · ') || 'No event details') + '</div></div>' +
       (l.priority === 'high' ? '<i class="ti ti-flame text-[#fb923c]" title="High priority"></i>' : '') + '</div>' +
-      '<div class="flex items-center justify-between mt-3 text-[11px]"><span class="font-bold text-[#c9a96e]">' + (Number(l.budget) ? ENT.money(l.budget, cur) : '<span class="text-[#525252] font-medium">No budget</span>') + '</span>' +
+      '<div class="flex items-center justify-between mt-3 text-[11px]"><span class="font-bold text-[#c9a96e]">' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</span>' +
       '<span class="flex items-center gap-2">' + (late ? '<span class="e-badge bad"><i class="ti ti-clock"></i>follow up</span>' : '') + (l.assigned_to ? '<span class="w-6 h-6 rounded-full bg-[#1a1a1a] text-[9px] font-bold flex items-center justify-center" title="' + ENT.esc(who(l.assigned_to)) + '">' + ENT.esc(initials(who(l.assigned_to))) + '</span>' : '') + '</span></div>' +
       actions(l) + '<select class="e-select touch-only mt-2" data-mv="' + l.id + '" style="padding:.35rem .5rem;font-size:11px">' + STAGES.map(s => '<option ' + (s === l.status ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>';
   }
   function renderBoard(rows) {
     if (!leads.length) { $('main').innerHTML = emptyState(); return; }
     $('main').innerHTML = '<div class="board">' + STAGES.map(s => {
-      const c = rows.filter(l => l.status === s), val = c.reduce((t, l) => t + (Number(l.budget) || 0), 0);
+      const c = rows.filter(l => l.status === s), val = c.reduce((t, l) => t + ENT.budget(l.budget), 0);
       return '<div class="col" data-col="' + s + '"><div class="flex items-center justify-between px-3 pt-3 pb-2"><div class="flex items-center gap-2"><span class="e-badge ' + s + '">' + s + '</span><span class="text-[11px] text-[#737373] font-bold">' + c.length + '</span></div><span class="text-[11px] text-[#737373]">' + (val ? ENT.money(val, cur) : '') + '</span></div><div class="px-2 pb-2 space-y-2 flex-1">' + (c.map(card).join('') || '<div class="text-center text-[11px] text-[#3a3a3a] py-6">Drop a lead here</div>') + '</div></div>';
     }).join('') + '</div>';
   }
   function renderList(rows) {
     if (!leads.length) { $('main').innerHTML = emptyState(); return; }
     $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Name</th><th>Event</th><th>Event date</th><th>Budget</th><th>Source</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead><tbody>' +
-      rows.map(l => '<tr class="cursor-pointer" data-row="' + l.id + '"><td class="lead"><div class="font-bold text-white">' + ENT.esc(l.contact_name || 'Unnamed') + '</div><div class="e-sub">' + ENT.esc(l.contact_phone || l.contact_email || '') + '</div></td><td>' + ENT.esc(l.event_type || '') + '</td><td>' + ENT.esc(ENT.day(l.event_date)) + '</td><td>' + (Number(l.budget) ? ENT.money(l.budget, cur) : '') + '</td><td>' + ENT.esc(l.source || '') + '</td><td><span class="e-badge ' + l.status + '">' + l.status + '</span></td><td>' + ENT.esc(who(l.assigned_to)) + '</td><td class="e-sub">' + ENT.ago(l.created_at) + '</td></tr>').join('') + '</tbody></table></div>'
+      rows.map(l => '<tr class="cursor-pointer" data-row="' + l.id + '"><td class="lead"><div class="font-bold text-white">' + ENT.esc(l.contact_name || 'Unnamed') + '</div><div class="e-sub">' + ENT.esc(l.contact_phone || l.contact_email || '') + '</div></td><td>' + ENT.esc(l.event_type || '') + '</td><td>' + ENT.esc(ENT.day(l.event_date)) + '</td><td>' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</td><td>' + ENT.esc(l.source || '') + '</td><td><span class="e-badge ' + l.status + '">' + l.status + '</span></td><td>' + ENT.esc(who(l.assigned_to)) + '</td><td class="e-sub">' + ENT.ago(l.created_at) + '</td></tr>').join('') + '</tbody></table></div>'
       : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No leads match these filters.</div>'; ENT.stack($('main'));
   }
   function emptyState() {
@@ -222,7 +222,7 @@
       field('f-name', 'Name *', '<input id="f-name" class="e-input" maxlength="120" value="' + v('contact_name') + '">') +
       '<div class="grid grid-cols-2 gap-3">' + field('f-phone', 'Phone', '<input id="f-phone" class="e-input" inputmode="tel" maxlength="30" value="' + v('contact_phone') + '">') + field('f-email', 'Email', '<input id="f-email" type="email" class="e-input" maxlength="160" value="' + v('contact_email') + '">') + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-type', 'Event type', '<input id="f-type" class="e-input" list="types" maxlength="60" value="' + v('event_type') + '"><datalist id="types"><option>Wedding</option><option>Pre-wedding</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Product / Commercial</option></datalist>') + field('f-date', 'Event date', '<input id="f-date" type="date" class="e-input" value="' + v('event_date') + '">') + '</div><div id="datenote" class="text-[12px]" style="margin-top:8px">' + dateNote(l && l.event_date) + '</div>' +
-      '<div class="grid grid-cols-2 gap-3">' + field('f-loc', 'Location', '<input id="f-loc" class="e-input" maxlength="160" value="' + v('location') + '">') + field('f-budget', 'Budget (' + cur + ')', '<input id="f-budget" type="number" min="0" step="1" class="e-input" value="' + (l && Number(l.budget) ? Number(l.budget) : '') + '">') + '</div>' +
+      '<div class="grid grid-cols-2 gap-3">' + field('f-loc', 'Location', '<input id="f-loc" class="e-input" maxlength="160" value="' + v('location') + '">') + field('f-budget', 'Budget (' + cur + ')', '<input id="f-budget" type="number" min="0" step="1" class="e-input" value="' + (l && ENT.budget(l.budget) ? ENT.budget(l.budget) : '') + '">') + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-status', 'Status', '<select id="f-status" class="e-select">' + sel(STAGES, l ? l.status : 'new') + '</select>') + field('f-source', 'Source', '<select id="f-source" class="e-select">' + sel(SOURCES, l ? l.source : 'Phone call') + '</select>') + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-assign', 'Assigned to', '<select id="f-assign" class="e-select"><option value="">Unassigned</option>' + members.map(m => '<option value="' + ENT.esc(m.user_id) + '" ' + (l && l.assigned_to === m.user_id ? 'selected' : '') + '>' + ENT.esc(m.display_name || m.email) + '</option>').join('') + '</select>') + field('f-prio', 'Priority', '<select id="f-prio" class="e-select"><option value="normal" ' + (!l || l.priority !== 'high' ? 'selected' : '') + '>Normal</option><option value="high" ' + (l && l.priority === 'high' ? 'selected' : '') + '>High</option></select>') + '</div>' +
       field('f-fu', 'Follow up on', '<input id="f-fu" type="datetime-local" class="e-input" value="' + toLocal(l && l.follow_up_at) + '">') +
@@ -309,7 +309,7 @@
   $('chips').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) { stF = c.dataset.st; render(); } });
   $('export').onclick = () => {
     const rows = visible(view === 'list'); if (!rows.length) { ENT.toast('Nothing to export'); return; }
-    ENT.csv(rows, [{ label: 'Name', key: 'contact_name' }, { label: 'Phone', key: 'contact_phone' }, { label: 'Email', key: 'contact_email' }, { label: 'Event', key: 'event_type' }, { label: 'Event date', key: 'event_date' }, { label: 'Location', key: 'location' }, { label: 'Budget', key: 'budget' },
+    ENT.csv(rows, [{ label: 'Name', key: 'contact_name' }, { label: 'Phone', key: 'contact_phone' }, { label: 'Email', key: 'contact_email' }, { label: 'Event', key: 'event_type' }, { label: 'Event date', key: 'event_date' }, { label: 'Location', key: 'location' }, { label: 'Budget', value: r => ENT.budget(r.budget) || '' },
       { label: 'Status', key: 'status' }, { label: 'Source', key: 'source' }, { label: 'Assigned to', value: r => who(r.assigned_to) }, { label: 'Follow up', key: 'follow_up_at' }, { label: 'Message', key: 'message' }, { label: 'Form answers', value: r => Object.entries(r.answers || {}).map(([k, a]) => k + ': ' + a).join('; ') }, { label: 'Received', key: 'created_at' }], 'leads-' + ENT.todayStr() + '.csv');
   };
   load();

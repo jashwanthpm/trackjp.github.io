@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>
     .nav-group-btn{display:flex;width:100%;align-items:center;gap:.7rem;padding:.7rem .75rem;border-radius:.75rem;font-size:13px;font-weight:700;color:#e5e5e5;transition:background .15s}
     .nav-group-btn:hover{background:#0f0f0f}
@@ -49,9 +49,10 @@
       <div class="nav-group" data-open="1">
         <button class="nav-group-btn" type="button"><i class="ti ti-camera text-[#737373]"></i><span class="flex-1 text-left">Production</span><i class="ti ti-chevron-down text-[#525252] text-sm chev"></i></button>
         <div class="grp mt-1 space-y-0.5">
-          <a href="pipelines.html" class="nav-link" data-perm="pipelines">Production Pipelines</a>
+          <a href="workflow.html" class="nav-link" data-perm="workflow">Production Pipeline</a>
           <a href="shoots.html" class="nav-link" data-perm="shoots">Shoots</a>
           <a href="shooters.html" class="nav-link" data-perm="crew">Shooters &amp; Crew</a>
+          <a href="pipelines.html" class="nav-link" data-perm="pipelines">Editing Work</a>
         </div>
       </div>
       <div class="nav-group" data-open="1">
@@ -148,7 +149,7 @@
   <div id="inv-ov" class="e-overlay" style="z-index:82"></div>
   <div id="inv-m" class="e-modal" style="z-index:83" role="dialog" aria-label="Invitation"></div>
 
-  <script src="assets/ent.js?v=6"></script>
+  <script src="assets/ent.js?v=7"></script>
   <script>
   (function () {
     const $ = id => document.getElementById(id);
@@ -300,14 +301,14 @@
       let list = []; try { list = await ENT.rpc('enterprise_my_invites') || []; } catch (e) { return; }      // not available until the database update is applied
       const n = list[0]; if (!n) return;
       const shut = () => { $('inv-ov').classList.remove('open'); $('inv-m').classList.remove('open'); };
-      $('inv-m').innerHTML = '<div style="padding:26px"><div class="w-12 h-12 rounded-2xl border border-[#c9a96e]/25 bg-[#110f0a] flex items-center justify-center mb-4"><i class="ti ti-users-plus text-2xl text-[#c9a96e]"></i></div><h2 class="e-h1" style="font-size:19px">Join ' + ENT.esc(n.workspace) + '?</h2><p class="e-sub mt-1 mb-5" style="line-height:1.6">You have been invited to join this company as <b class="text-white">' + ENT.esc(n.role) + '</b>. You keep your own workspaces and can switch between them.</p><div class="flex gap-2"><button class="e-btn flex-1" id="inv-no">Decline</button><button class="e-btn primary flex-1" id="inv-yes">Join company</button></div><button class="e-sub w-full mt-3 hover:text-white" id="inv-later">Decide later</button></div>';
+      $('inv-m').innerHTML = '<div style="padding:26px"><div class="w-12 h-12 rounded-2xl border border-[#c9a96e]/25 bg-[#110f0a] flex items-center justify-center mb-4"><i class="ti ti-users-plus text-2xl text-[#c9a96e]"></i></div><h2 class="e-h1" style="font-size:19px">Join ' + ENT.esc(n.workspace) + '?</h2><p class="e-sub mt-1 mb-5" style="line-height:1.6">You have been invited to join this company as <b class="text-white">' + ENT.esc((ENT.ROLE_NAMES[n.role] || n.role).toLowerCase()) + '</b>. You keep your own workspaces and can switch between them.</p><div class="flex gap-2"><button class="e-btn flex-1" id="inv-no">Decline</button><button class="e-btn primary flex-1" id="inv-yes">Join company</button></div><button class="e-sub w-full mt-3 hover:text-white" id="inv-later">Decide later</button></div>';
       $('inv-ov').classList.add('open'); $('inv-m').classList.add('open'); $('inv-later').onclick = shut;
       const answer = async yes => { try { await ENT.rpc('enterprise_respond_invite', { p_member_id: n.id, p_accept: yes }); shut(); if (yes) { sessionStorage.setItem('ent_ws', n.workspace_id); history.replaceState(null, '', location.pathname); location.reload(); } else ENT.toast('Invitation declined'); } catch (e) { ENT.toast(e.message, 'err'); } };
       $('inv-yes').onclick = () => answer(true); $('inv-no').onclick = () => answer(false);
     }
     function sync() {      // company or profile details changed on a page
       const u = ctx.user, name = u.name || u.email || 'You';
-      $('me-name').textContent = name; $('me-email').textContent = u.email || ''; $('me-role').textContent = ctx.role; $('me-ws').textContent = ctx.ws.name;
+      $('me-name').textContent = name; $('me-email').textContent = u.email || ''; $('me-role').textContent = ENT.ROLE_NAMES[ctx.role] || ctx.role; $('me-ws').textContent = ctx.ws.name;
       $('me-av').textContent = ENT.initials(name);
       const ms = ctx.memberships || []; $('me-switch').classList.toggle('hidden', ms.length < 2);
       $('me-switch').innerHTML = '<div class="e-label px-3 pt-1">Switch company</div>' + ms.map(m => '<button data-ws="' + m.workspace_id + '" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#151515] text-[13px] text-left ' + (m.workspace_id === ctx.ws.id ? 'text-[#c9a96e] font-bold' : 'text-[#d4d4d4]') + '"><span class="flex-1 truncate">' + ENT.esc((m.enterprise_workspaces || {}).name || 'Company') + '</span>' + (m.workspace_id === ctx.ws.id ? '<i class="ti ti-check"></i>' : '') + '</button>').join('');

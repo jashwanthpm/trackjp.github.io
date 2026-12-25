@@ -6,7 +6,7 @@
 \set shooter '66666666-6666-6666-6666-666666666666'
 truncate enterprise_workspaces cascade; truncate auth.users;
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
-  (:'owner', 'owner@t.com', now(), '{}'), (:'editor', 'Ed@T.com', now(), '{}'), (:'outsider', 'nope@t.com', null, '{}'), (:'shooter', 's@t.com', now(), '{}');
+  (:'owner', 'owner@t.com', now(), '{}'), (:'editor', 'Ed@T.com', null, '{}'), (:'outsider', 'nope@t.com', null, '{}'), (:'shooter', 's@t.com', null, '{}');   -- they confirm their email after being invited
 create temp table k(name text primary key, id uuid); grant all on k to anon, authenticated;
 
 set role authenticated; select set_config('request.jwt.claim.sub', :'owner', false);
@@ -23,6 +23,7 @@ do $$ declare ws uuid := (select id from k where name = 'ws'); v uuid; begin
   begin perform enterprise_respond_invite((select id from k where name = 'inv'), true); raise exception 'accepted'; exception when others then assert sqlerrm = 'This invitation is no longer open.', sqlerrm; end;
 end $$;
 
+reset role; update auth.users set email_confirmed_at = now() where id <> :'outsider'; set role authenticated;
 -- An unconfirmed email address sees and accepts nothing.
 select set_config('request.jwt.claim.sub', :'outsider', false);
 do $$ begin

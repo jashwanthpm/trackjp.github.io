@@ -50,12 +50,13 @@ function seed() {
   };
 }
 
+// The simulated browser has no server: put the page's own scripts straight into it.
+const inline = html => html.replace(/<script\s+src=["'](?:\/enterprise\/|\.\.\/enterprise\/)?assets\/([\w-]+\.js)(?:\?v=\d+)?["']\s*><\/script>/gi, (m, f) => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets', f), 'utf8') + '</script>');
+
 async function open(file, { db, url, user = 'u-owner', token = 'good', extra, search = '' } = {}) {
   db = db || makeDb(seed());
   db.tokenOk.add(token); db.userOf = Object.assign(db.userOf || {}, { [token]: user });
-  let html = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/<script\s+src=["'](?:\/enterprise\/assets\/ent\.js|assets\/ent\.js)(?:\?v=\d+)?["']\s*><\/script>/i, '<script>' + ENT_JS + '</script>');
-  html = html.replace('<script src="assets/invoice.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice.js'), 'utf8') + '</script>');
-  html = html.replace('<script src="assets/invoice-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice-view.js'), 'utf8') + '</script>');
+  const html = inline(fs.readFileSync(path.join(ROOT, file), 'utf8'));
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const blobs = [];
   const dom = new JSDOM(html, { url: url || ('https://sakkhi.co.in/' + file + search), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
@@ -90,7 +91,7 @@ test('session: an expired token is refreshed once and the request retried', asyn
 /* ======================= Shell ======================= */
 test('shell: shows who you are, role-aware menu, and loads the overview', async () => {
   const p = await open('enterprise/index.html');
-  await until(() => p.$('me-role').textContent === 'owner');
+  await until(() => p.$('me-role').textContent === 'Owner');
   assert.equal(p.$('me-name').textContent, 'Olivia Owner');
   assert.equal(p.$('me-ws').textContent, 'Acme Weddings');
   assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
@@ -103,7 +104,7 @@ test('shell: shows who you are, role-aware menu, and loads the overview', async 
 });
 test('shell: a shooter only sees what their role allows', async () => {
   const p = await open('enterprise/index.html', { user: 'u-shooter', token: 'tok-s' });
-  await until(() => p.$('me-role').textContent === 'shooter');
+  await until(() => p.$('me-role').textContent === 'Shooter');
   const hidden = [...p.d.querySelectorAll('[data-perm]')].filter(e => e.style.display === 'none').map(e => e.getAttribute('href'));
   for (const h of ['leads.html', 'forms.html', 'invoices.html', 'team.html', 'dashboard.html', 'shoots.html', 'shooters.html']) assert.ok(hidden.includes(h), h + ' hidden');
   assert.ok(!hidden.includes('my-shoots.html'), 'crew see My Shoots');
@@ -113,7 +114,7 @@ test('shell: a shooter only sees what their role allows', async () => {
 });
 test('shell: deep links only open pages from the allow-list', async () => {
   const p = await open('enterprise/index.html', { url: 'https://sakkhi.co.in/enterprise/#leads.html%3Fid%3Dl2' });
-  await until(() => p.$('me-role').textContent === 'owner');
+  await until(() => p.$('me-role').textContent === 'Owner');
   assert.match(p.$('view').getAttribute('src'), /leads\.html\?id=l2$/);
   p.w.ENT_SHELL.go('https://evil.example/x.html'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
   p.w.ENT_SHELL.go('javascript:alert(1)'); assert.match(p.$('view').getAttribute('src'), /dashboard\.html$/);
@@ -138,7 +139,7 @@ test('shell: notifications combine saved alerts with live overdue invoices and f
 });
 test('shell: global search finds leads, clients and invoices, and opens them', async () => {
   const p = await open('enterprise/index.html');
-  await until(() => p.$('me-role').textContent === 'owner');
+  await until(() => p.$('me-role').textContent === 'Owner');
   p.type(p.$('gs'), 'priya');
   await until(() => p.$('gs-pop').classList.contains('open') && /Priya Nair/.test(p.$('gs-pop').textContent), 2500);
   assert.match(p.$('gs-pop').textContent, /Leads/); assert.match(p.$('gs-pop').textContent, /Clients/); assert.match(p.$('gs-pop').textContent, /Priya Nair Studio/);
@@ -152,7 +153,7 @@ test('shell: global search finds leads, clients and invoices, and opens them', a
 });
 test('shell: sign out wipes the session but keeps the device id', async () => {
   const p = await open('enterprise/index.html', { extra: w => w.localStorage.setItem('current_device_id', 'dev-9') });
-  await until(() => p.$('me-role').textContent === 'owner');
+  await until(() => p.$('me-role').textContent === 'Owner');
   p.click(p.$('signout'));
   assert.equal(p.w.localStorage.getItem('currentUser'), null); assert.equal(p.w.localStorage.getItem('current_device_id'), 'dev-9');
 });
@@ -161,7 +162,7 @@ test('shell: if the database update was not run yet, say so instead of showing a
   const p = await open('enterprise/index.html', { db });
   await until(() => p.$('me-ws').textContent === 'Acme Weddings');
   assert.ok(!p.$('mig').classList.contains('hidden'), 'banner shown'); assert.match(p.$('mig').textContent, /Apply Enterprise database update/);
-  const ok = await open('enterprise/index.html'); await until(() => ok.$('me-role').textContent === 'owner'); assert.ok(ok.$('mig').classList.contains('hidden'), 'no banner when everything is up to date');
+  const ok = await open('enterprise/index.html'); await until(() => ok.$('me-role').textContent === 'Owner'); assert.ok(ok.$('mig').classList.contains('hidden'), 'no banner when everything is up to date');
 });
 test('shell: a new company is asked to set up its workspace first', async () => {
   const p = await open('enterprise/index.html', { user: 'u-new', token: 'tok-new' });
@@ -169,7 +170,7 @@ test('shell: a new company is asked to set up its workspace first', async () => 
   p.click(p.$('onb-go')); assert.match(p.$('onb-err').textContent, /company name/);
   p.type(p.$('onb-name'), 'Fresh Frames'); p.click(p.$('onb-go'));
   await until(() => !p.$('onb').classList.contains('open') && p.$('me-ws').textContent === 'Fresh Frames', 2500);
-  assert.equal(p.$('me-role').textContent, 'owner');
+  assert.equal(p.$('me-role').textContent, 'Owner');
 });
 
 /* ======================= Overview ======================= */
@@ -758,7 +759,7 @@ test('clients: export lists billed and outstanding per client', async () => {
 const INV_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice.js'), 'utf8');
 async function pub(token, { ua, search, db } = {}) {
   db = db || makeDb(seed());
-  const html = fs.readFileSync(path.join(ROOT, 'invoice/index.html'), 'utf8').replace('<script src="../enterprise/assets/invoice.js"></script>', () => '<script>' + INV_JS + '</script>').replace('<script src="../enterprise/assets/invoice-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/invoice-view.js'), 'utf8') + '</script>');
+  const html = inline(fs.readFileSync(path.join(ROOT, 'invoice/index.html'), 'utf8'));
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/invoice/' + (search === undefined ? '?t=' + token : search), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fetch = db.fetch; w.print = () => { w.__printed = (w.__printed || 0) + 1; }; if (ua) Object.defineProperty(w.navigator, 'userAgent', { value: ua }); } });
@@ -781,7 +782,7 @@ test('public invoice: drafts, unknown and malformed links show a clear page', as
   const none = await pub('', { search: '' }); await until(() => none.$('gone').style.display === 'block');
 });
 test('shell: search and alerts jump straight to the invoice or client', async () => {
-  const p = await open('enterprise/index.html'); await until(() => p.$('me-role').textContent === 'owner');
+  const p = await open('enterprise/index.html'); await until(() => p.$('me-role').textContent === 'Owner');
   p.type(p.$('gs'), 'INV-001'); await until(() => /INV-001/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="invoices.html?id=i1"]')); assert.match(p.$('view').getAttribute('src'), /invoices\.html\?id=i1$/);
   p.type(p.$('gs'), 'acme'); await until(() => /Acme Corp/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go^="clients.html?id=c2"]')); assert.match(p.$('view').getAttribute('src'), /clients\.html\?id=c2$/);
   p.click(p.$('bell')); await until(() => /Invoice INV-001 is overdue/.test(p.$('bell-list').textContent)); p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /INV-001/.test(b.textContent)));
@@ -915,7 +916,7 @@ test('shooters: payouts follow the steps, and each role only sees the buttons it
 });
 test('shooters: exports and access', async () => {
   const p = await pg('shooters.html'); await until(() => row(p, 'cr1')); p.click(p.$('export')); await until(() => p.blobs.length); const rd = i => new Promise(r => { const fr = new p.w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(p.blobs[i]); });
-  const csv = await rd(0); assert.match(csv, /^\uFEFF?Name,Role,Works as,Payout,Paid,Phone/); assert.match(csv, /Sam Shooter,photographer,Freelance,12000,per event,9811111111,s@acme.com,Kochi,candid; drone,yes/);
+  const csv = await rd(0); assert.match(csv, /^\uFEFF?Name,Role,Works as,Payout,Paid,Phone/); assert.match(csv, /Sam Shooter,photographer,Freelancer,12000,per event,9811111111,s@acme.com,Kochi,candid; drone,yes/);
   p.click(p.$('t-pay')); p.click(p.$('export')); await until(() => p.blobs.length === 2); const pay = await rd(1); assert.match(pay, /Person,Shoot,Date,Role,Amount/); assert.match(pay, /Sam Shooter,Past Engagement/);
   const s = await pg('shooters.html', SHT); await until(() => /does not have access/.test(s.d.body.textContent));
 });
@@ -946,12 +947,12 @@ test('my shoots: days away, and a login that is not linked yet', async () => {
 /* ----- wiring: shell, search, alerts, dashboard, leads ----- */
 test('shell: search finds shoots and crew, and an alert warns about shoots with nobody booked', async () => {
   const db = crewDb(); db.tables.enterprise_events.push(crewEv('evs', 'Soon Unstaffed', day(3)), crewEv('evt', 'Soon Staffed', day(4))); db.tables.enterprise_shoot_assignments.push(crewAsg('a9', 'evt', 'cr1'));
-  const p = await open('enterprise/index.html', { db }); await until(() => p.$('me-role').textContent === 'owner');
+  const p = await open('enterprise/index.html', { db }); await until(() => p.$('me-role').textContent === 'Owner');
   p.type(p.$('gs'), 'sharma'); await until(() => /Sharma Wedding/.test(p.$('gs-pop').textContent), 2500); assert.match(p.$('gs-pop').textContent, /Shoots/); p.click(p.$('gs-pop').querySelector('[data-go="shoots.html?id=ev1"]')); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=ev1$/);
   p.type(p.$('gs'), 'sam shoo'); await until(() => /Sam Shooter/.test(p.$('gs-pop').textContent), 2500); p.click(p.$('gs-pop').querySelector('[data-go="shooters.html?id=cr1"]')); assert.match(p.$('view').getAttribute('src'), /shooters\.html\?id=cr1$/);
   p.click(p.$('bell')); await until(() => /No crew booked for Soon Unstaffed/.test(p.$('bell-list').textContent)); assert.ok(!/Soon Staffed/.test(p.$('bell-list').textContent) && !/Sharma Wedding/.test(p.$('bell-list').textContent), 'only unstaffed shoots in the next 7 days');
   p.click([...p.$('bell-list').querySelectorAll('button')].find(b => /Soon Unstaffed/.test(b.textContent))); assert.match(p.$('view').getAttribute('src'), /shoots\.html\?id=evs$/);
-  const f = await open('enterprise/index.html', Object.assign({ db }, FIN)); await until(() => f.$('me-role').textContent === 'finance'); f.click(f.$('bell')); await wait(250); assert.ok(!/No crew booked/.test(f.$('bell-list').textContent), 'booking crew is not finance\'s job');
+  const f = await open('enterprise/index.html', Object.assign({ db }, FIN)); await until(() => f.$('me-role').textContent === 'Accounts'); f.click(f.$('bell')); await wait(250); assert.ok(!/No crew booked/.test(f.$('bell-list').textContent), 'booking crew is not finance\'s job');
 });
 test('dashboard and leads: shoots show up, and a won lead can be booked', async () => {
   const d = await pg('dashboard.html'); await until(() => /Sharma Wedding/.test(d.$('events').textContent)); assert.ok(d.$('events').querySelector('[data-go="shoots.html?id=ev1"], a[href*="shoots.html?id=ev1"], button')); assert.ok(!/Arjun Das/.test(d.$('events').textContent), 'real shoots replace the lead list once there are some');
@@ -977,23 +978,26 @@ test('master calendar: shows each shoot with its team and what is still needed',
   d.querySelector('[data-id="e1"]').click(); assert.ok(d.getElementById('assign'));
 });
 
-test('quotation: fills from the enquiry and counts the crew', async () => {
-  const db = makeDb(seed()); db.tables.enterprise_quotes = []; db.tokenOk.add('good'); db.userOf = { good: 'u-owner' };
-  const html = fs.readFileSync(path.join(ROOT, 'enterprise/quote.html'), 'utf8').replace(/<script src=\"assets\/ent\.js[^\"]*\"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="assets/quote-view.js"></script>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/quote-view.js'), 'utf8') + '</script>');
-  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/quote.html?lead=l1', runScripts: 'dangerously', beforeParse(w) { w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: 'u-owner', token: 'good' })); } });
-  opened.push(dom); const w = dom.window, d = w.document;
-  await until(() => d.querySelector('[data-tab="1"]'));
-  d.querySelector('[data-tab="1"]').click();
-  for (let n = 0; n < 4; n++) d.querySelector('[data-c="0|Candid photo|1"]').click();
-  assert.equal(d.querySelector('[data-people="0"]').textContent, '4');
-  d.querySelector('[data-save="1"]').click(); await until(() => db.tables.enterprise_quotes.length === 1);
-  assert.equal(db.tables.enterprise_quotes[0].version, 1); assert.equal(db.tables.enterprise_quotes[0].lead_id, 'l1');
-  await until(() => d.querySelector('[data-revise="1"]')); d.querySelector('[data-revise="1"]').click(); await until(() => db.tables.enterprise_quotes.length === 2);
-  await until(() => db.tables.enterprise_quotes[0].status === 'revised');
-  assert.equal(db.tables.enterprise_quotes[1].version, 2); assert.equal(db.tables.enterprise_quotes[0].status, 'revised');
-  d.querySelector('[data-list="1"]').click(); assert.match(d.getElementById('edit').textContent, /2 versions/); assert.match(d.getElementById('paper').textContent, /Priya Nair/);
+test('quotation: fills from the enquiry, counts the crew, and keeps versions', async () => {
+  const p = await pg('quote.html', { search: '?lead=l1' }), { d, db } = p, Qs = () => db.tables.enterprise_quotes; await until(() => d.querySelector('[data-c="0|Candid photo|1"]'));
+  assert.equal(d.querySelectorAll('.sec').length, 5, 'one page: no tabs'); assert.equal(d.querySelector('[data-p="name"]').value, 'Priya Nair');
+  for (let n = 0; n < 4; n++) p.click(d.querySelector('[data-c="0|Candid photo|1"]'));
+  assert.equal(d.querySelector('[data-people="0"]').textContent, '4'); assert.match(p.$('paper').textContent, /Candid photo4/);
+  p.type(d.querySelector('[data-p="events.0.venue"]'), 'Taj Kochi'); await until(() => /Taj Kochi/.test(p.$('paper').textContent)); assert.match(d.querySelector('[data-open="0"]').textContent, /Taj Kochi/);
+  p.click(d.querySelector('[data-newrole="0"]')); p.type(d.querySelector('[data-rolefor="0"]'), 'Photo booth'); assert.equal(d.querySelector('[data-people="0"]').textContent, '5', 'any other role can be added');
+  p.click(d.querySelector('[data-save="1"]')); await until(() => Qs().length === 1); assert.equal(Qs()[0].version, 1); assert.equal(Qs()[0].lead_id, 'l1');
+  await until(() => d.querySelector('[data-revise="1"]')); p.click(d.querySelector('[data-revise="1"]')); await until(() => Qs().length === 2 && Qs()[0].status === 'revised'); assert.equal(Qs()[1].version, 2);
+  p.click(d.querySelector('[data-list="1"]')); await until(() => /2 versions/.test(p.$('edit').textContent)); assert.match(p.$('edit').textContent, /Priya Nair/); assert.deepEqual(p.errors, []);
 });
-
+test('rate card: the price follows the team, a missing price can be added on the spot, and the client never sees the cost', async () => {
+  const db = crewDb(); db.tables.enterprise_pricing = [{ workspace_id: 'w1', margin: 25, rates: [{ name: 'Candid photo', cost: 10000, per: 'event' }, { name: 'Wall frame', cost: 8000, per: 'job' }] }];
+  const p = await pg('quote.html', { db, search: '?new=1' }), d = p.d; await until(() => d.querySelector('[data-c="0|Candid photo|1"]')); const add = r => p.click(d.querySelector('[data-c="0|' + r + '|1"]'));
+  p.type(d.querySelector('[data-p="name"]'), 'Asha'); add('Candid photo'); add('Candid photo'); assert.equal(d.querySelector('[data-p="price"]').value, '25000', '2 x 10,000 + 25%');
+  add('LED wall'); assert.match(p.$('pbox').textContent, /LED wall has no price yet/); d.querySelector('[data-mcost="LED wall"]').value = '20000'; p.click(d.querySelector('[data-msave="LED wall"]')); await until(() => d.querySelector('[data-p="price"]').value === '50000');
+  assert.equal(db.tables.enterprise_pricing[0].rates.length, 3); p.click(d.querySelector('[data-inc="Wall frame"]')); assert.equal(d.querySelector('[data-p="price"]').value, '60000');
+  p.type(d.querySelector('[data-p="price"]'), '65000'); add('Candid photo'); assert.equal(d.querySelector('[data-p="price"]').value, '65000', 'a price typed by hand stays'); await wait(80); assert.match(p.$('paper').textContent, /65,000/); assert.doesNotMatch(p.$('paper').textContent, /profit|costs you/i);
+  p.click(d.querySelector('[data-save="1"]')); await until(() => db.tables.enterprise_quotes.length === 1); assert.doesNotMatch(JSON.stringify(db.tables.enterprise_quotes[0].data), /margin|cost/, 'the saved quotation, which the client can read, holds no costs');
+});
 test('invoices: the new invoice editor shows a live preview of the client link', async () => {
   const p = await invPage(); await until(() => row(p, 'i1')); p.click(p.$('add')); await until(() => p.$('e-client') && p.$('e-pv'));
   fill(p, 'e-client', 'c2'); const it = p.$('e-items'); p.type(it.querySelector('[data-f="description"]'), 'Wedding package'); p.type(it.querySelector('[data-f="rate"]'), '50000');
@@ -1049,11 +1053,13 @@ test('pipelines: an editor sees only their own and open work, and finance and sh
 });
 
 /* ======================= Calendar, money on a shoot, payments ======================= */
-test('calendar: shows shoots, calls, dues and deadlines, and layers can be hidden', async () => {
+test('calendar: a row of dates with shoots first, and everything else one click away', async () => {
   const db = pipeDb(); db.tables.enterprise_events[0].event_date = day(0); db.tables.enterprise_invoices[0].due_date = day(0); db.tables.enterprise_production_tasks[0].due_date = day(0); const p = await pg('calendar.html', { db });
-  await until(() => p.d.querySelector('[data-id="ev1"]')); const side = () => p.d.querySelector('#app aside').textContent; for (const s of ['Sharma Wedding', '₹30,000 due', 'Edited photos', 'Lee Videographer away']) assert.ok(side().includes(s), s);
-  p.click(p.d.querySelector('[data-layer="due"]')); assert.ok(!side().includes('₹30,000 due')); p.type(p.$('cf'), 'cr1'); assert.ok(side().includes('Sharma') && !side().includes('Lee Videographer away'));
-  p.click(p.d.querySelector('[data-id="ev1"]')); assert.match(p.$('panel').innerHTML, /google\.com\/maps/); assert.match(p.$('panel').innerHTML, /wa\.me\/919811111111/); assert.deepEqual(p.errors, []);
+  await until(() => p.d.querySelector('[data-id="ev1"]')); const t = () => p.$('dayv').textContent; assert.ok(p.d.querySelectorAll('.e-strip [data-day]').length >= 28); assert.ok(p.d.querySelector('.e-strip [data-day="' + day(0) + '"]').classList.contains('has'));
+  assert.match(t(), /Sharma Wedding/); assert.match(t(), /Also this day: .*1 payment due.*1 delivery due.*1 person away/); assert.ok(!t().includes('₹30,000 due'), 'folded until asked for'); p.click(p.d.querySelector('[data-more]')); for (const s of ['₹30,000 due', 'Edited photos', 'Lee Videographer away']) assert.ok(t().includes(s), s);
+  p.type(p.$('cf'), 'cr1'); assert.ok(t().includes('Sharma') && !t().includes('Lee Videographer away')); p.type(p.$('cf'), '');
+  p.click(p.d.querySelector('[data-tab="month"]')); assert.ok(p.d.querySelector('.day [data-open="ev1"]')); p.click(p.d.querySelector('[data-tab="days"]'));
+  p.click(p.d.querySelector('#dayv [data-id="ev1"]')); assert.match(p.$('panel').innerHTML, /google\.com\/maps/); assert.match(p.$('panel').innerHTML, /wa\.me\/919811111111/); assert.deepEqual(p.errors, []);
 });
 test('calendar: a clash asks before booking; a new shoot opens ready for its team', async () => {
   const p = await pg('calendar.html'); await until(() => p.$('add') && !p.$('add').hidden && p.d.querySelector('[data-day]')); p.click(p.$('add')); p.click(p.d.querySelector('[data-save]')); assert.ok(toasts(p).some(t => /shoot name/.test(t)));
@@ -1090,8 +1096,8 @@ test('my account: password must match, then changes', async () => {
 });
 test('team: invite, change a role and turn access off', async () => {
   const p = await pg('team.html', { search: '?new=1' }); await until(() => p.$('i-email')); p.$('i-name').value = 'Eva'; p.$('i-email').value = 'Eva@Acme.com'; p.click(p.d.querySelector('[data-role="editor"]')); act(p, 'invite'); const M = () => p.db.tables.enterprise_workspace_members; await until(() => M().some(m => m.email === 'eva@acme.com')); const e = M().find(m => m.email === 'eva@acme.com'); assert.equal(e.role, 'editor'); assert.equal(e.status, 'invited');
-  p.click(row(p, 'm2')); act(p, 'off'); await confirmYes(p); await until(() => M().find(m => m.id === 'm2').status === 'disabled');
-  p.click(row(p, 'm1')); assert.equal(p.d.querySelector('[data-a="off"]'), null, 'the owner cannot be locked out');
+  p.click(p.d.querySelector('[data-open="m2"]')); act(p, 'off'); await confirmYes(p); await until(() => M().find(m => m.id === 'm2').status === 'disabled');
+  p.click(p.d.querySelector('[data-open="m1"]')); assert.equal(p.d.querySelector('[data-a="off"]'), null, 'the owner cannot be locked out'); assert.equal(p.d.querySelector('[data-role-of="m1"]'), null);
 });
 test('shell: an invitation is only accepted by saying yes', async () => {
   const db = crewDb(); db.tables.enterprise_workspaces.push({ id: 'w2', name: 'Other Studio', currency: 'INR' }); db.tables.enterprise_workspace_members.push({ id: 'inv', workspace_id: 'w2', user_id: null, email: 'o@acme.com', role: 'editor', status: 'invited' }); db.invites = () => db.tables.enterprise_workspace_members.filter(m => m.status === 'invited').map(m => ({ id: m.id, workspace_id: 'w2', workspace: 'Other Studio', role: m.role }));
@@ -1109,4 +1115,67 @@ test('session: a newer login saved by another tab is used without asking for a n
 test('session: when the login is over it says so once and stops asking', async () => {
   const p = await pg('leads.html'); await until(() => p.$('main').textContent.includes('Priya')); p.db.tokenOk.clear(); p.db.refreshFail = true;
   await assert.rejects(p.w.ENT.sb('enterprise_clients?select=id')); await until(() => /sign in again/i.test(p.d.body.textContent)); const n = p.db.calls.length; await assert.rejects(p.w.ENT.sb('enterprise_clients?select=id')); assert.equal(p.db.calls.length, n, 'no more requests with a dead login');
+});
+
+/* ======================= The redesign: workflow, tracking link, rate card, team match ======================= */
+const flowDb = () => { const db = pipeDb(), T = db.tables, j = db.project('w1', { title: 'Priya Nair · Wedding', client_id: 'c1', lead_id: 'l1', stage_id: 'w1-s4', share_token: 'ab'.repeat(16) }); T.enterprise_events.forEach(e => { if (e.client_id === 'c1') e.project_id = j.id; }); T.enterprise_invoices[0].project_id = j.id; db.job = j; return db; };
+test('workflow: the board shows each client at their step, moves by hand, and says what to do next', async () => {
+  const db = flowDb(), p = await pg('workflow.html', { db }), d = p.d; await until(() => d.querySelector('[data-job]')); assert.equal(d.querySelectorAll('[data-col]').length, 9);
+  const c = d.querySelector('[data-job="' + db.job.id + '"]'); assert.equal(c.closest('[data-col]').dataset.col, 'w1-s4'); assert.match(c.textContent, /Get your client’s approval/); assert.match(c.textContent, /₹50,000/);
+  p.type(d.querySelector('[data-mv="' + db.job.id + '"]'), 'w1-s5'); await until(() => db.job.stage_id === 'w1-s5'); await until(() => d.querySelector('[data-job="' + db.job.id + '"]').closest('[data-col]').dataset.col === 'w1-s5'); assert.deepEqual(p.errors, []);
+  const e = await pg('workflow.html', SHT); await until(() => /does not have access/.test(e.d.body.textContent));
+});
+test('workflow: a job page collects data, delivery links and approval, and controls the client link', async () => {
+  const db = flowDb(), T = db.tables, p = await pg('workflow.html', { db, search: '?id=' + db.job.id }), d = p.d; await until(() => d.querySelector('#job .rail')); assert.ok(d.body.classList.contains('full')); assert.match(d.querySelector('#job a[target="_blank"]').href, /\/track\/\?t=(ab){16}$/);
+  p.click(d.querySelector('[data-got="a2"]')); await until(() => T.enterprise_shoot_assignments.find(a => a.id === 'a2').data_received_at); await until(() => /Data from 1 of/.test(d.getElementById('job').textContent));
+  const dl = d.querySelector('[data-dl]'); p.type(dl, 'http://x'); assert.ok(toasts(p).some(t => /https/.test(t))); p.type(dl, 'https://drive.example/a'); await until(() => T.enterprise_production_tasks.some(t => t.delivery_link === 'https://drive.example/a'));
+  p.$('lk-n').value = '<b>Gallery</b>'; p.$('lk-u').value = 'https://g.example/1'; p.click(d.querySelector('[data-a="addlink"]')); await until(() => db.job.links.length === 1); await until(() => /<b>Gallery<\/b>/.test(d.getElementById('job').textContent));
+  const sw = d.querySelector('[data-sw="show_payment"]'); sw.checked = false; sw.dispatchEvent(new p.w.Event('change', { bubbles: true })); await until(() => db.job.show_payment === false); p.click(d.querySelector('[data-a="approve"]')); await until(() => db.job.approved_at); assert.deepEqual(p.errors, []);
+});
+test('workflow: a company can rename, add, hide and remove its own steps', async () => {
+  const db = flowDb(), S = () => db.tables.enterprise_workflow_stages.filter(s => s.workspace_id === 'w1').sort((a, b) => a.sort_order - b.sort_order), p = await pg('workflow.html', { db }), d = p.d; await until(() => d.querySelector('[data-job]')); p.click(p.$('steps')); assert.equal(d.querySelectorAll('.sr').length, 9);
+  p.type(d.querySelector('[data-n="0"]'), 'New enquiry'); p.click(p.$('st-add')); p.click(p.$('st-save')); assert.ok(toasts(p).some(t => /needs a name/.test(t))); p.type(d.querySelector('[data-n="8"]'), 'Album design'); p.click(d.querySelector('[data-rm="4"]')); p.click(d.querySelector('[data-eye="1"]')); p.click(p.$('st-save')); await confirmYes(p);
+  await until(() => !S().some(s => s.id === 'w1-s4')); assert.deepEqual(S().map(s => s.name), ['New enquiry', 'Lead', 'Quotation', 'Invoice', 'Shoot & team', 'Data collection', 'Deliverables', 'Album design', 'Done']); assert.equal(S()[1].client_visible, true); assert.equal(db.job.stage_id, 'w1-s3', 'clients in a removed step go to the one before it');
+});
+async function track(db, token) {
+  const html = fs.readFileSync(path.join(ROOT, 'track/index.html'), 'utf8'), errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(e.message));
+  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/track/?t=' + token, runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; } }); opened.push(dom); return { d: dom.window.document, w: dom.window, errors };
+}
+test('tracking link: the client sees events, team, payments and delivery, and can approve', async () => {
+  const db = flowDb(); db.job.note = '<img src=x onerror=alert(1)>'; db.job.links = [{ label: 'Gallery', url: 'https://g.example/1' }]; db.tables.enterprise_production_tasks[0].delivery_link = 'javascript:alert(1)'; const p = await track(db, 'ab'.repeat(16)), t = () => p.d.getElementById('out').textContent; await until(() => /Hello/.test(t()));
+  for (const s of ['Wedding', 'Sam Shooter', '₹20,000', 'paid of ₹50,000', 'Gallery', 'Client approval', 'Happening now', 'Acme Weddings']) assert.ok(t().includes(s), s); assert.equal(p.d.querySelector('.note img'), null); assert.ok(![...p.d.querySelectorAll('a')].some(a => /^javascript/.test(a.href))); assert.doesNotMatch(t(), /12,000/, 'never what the shooter is paid');
+  p.d.getElementById('nm').value = 'Priya'; p.d.getElementById('ap').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })); await until(() => db.job.approved_by === 'Priya'); await until(() => /Approved by Priya/.test(t())); assert.equal(p.d.getElementById('ap'), null);
+  db.job.show_team = false; db.job.show_payment = false; const q = await track(db, 'ab'.repeat(16)); await until(() => /Hello/.test(q.d.getElementById('out').textContent)); assert.doesNotMatch(q.d.getElementById('out').textContent, /Sam Shooter|paid of/);
+  db.job.share_on = false; const g = await track(db, 'ab'.repeat(16)); await until(() => /not available/.test(g.d.getElementById('out').textContent)); const b = await track(db, 'nope'); assert.match(b.d.getElementById('out').textContent, /not available/); assert.deepEqual(p.errors, []);
+});
+test('invoices: a paid invoice books its dates in Shoots', async () => {
+  const db = pipeDb(), i = db.tables.enterprise_invoices[0], had = db.tables.enterprise_events.length; Object.assign(i, { status: 'issued', events: [{ name: 'Haldi', date: day(20), venue: 'Kochi', crew: { 'Candid photo': 2 } }, { name: 'No date yet' }] }); const p = await pg('invoices.html', { db, search: '?id=' + i.id }); await until(() => p.$('a-pay')); p.click(p.$('a-pay')); await until(() => p.$('p-amt'));
+  p.$('p-amt').value = '1000'; p.click(p.$('p-save')); await until(() => db.tables.enterprise_events.length === had + 1); const e = db.tables.enterprise_events[had]; assert.equal(e.event_date, day(20)); assert.equal(e.crew_needed, 2); assert.equal(e.location, 'Kochi');
+});
+test('team: someone who already uses Sakkhi joins at once, and their role can be changed from the list', async () => {
+  const db = makeDb(seed()); db.logins = { 'eva@acme.com': 'u-eva' }; const p = await pg('team.html', { db, search: '?new=1' }), M = () => db.tables.enterprise_workspace_members.find(m => m.email === 'eva@acme.com'); await until(() => p.$('i-email')); p.$('i-name').value = 'Eva'; p.$('i-email').value = 'Eva@Acme.com'; p.click(p.d.querySelector('[data-role="shooter"]')); act(p, 'invite');
+  await until(() => M()); assert.equal(M().status, 'active'); await until(() => toasts(p).some(t => /already uses Sakkhi/.test(t))); await until(() => p.d.querySelector('[data-role-of="' + M().id + '"]')); p.type(p.d.querySelector('[data-role-of="' + M().id + '"]'), 'editor'); await until(() => M().role === 'editor');
+});
+test('shooters: a company can add its own role and its own kind of worker', async () => {
+  const p = await pg('shooters.html'), d = p.d; await until(() => row(p, 'cr1')); p.click(p.$('add')); p.$('p-name').value = 'Nila'; p.click(d.querySelector('[data-pick="p-role"] [data-own]')); p.type(d.querySelector('[data-typed="p-role"]'), 'Makeup artist'); p.click(d.querySelector('[data-pick="p-type"] [data-own]')); p.type(d.querySelector('[data-typed="p-type"]'), 'Intern'); p.click(p.$('p-save'));
+  await until(() => p.db.tables.enterprise_crew.length === 4); const c = p.db.tables.enterprise_crew[3]; assert.equal(c.role, 'Makeup artist'); assert.equal(c.employment_type, 'Intern'); await until(() => d.querySelector('#chips [data-ty="Intern"]'));
+});
+test('company settings: Instagram is tidied, and the rate card is saved with the profit', async () => {
+  const db = crewDb(), p = await pg('account.html', { db }), d = p.d, submit = () => p.$('form').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })); db.tables.enterprise_workspaces[0].instagram = null; await until(() => p.$('instagram'));
+  p.type(p.$('instagram'), 'https://www.instagram.com/acme.weddings/?hl=en'); assert.match(p.$('pv').innerHTML, /instagram\.com\/acme\.weddings"/); submit(); await until(() => db.tables.enterprise_workspaces[0].instagram === 'acme.weddings' || toasts(p).some(t => /saved/.test(t)));
+  p.click(d.querySelector('[data-tab="rates"]')); await until(() => d.querySelector('[data-avg]')); p.click(d.querySelector('[data-margin="30"]')); p.type(d.querySelector('[data-r="0.cost"]'), '10000'); assert.equal(d.querySelector('[data-sell="0"]').textContent, '₹13,000'); p.click(d.querySelector('[data-avg]')); submit();
+  await until(() => db.tables.enterprise_pricing.length === 1); const r = db.tables.enterprise_pricing[0]; assert.equal(r.margin, 30); assert.equal(r.rates.length, 2, 'lines without a price are not saved'); assert.equal(r.rates[0].cost, 10000); await until(() => toasts(p).some(t => /Rate card saved/.test(t))); assert.deepEqual(p.errors, []);
+});
+test('leads: a budget nobody typed is left empty', async () => {
+  const db = makeDb(seed()); db.tables.enterprise_leads[0].budget = 999999999; const p = await pg('leads.html', { db }); await until(() => p.d.querySelector('[data-id="l1"],[data-row="l1"]')); assert.doesNotMatch(p.d.body.textContent, /99,99,99,999|No budget/);
+});
+
+for (const file of ['app/index.html', 'deep_analysis/index.html']) test('session: ' + file + ' shares one login with the Enterprise pages', async () => {
+  const src = fs.readFileSync(path.join(ROOT, file), 'utf8'), i = src.indexOf('    async function refreshSupabaseSession()'), body = src.slice(i, src.indexOf('\n    }\n', i) + 7);
+  const make = (stored, reply) => { const box = v => { const m = v ? { currentUser: JSON.stringify(v) } : {}; return { getItem: k => m[k] || null, setItem: (k, x) => { m[k] = x; } }; }, L = box(stored), calls = [], me = { id: 'u', token: 'old', refreshToken: 'r1' }; let q = Promise.resolve();
+    const nav = { locks: { request: (n, f) => { assert.equal(n, 'sakkhi-session'); return q = q.then(f, f); } } }, run = new Function('currentUser', 'localStorage', 'sessionStorage', 'navigator', 'fetch', 'SUPABASE_URL', 'SUPABASE_KEY', body + ';return refreshSupabaseSession;')(me, L, box(), nav, async (u, o) => { calls.push(JSON.parse(o.body).refresh_token); return reply(L); }, 'x', 'k'); return { run, me, calls, L }; };
+  const good = () => ({ ok: true, status: 200, json: async () => ({ access_token: 'new', refresh_token: 'r2' }) }), bad = s => () => ({ ok: false, status: s, json: async () => ({}) });
+  const a = make({ id: 'u', token: 'old', refreshToken: 'r1' }, good); assert.deepEqual(await Promise.all([a.run(), a.run()]), [true, true]); assert.deepEqual(a.calls, ['r1'], 'a one-time token is only sent once'); assert.equal(JSON.parse(a.L.getItem('currentUser')).token, 'new');
+  const b = make({ id: 'u', token: 'fresh', refreshToken: 'r9' }, good); assert.equal(await b.run(), true); assert.deepEqual(b.calls, []); assert.equal(b.me.token, 'fresh', 'picks up what another tab renewed');
+  assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, bad(400)).run(), false); assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, bad(503)).run(), null, 'a busy server does not sign anyone out'); assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, () => { throw new Error('offline'); }).run(), null);
 });

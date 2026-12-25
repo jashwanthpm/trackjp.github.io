@@ -79,7 +79,8 @@
 
   // ---- roles ----
   const LEAD = ['owner', 'admin', 'manager'], MONEY = ['owner', 'admin', 'manager', 'finance'];
-  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
+  const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', manager: 'Manager', finance: 'Accounts', editor: 'Editor', shooter: 'Shooter', crew: 'Crew' };
+  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, workflow: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
   const can = (role, what) => (PERMS[what] || []).indexOf(role) !== -1;
 
   // ---- workspace bootstrap (the shell computes it once; pages in the frame reuse it) ----
@@ -87,12 +88,12 @@
     const u = user();
     if (!u || !u.id) return null;
     const base = 'enterprise_workspace_members?user_id=eq.' + q(u.id) + '&status=eq.active&select=workspace_id,role,display_name,';
-    let rows, needsMigration = false;
+    let rows, needsMigration = false; const cols = 'id,name,slug,phone,email,address,gstin,logo_url,currency,invoice_prefix,invoice_terms,bank_details', old = e => e.status === 400 && /column|schema cache|does not exist/i.test(e.message);
     try {
-      rows = await sb(base + 'enterprise_workspaces(id,name,slug,phone,email,address,gstin,logo_url,currency,invoice_prefix,invoice_terms,bank_details)&order=created_at.asc');
+      rows = await sb(base + 'enterprise_workspaces(' + cols + ',instagram)&order=created_at.asc').catch(e => { if (!old(e)) throw e; return sb(base + 'enterprise_workspaces(' + cols + ')&order=created_at.asc'); });
     } catch (e) {
       // The pages were uploaded before the one-time database update was run: the new company columns do not exist yet.
-      if (e.status === 400 && /column|schema cache|does not exist/i.test(e.message)) {
+      if (old(e)) {
         needsMigration = true;
         rows = await sb(base + 'enterprise_workspaces(id,name)&order=created_at.asc');
         rows.forEach(r => { if (r.enterprise_workspaces) Object.assign(r.enterprise_workspaces, { currency: 'INR', phone: null, address: null }); });
@@ -126,6 +127,13 @@
     if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago';
     if (s < 604800) return Math.floor(s / 86400) + 'd ago'; return day(ts);
   }
+  // "https://instagram.com/acme/?hl=en", "@acme" and "acme" are the same account.
+  const igHandle = v => { const m = String(v || '').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0]; return /^[\w.]{1,30}$/.test(m) ? m : m ? null : ''; };
+  // Budgets nobody means (999999999 and the like) count as "not given".
+  const budget = n => { n = Number(n) || 0; return n > 0 && n < 1e8 && !/^9{6,}$/.test(String(Math.round(n))) ? n : 0; };
+  // One month as a row of dates. mark(day) gives a list with one entry per booking; 'short' means people are still missing.
+  const strip = (month, sel, mark) => { const t = todayStr(), n = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate(); let h = ''; for (let i = 1; i <= n; i++) { const d = month.slice(0, 7) + '-' + String(i).padStart(2, '0'), m = mark(d) || []; h += '<button type="button" data-day="' + d + '" class="' + [m.length && 'has', d === t && 'today', d === sel && 'sel'].filter(Boolean).join(' ') + '" aria-pressed="' + (d === sel) + '" aria-label="' + day(d) + ', ' + (m.length ? m.length + (m.length === 1 ? ' shoot' : ' shoots') : 'nothing booked') + '"><span>' + (d === t ? 'Today' : new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short' })) + '</span><b>' + i + '</b><em>' + m.slice(0, 3).map(x => '<i class="' + (x === 'short' ? 'short' : '') + '"></i>').join('') + '</em></button>'; } return '<div class="e-strip" role="group" aria-label="Days">' + h + '</div>'; };
+  const stripTo = root => { const s = root.querySelector('.e-strip'), b = s && (s.querySelector('.sel') || s.querySelector('.today')); if (b) s.scrollLeft = b.offsetLeft - s.offsetLeft - s.clientWidth / 2 + b.offsetWidth / 2; };
   const digits = p => String(p || '').replace(/[^0-9]/g, '');
   const waLink = (phone, text) => { let d = digits(phone); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + (text ? '?text=' + q(text) : '') : ''; };
   const initials = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase() || '?';
@@ -169,5 +177,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack };
+  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack, igHandle, budget, ROLE_NAMES, strip, stripTo };
 })();

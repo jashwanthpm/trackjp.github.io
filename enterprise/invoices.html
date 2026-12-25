@@ -6,16 +6,16 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7"><link rel="stylesheet" href="assets/editor.css?v=7">
   <style id="inv-css"></style>
-  <style>.e-drawer.wide{width:min(1120px,100%)}.edgrid{display:grid;gap:22px}@media(min-width:960px){.edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edpv{position:sticky;top:0;align-self:start}}.linkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border:1px solid #3c3427;background:#110f0a;border-radius:14px}.linkbar code{flex:1;min-width:180px;font-size:12px;color:#c9a96e;word-break:break-all}.pv{background:#2a2a2a;border-radius:14px;padding:14px;overflow:auto}.itrow{display:grid;grid-template-columns:1fr 70px 110px 28px;gap:8px;align-items:center}@media(max-width:520px){.itrow{grid-template-columns:1fr 56px 90px 24px}}
+  <style>#dr{display:none}#dr.open{display:block}body.full #list{display:none}.linkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border:1px solid #3c3427;background:#110f0a;border-radius:14px}.linkbar code{flex:1;min-width:180px;font-size:12px;color:#c9a96e;word-break:break-all}.owe{border:1px solid #3c3427;background:linear-gradient(160deg,#16120b,#0b0a08 70%);border-radius:18px;padding:20px 22px;margin-bottom:16px}.owe .big{font-size:32px;font-weight:800;color:#fff;letter-spacing:-.03em;line-height:1.15}.owe .bar{height:6px;border-radius:9px;background:#231d12;margin:14px 0 8px;overflow:hidden}.owe .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}.owe .r{display:flex;justify-content:space-between;font-size:12px;color:#a3a3a3}.dsec{margin-top:22px}.dsec>h3{font-size:14px;font-weight:800;color:#fff;margin:0 0 10px}.prt{background:#262626;padding:14px;border-radius:14px}
 .e-kpi{background:linear-gradient(160deg,#14110b,#0a0a0a 65%)!important;border-radius:18px!important}.e-kpi .v{letter-spacing:-.02em}
-.e-table{border-collapse:separate;border-spacing:0 6px;padding:0 10px}.e-table td{background:#0a0a0a}@media(max-width:640px){.e-table td{border-left:0!important}}.e-table th{border:0}.e-table td:first-child{border-radius:14px 0 0 14px;border-left:3px solid #c9a96e}.e-table td:last-child{border-radius:0 14px 14px 0}.e-table tbody tr:hover td{background:#14110b}
+#chips .e-chip,#main .e-badge,.meta .e-badge{text-transform:capitalize}
 .dues{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}.dues:empty{display:none}.due{flex:0 0 230px;border:1px solid #262626;background:#0a0a0a;border-radius:18px;padding:14px}.due.late{border-color:#f8717166}.due b{display:block;color:#fff;font-size:18px}.due .e-btn{width:100%;justify-content:center;margin-top:10px}.dues-h{font-size:13px;font-weight:800;color:#fff;margin:4px 0 8px}
 </style>
 </head>
 <body class="ent">
-<div class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
+<div id="list" class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
     <div><h1 class="e-h1">Invoices &amp; Dues</h1><p class="e-sub mt-1" id="sub">Bill clients, record payments and chase what's owed.</p></div>
     <div class="flex gap-2 flex-wrap"><button class="e-btn" id="settings"><i class="ti ti-settings"></i> Invoice settings</button><button class="e-btn" id="export"><i class="ti ti-download"></i> Export</button><button class="e-btn primary" id="add"><i class="ti ti-plus"></i> New invoice</button></div>
@@ -31,19 +31,18 @@
   <div id="main"><div class="e-card e-skel" style="height:260px"></div></div>
 </div>
 
-<div id="ov" class="e-overlay"></div>
-<aside id="dr" class="e-drawer wide" aria-label="Invoice">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 id="dr-title" class="text-base font-bold text-white truncate"></h2><p id="dr-meta" class="e-sub truncate"></p></div><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div>
-  <div class="flex-1 overflow-y-auto px-5 py-4" id="dr-body"></div>
-  <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
-</aside>
+<section id="dr" aria-label="Invoice">
+  <div class="ed-bar"><button id="dr-x" class="e-btn sm"><i class="ti ti-arrow-left"></i> Invoices</button><div class="ttl"><h2 id="dr-title"></h2><p id="dr-meta" class="meta"></p></div><div class="ed-act" id="dr-foot"></div></div>
+  <div id="dr-body"></div>
+</section>
 
 <div id="mov" class="e-overlay" style="z-index:70"></div>
 <div id="md" class="e-modal" style="z-index:71"></div>
 
-<script src="assets/ent.js?v=6"></script>
-<script src="assets/invoice.js"></script>
-<script src="assets/invoice-view.js"></script>
+<script src="assets/ent.js?v=7"></script>
+<script src="assets/builder.js?v=7"></script>
+<script src="assets/invoice.js?v=7"></script>
+<script src="assets/invoice-view.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -52,25 +51,27 @@
   if (!ENT.can(ctx.role, 'invoices')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to invoices.</div>'; return; }
   const W = ctx.ws.id, cur = ctx.ws.currency, me = ctx.user.id, isLead = ENT.can(ctx.role, 'forms'), isAdmin = ['owner', 'admin'].includes(ctx.role), esc = ENT.esc;
   const STATUSES = ['draft', 'issued', 'part_paid', 'overdue', 'paid', 'void'], METHODS = ['UPI', 'Bank transfer', 'Cash', 'Cheque', 'Card', 'Other'];
-  let invoices = [], clients = [], collected = 0, q = '', stF = '', cF = '', openId = null, edit = null, payments = [], lastRemind = null, allPays = [], shoots = [], view = 'inv', payF = 'month';
+  let invoices = [], clients = [], collected = 0, q = '', stF = '', cF = '', openId = null, edit = null, payments = [], lastRemind = null, allPays = [], shoots = [], quotes = [], leads = [], view = 'inv', payF = 'month', paper = 'link', evOpen = 0, dirty = false;
   const go = p => { try { parent.ENT_SHELL.go(p); } catch (e) { location.href = p; } };
   const refreshShell = () => { try { parent.ENT_SHELL.refresh(); } catch (e) {} };
   const status = i => INV.effectiveStatus(i), bal = i => INV.balance(i), clientOf = id => clients.find(c => c.id === id);
   const link = i => location.origin + '/invoice/?t=' + i.share_token;
-  const studio = () => ({ name: ctx.ws.name, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, gstin: ctx.ws.gstin, logo: ctx.ws.logo_url, currency: cur, bank: ctx.ws.bank_details || {} });
+  const studio = () => ({ name: ctx.ws.name, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, gstin: ctx.ws.gstin, logo: ctx.ws.logo_url, currency: cur, instagram: ctx.ws.instagram, bank: ctx.ws.bank_details || {} });
   const dateIn = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const niceErr = m => /duplicate key|unique/i.test(m) ? 'That invoice number is already used. Leave it blank to get the next one.' : m;
 
   /* ---------- load + list ---------- */
   async function load() {
     try {
-      const [i, c, p, s] = await Promise.all([
+      const [i, c, p, s, qs, ls] = await Promise.all([
         ENT.sb('enterprise_invoices?workspace_id=eq.' + W + '&select=*&order=created_at.desc&limit=2000'),
         ENT.sb('enterprise_clients?workspace_id=eq.' + W + '&select=id,name,contact_name,phone,email,address,gstin&order=name.asc&limit=2000'),
         ENT.sb('enterprise_invoice_payments?workspace_id=eq.' + W + '&select=*&order=paid_at.desc&limit=5000'),
-        ENT.sb('enterprise_events?workspace_id=eq.' + W + '&select=id,title,event_date,client_id,fee,status&order=event_date.desc&limit=2000').catch(() => [])
+        ENT.sb('enterprise_events?workspace_id=eq.' + W + '&select=id,title,event_type,event_date,location,client_id,fee,status&order=event_date.desc&limit=2000').catch(() => []),
+        ENT.sb('enterprise_quotes?workspace_id=eq.' + W + '&data=not.is.null&select=id,lead_id,client_id,thread_id,version,status,title,quote_number,total,data&order=updated_at.desc&limit=500').catch(() => []),
+        ENT.sb('enterprise_leads?workspace_id=eq.' + W + '&select=id,contact_name,contact_phone,contact_email,event_type,event_date,location,status,client_id&order=created_at.desc&limit=500').catch(() => []), EB.load(ctx.ws)
       ]);
-      invoices = i || []; clients = c || []; shoots = s || []; setPays(p);
+      invoices = i || []; clients = c || []; shoots = s || []; quotes = qs || []; leads = ls || []; setPays(p);
       $('cf').innerHTML = '<option value="">All clients</option>' + clients.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
       render();
       const sp = new URLSearchParams(location.search);
@@ -116,14 +117,15 @@
 
   $('dues').onclick = e => { const b = e.target.closest('[data-rem]'); const i = b && invoices.find(x => x.id === b.dataset.rem); if (i) remind(i, clientOf(i.client_id)); };
 
-  /* ---------- drawer helpers ---------- */
-  const showDr = wide => { $('dr').classList.toggle('wide', wide !== false); $('ov').classList.add('open'); $('dr').classList.add('open'); };
-  const closeDr = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); openId = null; edit = null; };
-  $('dr-x').onclick = closeDr; $('ov').onclick = closeDr;
+  /* ---------- the invoice opens as a full page ---------- */
+  const showDr = () => { document.body.classList.add('full'); $('dr').classList.add('open'); try { scrollTo(0, 0); } catch (e) {} };
+  const hideDr = () => { document.body.classList.remove('full'); $('dr').classList.remove('open'); openId = null; edit = null; dirty = false; };
+  const closeDr = async () => { if (edit && dirty && !await ENT.confirm('Your changes to this invoice are not saved yet.', { title: 'Leave without saving?', danger: true, ok: 'Leave' })) return; const id = edit && edit.id; dirty = false; if (id) { edit = null; openId = id; drawView(); } else hideDr(); };
+  $('dr-x').onclick = closeDr; window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
   const modal = html => { $('md').innerHTML = '<div style="padding:22px">' + html + '</div>'; $('mov').classList.add('open'); $('md').classList.add('open'); };
   const closeModal = () => { $('mov').classList.remove('open'); $('md').classList.remove('open'); };
   $('mov').onclick = closeModal;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeDr(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('md').classList.contains('open')) closeModal(); else if ($('dr').classList.contains('open') && !document.querySelector('.e-modal.open')) closeDr(); } });
 
   /* ---------- invoice detail ---------- */
   async function openInvoice(id) {
@@ -135,23 +137,30 @@
       if (openId !== id) return; payments = p || []; lastRemind = (r || [])[0] || null; drawView();
     } catch (e) { ENT.toast('Could not load payments: ' + e.message, 'err'); }
   }
-  function drawView() {
-    const inv = invoices.find(x => x.id === openId); if (!inv) return; const s = status(inv), c = clientOf(inv.client_id), b = bal(inv);
-    $('dr-title').textContent = inv.invoice_number; $('dr-meta').innerHTML = esc((c || {}).name || 'No client') + ' · <span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span>' + (lastRemind ? ' · reminded ' + ENT.ago(lastRemind.sent_at) : '');
-    const act = (id, icon, label, cls) => '<button class="e-btn sm ' + (cls || '') + '" id="' + id + '"><i class="ti ' + icon + '"></i> ' + label + '</button>';
-    const open = ['issued', 'part_paid'].includes(inv.status);
-    $('dr-body').innerHTML = '<div class="flex flex-wrap gap-2 mb-4">' +
-      (inv.status === 'draft' ? act('a-issue', 'ti-send', 'Issue invoice', 'primary') : '') + (open ? act('a-pay', 'ti-cash', 'Record payment', 'primary') : '') +
-      (['draft', 'issued', 'part_paid'].includes(inv.status) ? act('a-edit', 'ti-pencil', 'Edit') : '') +
-      (inv.status !== 'draft' && inv.status !== 'void' ? act('a-wa', 'ti-brand-whatsapp', 'WhatsApp') + act('a-mail', 'ti-mail', 'Email') + act('a-copy', 'ti-link', 'Copy link') : '') +
-      (open && b > 0 ? act('a-remind', 'ti-bell-ringing', 'Remind') : '') +
-      (inv.status !== 'draft' ? act('a-print', 'ti-printer', 'Print / PDF') : '') + act('a-dup', 'ti-copy', 'Duplicate') + '</div>' +
-      (inv.status !== 'draft' ? '<div class="linkbar"><i class="ti ti-link"></i><code>' + esc(link(inv)) + '</code></div>' : '<div class="linkbar"><i class="ti ti-info-circle"></i><span class="e-sub">Issue the invoice to get the link you send to your client.</span></div>') + (shoots.some(x => x.id === inv.shoot_id) ? '<button class="e-btn sm mb-4" id="a-shoot"><i class="ti ti-camera"></i> ' + esc(shoots.find(x => x.id === inv.shoot_id).title) + '</button>' : '') + '<div class="e-label">What your client sees</div><div id="cv"></div>' +
-      (payments.length ? '<div class="mt-5"><div class="e-label">Payments</div><div class="e-card">' + payments.map(p => '<div class="flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0"><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white">' + ENT.money(p.amount, cur) + ' <span class="e-sub font-medium">' + esc(p.method || '') + '</span></span><span class="block e-sub">' + ENT.day(p.paid_at) + (p.reference ? ' · ref ' + esc(p.reference) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' + (isLead ? '<button class="e-btn danger sm" data-delpay="' + p.id + '" aria-label="Delete payment"><i class="ti ti-trash"></i></button>' : '') + '</div>').join('') + '</div></div>' : '');
-    IV.render($('cv'), { invoice: inv, studio: studio(), client: c ? { name: c.name } : null, payments });
-    $('dr-foot').innerHTML = (inv.status === 'draft' && isLead ? '<button class="e-btn danger" id="a-del"><i class="ti ti-trash"></i> Delete draft</button>' : '') +
-      (open && Number(inv.amount_paid) === 0 ? '<button class="e-btn danger" id="a-void"><i class="ti ti-ban"></i> Void</button>' : '') + (inv.status === 'void' ? '<button class="e-btn" id="a-reopen"><i class="ti ti-restore"></i> Reopen</button>' : '');
+  const quoteOf = inv => { const x = quotes.find(z => z.id === inv.quote_id); return x ? x.data : null; };
+  const side = '<aside class="ed-side"><div class="ed-pvh"><b>What your client sees</b><div class="e-seg" id="pvseg"><button type="button" data-paper="link">Client link</button><button type="button" data-paper="print">Printed invoice</button></div></div><div class="paperbox" id="pbx"><div id="cv"></div><div id="e-pv"></div></div></aside>';
+  const pvBtn = '<button type="button" class="e-btn primary ed-pvbtn" data-pv="1"><i class="ti ti-eye"></i> <span>Preview</span></button>';
+  function paint(el, d) {
+    document.querySelectorAll('#pvseg button').forEach(b => b.classList.toggle('on', b.dataset.paper === paper));
+    if (paper === 'print') { const c = clientOf(d.cid); el.className = 'prt'; el.removeAttribute('style'); el.innerHTML = INV.render({ invoice: d.invoice, studio: d.studio, payments: d.payments, client: c ? { name: c.name, contact: c.contact_name, address: c.address, gstin: c.gstin } : null }); }
+    else IV.render(el, d);
   }
+  function drawView() {
+    const inv = invoices.find(x => x.id === openId); if (!inv || edit) return; const s = status(inv), c = clientOf(inv.client_id), b = bal(inv), tot = Number(inv.total), pct = tot ? Math.min(100, Math.round(inv.amount_paid / tot * 100)) : 0;
+    $('dr-title').textContent = inv.invoice_number; $('dr-meta').innerHTML = esc((c || {}).name || 'No client') + ' · <span class="e-badge ' + s + '">' + s.replace('_', ' ') + '</span>' + (lastRemind ? ' · reminded ' + ENT.ago(lastRemind.sent_at) : '');
+    const act = (id, icon, label, cls) => '<button class="e-btn ' + (cls || '') + '" id="' + id + '"><i class="ti ' + icon + '"></i> ' + label + '</button>';
+    const open = ['issued', 'part_paid'].includes(inv.status), live = !['draft', 'void'].includes(inv.status), mine = shoots.find(x => x.id === inv.shoot_id), dated = (inv.events || []).filter(e => e.date);
+    $('dr-foot').innerHTML = (['draft', 'issued', 'part_paid'].includes(inv.status) ? act('a-edit', 'ti-pencil', 'Edit') : '') + act('a-dup', 'ti-copy', 'Duplicate') + (inv.status !== 'draft' ? act('a-print', 'ti-printer', 'Print / PDF') : '') +
+      (inv.status === 'draft' ? act('a-issue', 'ti-send', 'Issue invoice', 'primary') : '') + (open ? act('a-pay', 'ti-cash', 'Record payment', 'primary') : '');
+    $('dr-body').innerHTML = '<div class="ed-grid"><div class="ed-form"><div class="owe"><span class="e-sub">' + (inv.status === 'draft' ? 'Draft total' : b > 0 && inv.status !== 'void' ? 'Still to come' : 'Total') + '</span><div class="big">' + ENT.money(live && b > 0 ? b : tot, cur) + '</div>' + (live ? '<div class="bar"><i style="width:' + pct + '%"></i></div><div class="r"><span>' + ENT.money(inv.amount_paid, cur) + ' received of ' + ENT.money(tot, cur) + '</span><span>' + (inv.due_date && b > 0 ? 'Due ' + ENT.day(inv.due_date) : pct + '%') + '</span></div>' : '') + '</div>' +
+      (live ? '<div class="linkbar"><i class="ti ti-link"></i><code>' + esc(link(inv)) + '</code><button class="e-btn sm" id="a-copy">Copy link</button></div><div class="chips">' + act('a-wa', 'ti-brand-whatsapp', 'WhatsApp', open ? 'sm' : 'sm primary') + act('a-mail', 'ti-mail', 'Email', 'sm') + (open && b > 0 ? act('a-remind', 'ti-bell-ringing', 'Remind', 'sm') : '') + '</div>'
+        : inv.status === 'draft' ? '<div class="linkbar"><i class="ti ti-info-circle"></i><span class="e-sub">Issue the invoice to get the link you send to your client.</span></div>' : '') +
+      '<div class="dsec"><h3>Shoots</h3>' + (mine ? '<button class="e-btn" id="a-shoot"><i class="ti ti-camera"></i> ' + esc(mine.title) + ' · ' + ENT.dayShort(mine.event_date) + '</button>' : dated.length ? '<p class="e-sub">' + dated.map(e => esc(e.name || 'Event') + ' on ' + ENT.day(e.date)).join(', ') + '. ' + (dated.length === 1 ? 'It is' : 'They are') + ' booked in Shoots as soon as you record a payment.</p>' : '<p class="e-sub">Add the event dates to this invoice and the shoots are booked for you when the client pays.</p>') + '</div>' +
+      '<div class="dsec"><h3>Payments</h3>' + (payments.length ? '<div class="e-card">' + payments.map(p => '<div class="flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0"><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white">' + ENT.money(p.amount, cur) + ' <span class="e-sub font-medium">' + esc(p.method || '') + '</span></span><span class="block e-sub">' + ENT.day(p.paid_at) + (p.reference ? ' · ref ' + esc(p.reference) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</span></span>' + (isLead ? '<button class="iconbtn" data-delpay="' + p.id + '" aria-label="Delete payment"><i class="ti ti-trash"></i></button>' : '') + '</div>').join('') + '</div>' : '<p class="e-sub">Nothing received yet.</p>') + '</div>' +
+      '<div class="dsec chips">' + (inv.status === 'draft' && isLead ? '<button class="e-btn sm danger" id="a-del"><i class="ti ti-trash"></i> Delete draft</button>' : '') + (open && Number(inv.amount_paid) === 0 ? '<button class="e-btn sm danger" id="a-void"><i class="ti ti-ban"></i> Void invoice</button>' : '') + (inv.status === 'void' ? '<button class="e-btn sm" id="a-reopen"><i class="ti ti-restore"></i> Reopen</button>' : '') + '</div></div>' + side + '</div>' + pvBtn;
+    pvView();
+  }
+  function pvView() { const inv = invoices.find(x => x.id === openId), c = inv && clientOf(inv.client_id); if (inv) paint($('cv'), { invoice: inv, studio: studio(), client: c ? { name: c.name } : null, cid: inv.client_id, payments, quote: quoteOf(inv) }); }
   async function patch(id, body) {
     const rows = await ENT.sb('enterprise_invoices?id=eq.' + id, { method: 'PATCH', prefer: 'return=representation', body });
     const i = invoices.findIndex(x => x.id === id); if (rows && rows[0]) invoices[i] = rows[0]; refreshShell(); return invoices[i];
@@ -161,8 +170,8 @@
     return kind === 'remind' ? 'Hi ' + nm + ', a gentle reminder that invoice ' + inv.invoice_number + ' for ' + ENT.money(bal(inv), cur) + (due ? (inv.due_date < ENT.todayStr() ? ' was due on ' : ' is due on ') + due : ' is pending') + '. You can view and pay it here: ' + link(inv) + '\nThank you, ' + ctx.ws.name
       : 'Hi ' + nm + ', here is invoice ' + inv.invoice_number + ' from ' + ctx.ws.name + ' for ' + ENT.money(inv.total, cur) + (due ? ', due on ' + due : '') + '. View or download it here: ' + link(inv) + '\nThank you, ' + ctx.ws.name; };
 
-  $('dr-body').addEventListener('click', async e => {
-    const inv = invoices.find(x => x.id === openId); if (!inv) return; const c = clientOf(inv.client_id), t = e.target.closest('button'); if (!t) return;
+  $('dr').addEventListener('click', async e => {
+    if (edit) return; const inv = invoices.find(x => x.id === openId); if (!inv) return; const c = clientOf(inv.client_id), t = e.target.closest('button'); if (!t) return;
     if (t.dataset.delpay) { if (!await ENT.confirm('This removes the payment and updates the balance.', { title: 'Delete payment?', danger: true, ok: 'Delete' })) return;
       try { await ENT.sb('enterprise_invoice_payments?id=eq.' + t.dataset.delpay, { method: 'DELETE' }); await reloadOne(inv.id); ENT.toast('Payment removed'); } catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); } return; }
     switch (t.id) {
@@ -180,10 +189,10 @@
         try { await patch(inv.id, { status: 'issued', due_date: inv.due_date || dateIn(15) }); drawView(); render(); ENT.toast('Invoice issued. Share it with your client.', 'ok'); } catch (x) { ENT.toast(niceErr(x.message), 'err'); } return; }
     }
   });
-  $('dr-foot').addEventListener('click', async e => {
-    const t = e.target.closest('button'); if (!t) return; const inv = invoices.find(x => x.id === openId); if (!inv) return;
+  $('dr').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t || edit) return; const inv = invoices.find(x => x.id === openId); if (!inv) return;
     if (t.id === 'a-del' && await ENT.confirm('Delete draft ' + inv.invoice_number + '? This cannot be undone.', { title: 'Delete draft?', danger: true, ok: 'Delete' })) {
-      try { await ENT.sb('enterprise_invoices?id=eq.' + inv.id, { method: 'DELETE' }); invoices = invoices.filter(x => x.id !== inv.id); closeDr(); render(); ENT.toast('Draft deleted'); } catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); } }
+      try { await ENT.sb('enterprise_invoices?id=eq.' + inv.id, { method: 'DELETE' }); invoices = invoices.filter(x => x.id !== inv.id); hideDr(); render(); ENT.toast('Draft deleted'); } catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); } }
     if (t.id === 'a-void' && await ENT.confirm('Voiding keeps ' + inv.invoice_number + ' on record but removes it from what is owed.', { title: 'Void invoice?', danger: true, ok: 'Void invoice' })) {
       try { await patch(inv.id, { status: 'void' }); drawView(); render(); ENT.toast('Invoice voided'); } catch (x) { ENT.toast(x.message, 'err'); } }
     if (t.id === 'a-reopen') { try { await patch(inv.id, { status: 'issued' }); drawView(); render(); ENT.toast('Invoice reopened'); } catch (x) { ENT.toast(x.message, 'err'); } }
@@ -212,7 +221,9 @@
       $('p-save').disabled = true;
       try {
         await ENT.sb('enterprise_invoice_payments', { method: 'POST', body: { workspace_id: W, invoice_id: inv.id, amount: amt, paid_at: new Date(when + 'T12:00:00').toISOString(), method: $('p-method').value, reference: $('p-ref').value.trim() || null, notes: $('p-note').value.trim() || null, recorded_by: me } });
-        closeModal(); await reloadOne(inv.id); ENT.toast('Payment recorded', 'ok');
+        closeModal(); const had = inv.shoots_made; await reloadOne(inv.id); const now = invoices.find(x => x.id === inv.id);
+        if (!had && now.shoots_made) { shoots = await ENT.sb('enterprise_events?workspace_id=eq.' + W + '&select=id,title,event_type,event_date,location,client_id,fee,status&order=event_date.desc&limit=2000').catch(() => shoots); drawView(); if (now.shoot_id !== inv.shoot_id) return ENT.toast('Payment recorded. The dates are now in Shoots.', 'ok'); }
+        ENT.toast('Payment recorded', 'ok');
       } catch (x) { $('p-save').disabled = false; ENT.toast('Could not save: ' + x.message, 'err'); }
     };
   }
@@ -226,48 +237,96 @@
   }
 
   /* ---------- editor ---------- */
+  const line = () => ({ description: '', qty: 1, rate: '' }), copy = x => JSON.parse(JSON.stringify(x));
   function newInvoice(clientId, from, shoot) {
-    openId = null; edit = { id: null, status: 'draft', client_id: clientId || (from && from.client_id) || (shoot && shoot.client_id) || '', shoot_id: shoot ? shoot.id : (from && from.shoot_id) || '', invoice_number: '', due_date: dateIn(15), items: from ? from.items.map(i => ({ ...i })) : [{ description: shoot ? shoot.title : '', qty: 1, rate: shoot && Number(shoot.fee) ? Number(shoot.fee) : '' }], discount: from ? from.discount : 0, tax_rate: from ? from.tax_rate : 0, terms: from ? from.terms : (ctx.ws.invoice_terms || ''), notes: from ? from.notes : '' };
+    openId = null; dirty = false; evOpen = 0;
+    edit = { id: null, status: 'draft', quote_id: null, client_id: clientId || (from && from.client_id) || (shoot && shoot.client_id) || '', shoot_id: shoot ? shoot.id : '', invoice_number: '', due_date: dateIn(15), items: from ? from.items.map(i => ({ ...i })) : [{ description: shoot ? shoot.title : '', qty: 1, rate: shoot && Number(shoot.fee) ? Number(shoot.fee) : '' }], discount: from ? from.discount : 0, tax_rate: from ? from.tax_rate : 0, terms: from ? from.terms : (ctx.ws.invoice_terms || ''), notes: from ? from.notes : '',
+      events: shoot ? [EB.newEvent(shoot.event_type || shoot.title, shoot.event_date, shoot.location)] : [], schedule: from ? copy(from.schedule || []).map(p => ({ ...p, due: '' })) : [], theme: (from && from.theme) || 'gold', extras: {}, auto: !from && !shoot };
     drawEdit(); showDr();
   }
-  function editInvoice(inv) { edit = { id: inv.id, status: inv.status, client_id: inv.client_id || '', shoot_id: inv.shoot_id || '', invoice_number: inv.invoice_number, due_date: inv.due_date || '', items: (inv.items || []).map(i => ({ ...i })), discount: inv.discount, tax_rate: inv.tax_rate, terms: inv.terms || '', notes: inv.notes || '' }; if (!edit.items.length) edit.items.push({ description: '', qty: 1, rate: '' }); drawEdit(); }
-  function drawEdit() {
-    const e = edit, isNew = !e.id; $('dr-title').textContent = isNew ? 'New invoice' : 'Edit ' + e.invoice_number; $('dr-meta').textContent = isNew ? 'Totals and GST are calculated for you' : 'Changes update the totals automatically';
-    const f = (i, l, inp) => '<div><label class="e-label" for="' + i + '">' + l + '</label>' + inp + '</div>';
-    $('dr-body').innerHTML = '<div class="edgrid"><div class="space-y-4">' +
-      '<div class="grid sm:grid-cols-2 gap-3"><div><label class="e-label" for="e-client">Client *</label><div class="flex gap-2"><select id="e-client" class="e-select"><option value="">Choose a client</option>' + clients.map(c => '<option value="' + c.id + '" ' + (c.id === e.client_id ? 'selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select><button class="e-btn" id="e-newc" type="button" title="New client"><i class="ti ti-user-plus"></i></button></div></div>' +
-        f('e-due', 'Due date', '<input id="e-due" type="date" class="e-input" value="' + esc(e.due_date) + '">') + '</div>' +
-      (shoots.length ? f('e-shoot', 'For which shoot', '<select id="e-shoot" class="e-select"><option value="">Not linked to a shoot</option>' + shoots.filter(s => s.id === e.shoot_id || (s.status !== 'cancelled' && (!e.client_id || !s.client_id || s.client_id === e.client_id))).map(s => '<option value="' + s.id + '"' + (s.id === e.shoot_id ? ' selected' : '') + '>' + esc(s.title + ' · ' + ENT.dayShort(s.event_date)) + '</option>').join('') + '</select>') : '') +
-      (isNew ? f('e-num', 'Invoice number', '<input id="e-num" class="e-input" maxlength="30" placeholder="Leave blank for the next number" value="' + esc(e.invoice_number) + '">') : '') +
-      '<div><div class="e-label">Items</div><div id="e-items" class="space-y-2"></div><button class="e-btn sm mt-2" id="e-addrow" type="button"><i class="ti ti-plus"></i> Add item</button></div>' +
-      '<div class="grid sm:grid-cols-2 gap-3">' + f('e-disc', 'Discount (' + cur + ')', '<input id="e-disc" type="number" min="0" step="0.01" class="e-input" value="' + (Number(e.discount) || '') + '">') + f('e-tax', 'GST', '<select id="e-tax" class="e-select">' + [0, 5, 12, 18, 28].map(r => '<option value="' + r + '" ' + (Number(e.tax_rate) === r ? 'selected' : '') + '>' + (r ? r + '%' : 'No GST') + '</option>').join('') + '</select>') + '</div>' +
-      '<div class="e-card p-4 text-[13px]" id="e-tot"></div>' +
-      f('e-terms', 'Terms', '<textarea id="e-terms" class="e-textarea" maxlength="1500">' + esc(e.terms) + '</textarea>') + f('e-notes', 'Notes to the client', '<textarea id="e-notes" class="e-textarea" maxlength="1000">' + esc(e.notes) + '</textarea>') + '</div><div class="edpv"><div class="e-label">What your client will see</div><div id="e-pv"></div></div></div>';
-    $('dr-foot').innerHTML = '<button class="e-btn" id="e-cancel">Cancel</button><span class="ml-auto flex gap-2">' + (isNew ? '<button class="e-btn" id="e-draft">Save draft</button><button class="e-btn primary" id="e-issue">Save &amp; issue</button>' : '<button class="e-btn primary" id="e-save">Save changes</button>') + '</span>';
-    drawItems(); totals(); pvEdit();
+  function editInvoice(inv) { dirty = false; evOpen = -1; edit = { id: inv.id, status: inv.status, quote_id: inv.quote_id, client_id: inv.client_id || '', shoot_id: inv.shoot_id || '', invoice_number: inv.invoice_number, due_date: inv.due_date || '', items: (inv.items || []).map(i => ({ ...i })), discount: inv.discount, tax_rate: inv.tax_rate, terms: inv.terms || '', notes: inv.notes || '', events: copy(inv.events || []).map(e => Object.assign(EB.newEvent(), e)), schedule: copy(inv.schedule || []), theme: inv.theme || 'gold', extras: {}, auto: false }; if (!edit.items.length) edit.items.push(line()); drawEdit(); }
+  // Starting points: a quotation the client has seen or accepted, or an enquiry.
+  const openQuotes = () => { const seen = {}; return quotes.filter(x => ['approved', 'sent', 'viewed', 'draft'].includes(x.status) && !(seen[x.thread_id] = (seen[x.thread_id] || 0) + 1 > 1)).sort((a, b) => (b.status === 'approved') - (a.status === 'approved')); };
+  async function startFrom(v) {
+    if (!v) return; keepEdit(); const [k, id] = v.split(':'), src = k === 'q' ? quotes.find(x => x.id === id) : leads.find(x => x.id === id); if (!src) return; const d = k === 'q' ? src.data || {} : {}, ld = k === 'q' ? leads.find(x => x.id === src.lead_id) : src;
+    const name = d.name || (ld || {}).contact_name || 'Client', phone = d.phone || (ld || {}).contact_phone || ''; let cid = src.client_id || (ld || {}).client_id; const same = ENT.digits(phone).slice(-10);
+    if (!cid) { const m = clients.find(c => same.length === 10 && ENT.digits(c.phone).slice(-10) === same); cid = m && m.id; }
+    if (!cid) try { const r = await ENT.sb('enterprise_clients', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, name, phone: phone || null, email: (ld || {}).contact_email || null, created_by: me } }); clients.push(r[0]); clients.sort((a, b) => a.name.localeCompare(b.name)); cid = r[0].id; } catch (x) { return ENT.toast('Could not add the client: ' + x.message, 'err'); }
+    if (!edit) return; edit.client_id = cid; edit.lead = ld || null; dirty = true;
+    if (k === 'q') { Object.assign(edit, { quote_id: src.id, theme: d.theme || 'gold', terms: d.terms || edit.terms, discount: +d.discount || 0, auto: false, events: copy(d.events || []).map(e => Object.assign(EB.newEvent(), e)), items: [{ description: ((src.title || 'Photography package') + ' (complete package)').slice(0, 200), qty: 1, rate: +d.price || 0 }], schedule: +d.advance > 0 && +d.advance < 100 ? [{ label: 'Advance to confirm', percent: +d.advance, due: '' }, { label: 'Balance', percent: 100 - d.advance, due: '' }] : [] }); evOpen = -1; }
+    else { edit.events = [EB.newEvent(ld.event_type, ld.event_date, ld.location)]; evOpen = 0; }
+    drawEdit(); ENT.toast('Filled in for ' + name, 'ok');
   }
+  const F = (id, label, inp) => '<div class="fld"><span><label for="' + id + '">' + label + '</label></span>' + inp + '</div>';
+  const ISEC = {
+    client() {
+      const e = edit, isNew = !e.id, oq = openQuotes(), ol = leads.filter(l => !['lost'].includes(l.status) && !quotes.some(x => x.lead_id === l.id));
+      return '<header><h3>Client</h3></header>' + (isNew && (oq.length || ol.length) && !e.quote_id ? F('e-from', 'Fill from a quotation or enquiry', '<select id="e-from" class="e-select"><option value="">Start blank</option>' + (oq.length ? '<optgroup label="Quotations">' + oq.map(x => '<option value="q:' + x.id + '">' + esc(((x.data || {}).name || x.title) + ' · ' + ENT.money(x.total, cur) + (x.status === 'approved' ? ' · accepted' : '')) + '</option>').join('') + '</optgroup>' : '') + (ol.length ? '<optgroup label="Enquiries">' + ol.slice(0, 60).map(l => '<option value="l:' + l.id + '">' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' · ' + l.event_type : '')) + '</option>').join('') + '</optgroup>' : '') + '</select>') : '') +
+        '<div class="g2 fold">' + F('e-client', 'Client', '<div class="flex gap-2"><select id="e-client" class="e-select"><option value="">Choose a client</option>' + clients.map(c => '<option value="' + c.id + '" ' + (c.id === e.client_id ? 'selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select><button class="e-btn" id="e-newc" type="button" aria-label="New client"><i class="ti ti-user-plus"></i></button></div>') + F('e-due', 'Pay by', '<input id="e-due" type="date" class="e-input" value="' + esc(e.due_date) + '">') + '</div>' +
+        '<div class="g2 fold">' + (isNew ? F('e-num', 'Invoice number <em>optional</em>', '<input id="e-num" class="e-input" maxlength="30" placeholder="Next number, automatically" value="' + esc(e.invoice_number) + '">') : '') + (shoots.length ? F('e-shoot', 'For a shoot already booked <em>optional</em>', '<select id="e-shoot" class="e-select"><option value="">None</option>' + shoots.filter(s => s.id === e.shoot_id || (s.status !== 'cancelled' && (!e.client_id || !s.client_id || s.client_id === e.client_id))).map(s => '<option value="' + s.id + '"' + (s.id === e.shoot_id ? ' selected' : '') + '>' + esc(s.title + ' · ' + ENT.dayShort(s.event_date)) + '</option>').join('') + '</select>') : '') + '</div>';
+    },
+    events: () => '<header><h3>Events</h3><p>When the client pays, every dated event is booked in Shoots by itself.</p></header>' + EB.eventsHtml(edit.events, evOpen),
+    items: () => '<header><h3>What you charge for</h3></header><div id="pbox"></div><div class="itrow ithead"><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span><span></span></div><div id="e-items"></div><div class="chips"><button class="chip dash" id="e-addrow" type="button">+ Add a line</button>' + EB.extras().map(r => '<button class="chip dash" type="button" data-extra="' + esc(r.name) + '">+ ' + esc(r.name) + '</button>').join('') + '</div><div class="g2">' + F('e-disc', 'Discount (' + cur + ')', '<input id="e-disc" type="number" min="0" step="0.01" class="e-input" value="' + (Number(edit.discount) || '') + '">') + F('e-tax', 'GST', '<select id="e-tax" class="e-select">' + [...new Set([0, 5, 12, 18, 28, Number(edit.tax_rate) || 0])].sort((a, b) => a - b).map(r => '<option value="' + r + '" ' + (Number(edit.tax_rate) === r ? 'selected' : '') + '>' + (r ? r + '%' : 'No GST') + '</option>').join('') + '</select>') + '</div><div class="sums" id="e-tot"></div>',
+    plan: () => '<header><h3>Payment plan</h3><p>Shown to the client, and ticked off as money comes in.</p></header><div class="chips">' + [['One payment', []], ['50 / 50', [50, 50]], ['30 / 70', [30, 70]], ['30 / 40 / 30', [30, 40, 30]]].map(x => '<button type="button" class="chip' + (String(edit.schedule.map(p => +p.percent)) === String(x[1]) ? ' on' : '') + '" data-plan="' + x[1].join('-') + '">' + x[0] + '</button>').join('') + '</div><div id="e-plan">' + edit.schedule.map((p, k) => '<div class="plan"><input class="e-input" maxlength="60" aria-label="Payment name" data-pl="' + k + '|label" value="' + esc(p.label) + '"><input class="e-input" type="number" min="0" max="100" aria-label="Percent" data-pl="' + k + '|percent" value="' + esc(p.percent) + '"><input class="e-input" type="date" aria-label="Due date" data-pl="' + k + '|due" value="' + esc(p.due) + '"><span class="amt" data-amt="' + k + '"></span><button type="button" class="iconbtn" data-plrm="' + k + '" aria-label="Remove payment"><i class="ti ti-x"></i></button></div>').join('') + '</div>' + (edit.schedule.length ? '<div class="chips"><button type="button" class="chip dash" data-pladd="1">+ Add a payment</button><span class="e-sub" id="e-plsum" style="align-self:center"></span></div>' : ''),
+    notes: () => '<header><h3>Terms and look</h3></header>' + F('e-terms', 'Terms', '<textarea id="e-terms" class="e-textarea" maxlength="1500">' + esc(edit.terms) + '</textarea>') + F('e-notes', 'Note to the client <em>optional</em>', '<textarea id="e-notes" class="e-textarea" maxlength="1000">' + esc(edit.notes) + '</textarea>') + '<div class="fld"><span>Colour</span></div><div class="chips" style="gap:12px">' + Object.entries(IV.THEMES).map(([k, t]) => '<button type="button" class="swatch' + (edit.theme === k ? ' on' : '') + '" data-theme="' + k + '" aria-label="' + k + '" title="' + k + '" style="background:linear-gradient(135deg,' + t[0] + ',' + t[1] + ');color:' + t[0] + '"></button>').join('') + '</div>'
+  };
+  const SYNC = { client: 'client', events: 'events', items: 'items', plan: 'plan', notes: 'pay' };
+  function drawEdit() {
+    const e = edit, isNew = !e.id; $('dr-title').textContent = isNew ? 'New invoice' : 'Edit ' + e.invoice_number; $('dr-meta').textContent = isNew ? 'Totals and GST are worked out for you' : 'The totals update as you type';
+    $('dr-foot').innerHTML = '<button class="e-btn" id="e-cancel">Cancel</button>' + (isNew ? '<button class="e-btn" id="e-draft">Save draft</button><button class="e-btn primary" id="e-issue">Save &amp; issue</button>' : '<button class="e-btn primary" id="e-save">Save changes</button>');
+    $('dr-body').innerHTML = '<div class="ed-grid"><div class="ed-form">' + Object.keys(ISEC).map(k => '<section class="sec" data-sec="' + SYNC[k] + '" data-s="' + k + '"></section>').join('') + '</div>' + side + '</div>' + pvBtn;
+    Object.keys(ISEC).forEach(sec); reprice(); EB.follow(document.querySelector('.ed-form'), $('pbx'));
+  }
+  function sec(k) { const el = document.querySelector('[data-s="' + k + '"]'); if (!el) return; el.innerHTML = ISEC[k](); if (k === 'items') { drawItems(); box(); totals(); } if (k === 'plan') totals(); }
+  function box() { const el = $('pbox'); if (el) el.innerHTML = EB.priceBox(edit.events, edit.extras, edit.auto, isLead); }
+  // With "use this price" on, the lines are rebuilt from the events and the rate card.
+  function reprice() { if (edit.auto) { const l = EB.lines(edit.events, edit.extras); if (l.length && l.some(x => x.rate > 0)) { edit.items = l; drawItems(); } } box(); totals(); pvEdit(); }
   function pvEdit() {
     if (!edit || !$('e-pv')) return; keepEdit(); const e = edit, items = e.items.filter(i => String(i.description).trim() || Number(i.rate) > 0).map(i => ({ description: String(i.description), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0 })), t = INV.calc(items, e.discount, e.tax_rate), c = clientOf(e.client_id), old = e.id ? invoices.find(x => x.id === e.id) : null;
-    IV.render($('e-pv'), { invoice: { invoice_number: e.invoice_number || 'Next number', status: old ? old.status : 'draft', issued_at: old ? old.issued_at : ENT.todayStr(), due_date: e.due_date, items, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, tax: t.tax, total: t.total, amount_paid: old ? old.amount_paid : 0, terms: e.terms, notes: e.notes }, studio: studio(), client: c ? { name: c.name } : null, payments: old ? payments : [] });
+    paint($('e-pv'), { invoice: { invoice_number: e.invoice_number || 'Next number', status: old ? old.status : 'draft', issued_at: old ? old.issued_at : ENT.todayStr(), due_date: e.due_date, items, subtotal: t.subtotal, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, tax: t.tax, total: t.total, amount_paid: old ? old.amount_paid : 0, terms: e.terms, notes: e.notes, events: e.events, schedule: e.schedule, theme: e.theme }, studio: studio(), client: c ? { name: c.name } : null, cid: e.client_id, payments: old ? payments : [], quote: quoteOf(e) });
   }
-  $('dr-body').addEventListener('input', () => pvEdit()); $('dr-body').addEventListener('change', () => pvEdit());
   function drawItems() {
-    $('e-items').innerHTML = edit.items.map((it, k) => '<div class="itrow"><input class="e-input" data-k="' + k + '" data-f="description" placeholder="Description (e.g. Wedding photography, 2 days)" maxlength="200" value="' + esc(it.description) + '"><input class="e-input" type="number" min="0" step="any" data-k="' + k + '" data-f="qty" placeholder="Qty" value="' + esc(it.qty) + '"><input class="e-input" type="number" min="0" step="any" data-k="' + k + '" data-f="rate" placeholder="Rate" value="' + esc(it.rate) + '"><button class="e-btn danger sm" data-rm="' + k + '" type="button" aria-label="Remove item" style="padding:.3rem"><i class="ti ti-x"></i></button></div>').join('');
+    $('e-items').innerHTML = edit.items.map((it, k) => '<div class="itrow"><input class="e-input" data-k="' + k + '" data-f="description" aria-label="Description" placeholder="Wedding photography, 2 days" maxlength="200" value="' + esc(it.description) + '"><input class="e-input" type="number" min="0" step="any" data-k="' + k + '" data-f="qty" aria-label="Quantity" value="' + esc(it.qty) + '"><input class="e-input" type="number" min="0" step="any" data-k="' + k + '" data-f="rate" aria-label="Rate" placeholder="0" value="' + esc(it.rate) + '"><span class="amt" data-ia="' + k + '"></span><button class="iconbtn" data-rm="' + k + '" type="button" aria-label="Remove line"><i class="ti ti-x"></i></button></div>').join('');
   }
   function totals() {
-    const c = INV.calc(edit.items, $('e-disc') ? $('e-disc').value : edit.discount, $('e-tax') ? $('e-tax').value : edit.tax_rate);
-    $('e-tot').innerHTML = [['Subtotal', c.subtotal], c.discount ? ['Discount', -c.discount] : null, Number($('e-tax').value) ? ['GST (' + $('e-tax').value + '%)', c.tax] : null].filter(Boolean).map(r => '<div class="flex justify-between py-1"><span class="e-sub">' + r[0] + '</span><span class="text-white">' + (r[1] < 0 ? '− ' : '') + ENT.money(Math.abs(r[1]), cur) + '</span></div>').join('') + '<div class="flex justify-between pt-2 mt-1 border-t border-[#1a1a1a] text-[15px] font-extrabold"><span class="text-white">Total</span><span style="color:var(--gold)">' + ENT.money(c.total, cur) + '</span></div>';
+    if (!$('e-tot') || !$('e-disc')) return; const c = INV.calc(edit.items, $('e-disc').value, $('e-tax').value);
+    document.querySelectorAll('[data-ia]').forEach(el => { const it = edit.items[+el.dataset.ia]; el.textContent = it && Number(it.rate) ? ENT.money(it.qty * it.rate, cur) : ''; });
+    $('e-tot').innerHTML = [['Subtotal', c.subtotal], c.discount ? ['Discount', -c.discount] : null, Number($('e-tax').value) ? ['GST (' + $('e-tax').value + '%)', c.tax] : null].filter(Boolean).map(r => '<div><span>' + r[0] + '</span><b>' + (r[1] < 0 ? '− ' : '') + ENT.money(Math.abs(r[1]), cur) + '</b></div>').join('') + '<div class="tot"><span>Total</span><b>' + ENT.money(c.total, cur) + '</b></div>';
+    document.querySelectorAll('#e-plan [data-amt]').forEach(el => { el.textContent = ENT.money(c.total * (+edit.schedule[+el.dataset.amt].percent || 0) / 100, cur); });
+    const ps = $('e-plsum'), t = edit.schedule.reduce((a, p) => a + (+p.percent || 0), 0); if (ps) { ps.textContent = t === 100 ? 'Adds up to 100%' : 'Adds up to ' + t + '%, ' + (t < 100 ? 100 - t + '% left' : 'too much'); ps.style.color = t === 100 ? '' : 'var(--warn)'; }
   }
   $('dr-body').addEventListener('input', e => {
-    if (!edit) return; const t = e.target;
-    if (t.dataset.f) edit.items[+t.dataset.k][t.dataset.f] = t.value;
-    if (['e-disc', 'e-tax'].includes(t.id) || t.dataset.f) totals();
+    if (!edit) return; const t = e.target; dirty = true;
+    if (t.dataset.f) { edit.items[+t.dataset.k][t.dataset.f] = t.value; if (edit.auto) { edit.auto = false; box(); } }
+    if (t.dataset.p) { EB.setPath(edit, t.dataset.p, t.value); if (/\.(name|date|venue)$/.test(t.dataset.p)) { const i = t.dataset.p.split('.')[1], ev = edit.events[i], h = document.querySelector('[data-open="' + i + '"] span'); h.innerHTML = esc(ev.name || 'New event') + '<small>' + esc([ev.date ? ENT.day(ev.date) : 'No date yet', ev.venue].filter(Boolean).join(' · ')) + '</small>'; } }
+    if (t.dataset.pl) { const [k, f] = t.dataset.pl.split('|'); edit.schedule[+k][f] = t.value; }
+    totals(); pvEdit();
   });
-  $('dr-body').addEventListener('click', e => {
+  $('dr-body').addEventListener('change', e => {
+    if (!edit) return; const t = e.target;
+    if (t.id === 'e-from') return startFrom(t.value);
+    if (t.dataset.auto) { edit.auto = t.checked; return reprice(); }
+    if (t.dataset.rolefor != null) { const r = t.value.trim().replace(/\|/g, ' '); if (r) edit.events[+t.dataset.rolefor].crew[r] = 1; sec('events'); return reprice(); }
+    if (/\.name$/.test(t.dataset.p || '') && edit.auto) return reprice();
+    totals(); pvEdit();
+  });
+  $('dr-body').addEventListener('focusout', e => { if (edit && e.target.dataset.rolefor != null && !e.target.value.trim()) setTimeout(() => edit && sec('events')); });
+  $('dr-body').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.paper) { paper = d.paper; return edit ? pvEdit() : pvView(); }
+    if (d.pv) { const on = $('dr').classList.toggle('ed-prev'); t.querySelector('span').textContent = on ? 'Back' : 'Preview'; return; }
     if (!edit) return;
-    if (e.target.closest('#e-addrow')) { edit.items.push({ description: '', qty: 1, rate: '' }); drawItems(); const r = $('e-items').querySelectorAll('input[data-f="description"]'); r[r.length - 1].focus(); }
-    const rm = e.target.closest('[data-rm]'); if (rm) { edit.items.splice(+rm.dataset.rm, 1); if (!edit.items.length) edit.items.push({ description: '', qty: 1, rate: '' }); drawItems(); totals(); }
-    if (e.target.closest('#e-newc')) clientModal();
+    if (t.closest('[data-s="events"]')) { const r = EB.eventClick(d, edit.events, evOpen); if (r === null || r === 'typing') return; if (d.open == null) dirty = true; evOpen = r; sec('events'); if (d.c) { const b = [...document.querySelectorAll('[data-c]')].find(x => x.dataset.c === d.c); if (b) b.focus(); } if (d.open == null) reprice(); return; }
+    if (t.id === 'e-addrow') { edit.items.push(line()); edit.auto = false; box(); drawItems(); totals(); const r = $('e-items').querySelectorAll('input[data-f="description"]'); r[r.length - 1].focus(); }
+    if (d.extra) { dirty = true; const r = EB.rate(d.extra); if (edit.auto) { edit.extras[d.extra] = (edit.extras[d.extra] || 0) + 1; return reprice(); } const last = edit.items[edit.items.length - 1], x = { description: d.extra, qty: 1, rate: EB.sell(r.cost) }; if (!last.description && !Number(last.rate)) edit.items[edit.items.length - 1] = x; else edit.items.push(x); drawItems(); totals(); pvEdit(); }
+    if (d.rm != null) { dirty = true; edit.items.splice(+d.rm, 1); edit.auto = false; if (!edit.items.length) edit.items.push(line()); drawItems(); box(); totals(); pvEdit(); }
+    if (d.plan != null) { dirty = true; const n = d.plan ? d.plan.split('-') : []; edit.schedule = n.map((p, i) => ({ label: i === 0 ? 'Advance to confirm' : i === n.length - 1 ? 'Balance' : 'On the event day', percent: +p, due: '' })); sec('plan'); pvEdit(); }
+    if (d.pladd) { dirty = true; if (edit.schedule.length >= 12) return ENT.toast('Up to 12 payments fit here', 'err'); const left = 100 - edit.schedule.reduce((a, p) => a + (+p.percent || 0), 0); edit.schedule.push({ label: 'Payment ' + (edit.schedule.length + 1), percent: Math.max(0, left), due: '' }); sec('plan'); pvEdit(); }
+    if (d.plrm != null) { dirty = true; edit.schedule.splice(+d.plrm, 1); sec('plan'); pvEdit(); }
+    if (d.theme) { dirty = true; keepEdit(); edit.theme = d.theme; sec('notes'); pvEdit(); }
+    if (d.rates) return go('account.html?tab=rates');
+    if (d.msave) { const i = [...document.querySelectorAll('[data-mcost]')].find(x => x.dataset.mcost === d.msave), c = +i.value; if (!(c > 0)) return ENT.toast('Enter what this usually costs you', 'err'); try { await EB.savePrice(d.msave, c); ENT.toast('Saved to your rate card', 'ok'); reprice(); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
+    if (t.id === 'e-newc') clientModal();
   });
   function clientModal() {
     modal('<p class="text-sm font-bold text-white mb-4">New client</p><label class="e-label" for="n-name">Name *</label><input id="n-name" class="e-input mb-3" maxlength="140"><div class="grid grid-cols-2 gap-3"><div><label class="e-label" for="n-phone">Phone</label><input id="n-phone" class="e-input" inputmode="tel" maxlength="30"></div><div><label class="e-label" for="n-email">Email</label><input id="n-email" type="email" class="e-input" maxlength="160"></div></div><div class="flex justify-end gap-2 mt-5"><button class="e-btn" id="n-cancel">Cancel</button><button class="e-btn primary" id="n-save">Add client</button></div>');
@@ -285,20 +344,25 @@
     if (!e.client_id) return ENT.toast('Choose a client for this invoice', 'err');
     if (!items.length || items.some(i => !i.description)) return ENT.toast('Every item needs a description', 'err');
     if (items.some(i => i.qty <= 0)) return ENT.toast('Quantity must be more than zero', 'err');
+    if (e.schedule.reduce((a, p) => a + (+p.percent || 0), 0) > 100.001) return ENT.toast('The payment plan adds up to more than 100%', 'err');
     if (INV.calc(items, e.discount, e.tax_rate).total <= 0 && issue) return ENT.toast('The total must be more than zero to issue', 'err');
-    const body = { client_id: e.client_id, shoot_id: e.shoot_id || null, due_date: e.due_date || null, items, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, terms: e.terms.trim() || null, notes: e.notes.trim() || null };
+    const body = { client_id: e.client_id, shoot_id: e.shoot_id || null, due_date: e.due_date || null, items, discount: Number(e.discount) || 0, tax_rate: Number(e.tax_rate) || 0, terms: (e.terms || '').trim() || null, notes: (e.notes || '').trim() || null, theme: e.theme, events: e.events.filter(x => x.name || x.date || x.venue || EB.people(x)), schedule: e.schedule.filter(p => +p.percent > 0).map(p => ({ label: String(p.label || 'Payment').trim().slice(0, 60), percent: +p.percent, due: p.due || '' })) };
+    if (e.quote_id && !e.id) body.quote_id = e.quote_id;
     const btns = $('dr-foot').querySelectorAll('button'); btns.forEach(b => b.disabled = true);
     try {
-      if (e.id) { await patch(e.id, body); ENT.toast('Invoice updated', 'ok'); const id = e.id; edit = null; render(); openInvoice(id); return; }
+      if (e.id) { await patch(e.id, body); ENT.toast('Invoice updated', 'ok'); const id = e.id; edit = null; dirty = false; render(); openInvoice(id); return; }
       body.invoice_number = (e.invoice_number || '').trim() || await ENT.rpc('enterprise_next_invoice_number', { p_workspace_id: W });
       Object.assign(body, { workspace_id: W, created_by: me, status: issue ? 'issued' : 'draft' }); if (issue && !body.due_date) body.due_date = dateIn(15);
       const rows = await ENT.sb('enterprise_invoices', { method: 'POST', prefer: 'return=representation', body });
-      invoices.unshift(rows[0]); edit = null; render(); refreshShell(); ENT.toast(issue ? 'Invoice issued. Share it with your client.' : 'Draft saved', 'ok'); openInvoice(rows[0].id);
+      invoices.unshift(rows[0]); edit = null; dirty = false; render(); refreshShell();
+      // the quotation is now invoiced, and the enquiry is won
+      if (e.quote_id) { ENT.sb('enterprise_quotes?id=eq.' + e.quote_id, { method: 'PATCH', body: { status: 'converted', client_id: e.client_id } }).catch(() => {}); const qq = quotes.find(x => x.id === e.quote_id); if (qq) qq.status = 'converted'; }
+      if (e.lead) ENT.sb('enterprise_leads?id=eq.' + e.lead.id, { method: 'PATCH', body: Object.assign({ client_id: e.client_id }, issue ? { status: 'won' } : {}) }).catch(() => {}); ENT.toast(issue ? 'Invoice issued. Share it with your client.' : 'Draft saved', 'ok'); openInvoice(rows[0].id);
     } catch (x) { btns.forEach(b => b.disabled = false); ENT.toast(niceErr(x.message), 'err'); }
   }
   $('dr-foot').addEventListener('click', e => {
-    const t = e.target.closest('button'); if (!t || !edit) return;
-    if (t.id === 'e-cancel') { const id = edit.id; edit = null; id ? drawView() : closeDr(); }
+    const t = e.target.closest('button'); if (!t || !edit) return; e.stopPropagation();
+    if (t.id === 'e-cancel') closeDr();
     if (t.id === 'e-draft') saveEdit(false); if (t.id === 'e-issue') saveEdit(true); if (t.id === 'e-save') saveEdit(false);
   });
 

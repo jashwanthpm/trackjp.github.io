@@ -38,8 +38,10 @@ body.ent{color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-web
 @keyframes eShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
 .e-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
 .e-overlay.open{opacity:1;pointer-events:auto}
-.e-drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--card);border-left:1px solid var(--line);z-index:61;transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
-.e-drawer.open{transform:none}
+.e-drawer{position:fixed;left:50%;top:50%;width:min(600px,calc(100% - 24px));max-height:calc(100vh - 40px);transform:translate(-50%,-48%) scale(.98);opacity:0;visibility:hidden;pointer-events:none;background:var(--card);border:1px solid var(--line2);border-radius:20px;z-index:61;transition:opacity .18s,transform .18s,visibility .18s;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.e-drawer.wide{width:min(680px,calc(100% - 24px))}
+.e-drawer.open{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%)}
+@media (prefers-reduced-motion:reduce){.e-drawer,.e-modal,.e-overlay{transition:none}}
 .e-modal{position:fixed;left:50%;top:50%;width:min(440px,calc(100% - 24px));transform:translate(-50%,-46%) scale(.97);opacity:0;pointer-events:none;background:var(--card2);border:1px solid var(--line2);border-radius:18px;z-index:62;transition:.2s}
 .e-modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .e-toast-wrap{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:8px}
@@ -49,6 +51,13 @@ body.ent{color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-web
 .e-kpi .v{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.02em}
 .e-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .7rem;border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--line2);color:#a3a3a3;cursor:pointer;background:transparent}
 .e-chip.on{color:#000;background:var(--gold);border-color:var(--gold)}
+/* pick one of a few, or type your own */
+.e-pick{display:flex;flex-wrap:wrap;gap:7px}.e-pick button{border:1px solid var(--line2);background:var(--card2);color:#cfcfcf;border-radius:99px;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;padding:6px 13px;min-height:32px;cursor:pointer}.e-pick button:hover{border-color:#454545;color:#fff}.e-pick button.on{border-color:var(--gold);color:var(--gold);background:#14110b}.e-pick button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.e-pick button.dash{border-style:dashed}
+/* a scrollable row of dates: 1, 2, 3 ... */
+.e-strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent;scroll-snap-type:x proximity}
+.e-strip button{flex:1 0 48px;min-width:48px;height:74px;border-radius:14px;border:1px solid transparent;background:none;color:#8a8a8a;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif;scroll-snap-align:center;position:relative}
+.e-strip button b{font-size:18px;font-weight:700;color:#d4d4d4;line-height:1.15}.e-strip button:hover{background:#0f0f0f}.e-strip button.has{background:#14110b;border-color:#3c3427}.e-strip button.has b{color:var(--gold2)}.e-strip button.today span{color:var(--gold)}.e-strip button.sel{background:linear-gradient(135deg,#c9a96e,#dab77e);border-color:transparent;color:#3a2d12}.e-strip button.sel b,.e-strip button.sel span{color:#0a0a0a}.e-strip button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.e-strip em{height:5px;display:flex;gap:3px}.e-strip em i{width:5px;height:5px;border-radius:50%;background:var(--ok)}.e-strip em i.short{background:var(--warn)}.e-strip .sel em i{background:#0a0a0a}
 /* status colours shared by shoots, crew, quotations and production */
 .e-badge.booked,.e-badge.pending,.e-badge.void,.e-badge.queued{color:#a3a3a3}
 .e-badge.confirmed,.e-badge.approved,.e-badge.in_progress{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}

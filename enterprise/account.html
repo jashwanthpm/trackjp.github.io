@@ -6,38 +6,43 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7"><link rel="stylesheet" href="assets/editor.css?v=7">
   <style>
-    .cols{display:grid;gap:20px}@media(min-width:1000px){.cols{grid-template-columns:minmax(0,1fr) 380px}.side{position:sticky;top:20px;align-self:start}}
+    .cols{display:grid;gap:20px}@media(min-width:1000px){.cols{grid-template-columns:minmax(0,1fr) 320px}.side{position:sticky;top:20px;align-self:start}}
     .logo{width:72px;height:72px;border-radius:18px;border:1px solid var(--line2);background:#0f0f0f;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--gold);font-weight:800;font-size:22px;flex-shrink:0}.logo img{width:100%;height:100%;object-fit:contain}
-    .phone{border:1px solid var(--line2);border-radius:26px;overflow:hidden;background:#0a0a0a;max-height:640px;overflow-y:auto}
+    .mini{border:1px solid var(--line2);border-radius:20px;background:radial-gradient(90% 90% at 50% 0,#17130c,#0a0a0a 70%);padding:22px 18px;text-align:center}.mini .logo{margin:0 auto 12px;width:56px;height:56px;border-radius:16px;font-size:18px}.mini b{color:#fff}.mini .soc{display:flex;justify-content:center;gap:8px;margin-top:14px}.mini .soc a{width:38px;height:38px;border-radius:50%;border:1px solid #3c3427;display:inline-flex;align-items:center;justify-content:center;color:var(--gold2);font-size:18px}.mini .soc a:hover{background:#1c1710}.mini .ln{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:7px 0;border-top:1px solid var(--line);color:#8a8a8a;text-align:left}.mini .ln:first-child{border-top:0}.mini .ln b{font-weight:600;text-align:right;overflow-wrap:anywhere;white-space:pre-line}
+    .rt{display:grid;grid-template-columns:minmax(0,1fr) 110px 130px 100px 30px;gap:8px;align-items:center;margin-bottom:8px}.rt .amt{text-align:right;font-size:13px;font-weight:700;color:var(--gold2)}.rth{font-size:11px;color:#737373;font-weight:600}.rth span:nth-child(4){text-align:right}@media(max-width:640px){.rth{display:none}.rt{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--bg)}.rt>:first-child{grid-column:1/3}.rt .amt{grid-column:3;grid-row:1;display:none}.rt .iconbtn{grid-column:3;grid-row:1}}
+    @media(max-width:999px){.pf{order:-1}}
+    .iconin{position:relative}.iconin i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:17px}.iconin .e-input{padding-left:2.4rem}
     .savebar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:16px;border:1px solid #3c3427;background:#110f0a;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}.savebar[hidden]{display:none}
     .hint{font-size:11.5px;color:#8a8a8a;margin-top:5px;line-height:1.5}
     .e-input:disabled,.e-select:disabled,.e-textarea:disabled{opacity:.7;cursor:not-allowed}
   </style>
 </head>
 <body class="ent">
-<div class="px-4 sm:px-8 py-7 max-w-[1240px] mx-auto">
+<div class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
   <div class="mb-5"><h1 class="e-h1">Company Settings</h1><p class="e-sub mt-1" id="sub">These details appear on your enquiry form, quotations and invoices.</p></div>
   <div class="e-seg mb-5" id="tabs" role="tablist"></div>
   <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
 </div>
-<script src="assets/ent.js?v=6"></script>
-<script src="assets/invoice.js"></script>
-<script src="assets/invoice-view.js"></script>
+<div id="ov" class="e-overlay"></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Sample invoice"><div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><h2 class="text-base font-bold text-white">Sample invoice</h2><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="flex-1 overflow-y-auto" id="dr-body"></div></aside>
+<script src="assets/ent.js?v=7"></script>
+<script src="assets/builder.js?v=7"></script>
+<script src="assets/invoice-view.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
   let ctx;
   try { ctx = await ENT.init(); } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>Could not load your settings: ' + esc(e.message) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; return; }
-  const ws = ctx.ws, isAdmin = ['owner', 'admin'].includes(ctx.role), canSee = ENT.can(ctx.role, 'invoices');
-  const TABS = [['company', 'Company', 'ti-building-store', canSee], ['invoice', 'Invoices & tax', 'ti-file-invoice', canSee], ['pay', 'Getting paid', 'ti-wallet', canSee], ['me', 'My account', 'ti-user-circle', true]].filter(t => t[3]);
+  const ws = ctx.ws, isAdmin = ['owner', 'admin'].includes(ctx.role), canSee = ENT.can(ctx.role, 'invoices'), canRate = ['owner', 'admin', 'manager'].includes(ctx.role);
+  const TABS = [['company', 'Company', 'ti-building-store', canSee], ['invoice', 'Invoices & tax', 'ti-file-invoice', canSee], ['pay', 'Getting paid', 'ti-wallet', canSee], ['rates', 'Rate card & profit', 'ti-calculator', canSee], ['me', 'My account', 'ti-user-circle', true]].filter(t => t[3]);
   const CUR = [['INR', 'Indian rupee (₹)'], ['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'British pound (£)'], ['AED', 'UAE dirham (AED)'], ['SGD', 'Singapore dollar (S$)'], ['AUD', 'Australian dollar (A$)'], ['CAD', 'Canadian dollar (C$)']];
   const want = new URLSearchParams(location.search).get('tab'); let tab = TABS.some(t => t[0] === want) ? want : TABS[0][0];
   const bankOf = w => Object.assign({ account_name: '', account_number: '', ifsc: '', bank: '', upi: '' }, w.bank_details || {});
-  const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', currency: ws.currency || 'INR', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
+  const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', instagram: ws.instagram || '', currency: ws.currency || 'INR', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
   let v = fresh(), member = null;
-  const dirty = () => JSON.stringify(v) !== JSON.stringify(fresh());
+  let rc = { rows: [], margin: 0 }, rc0 = JSON.stringify(rc), crewAvg = [];
+  const rcDirty = () => JSON.stringify(rc) !== rc0, dirty = () => JSON.stringify(v) !== JSON.stringify(fresh()) || rcDirty();
 
   const f = (key, label, extra, hint) => { const val = key.startsWith('bank.') ? v.bank[key.slice(5)] : v[key]; return '<div><label class="e-label" for="' + key + '">' + label + '</label><input id="' + key + '" data-k="' + key + '" class="e-input" value="' + esc(val) + '" ' + (extra || '') + (isAdmin ? '' : ' disabled') + '>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>'; };
   const area = (key, label, max, hint, ph) => '<div><label class="e-label" for="' + key + '">' + label + '</label><textarea id="' + key + '" data-k="' + key + '" class="e-textarea" maxlength="' + max + '" placeholder="' + (ph || '') + '"' + (isAdmin ? '' : ' disabled') + '>' + esc(v[key]) + '</textarea>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + '</div>';
@@ -48,46 +53,70 @@
   const FORM = {
     company: () => card('Company profile', 'What clients see when they open your enquiry form, quotation or invoice.',
       '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'Paste a public image link that starts with https://') + '</div></div>' +
-      f('name', 'Company name *', 'maxlength="80"') + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
+      f('name', 'Company name *', 'maxlength="80"') + '<div><label class="e-label" for="instagram">Instagram</label><div class="iconin"><i class="ti ti-brand-instagram"></i><input id="instagram" data-k="instagram" class="e-input" maxlength="80" placeholder="yourstudio" value="' + esc(v.instagram) + '"' + (isAdmin ? '' : ' disabled') + '></div><p class="hint">Your username or a link. Clients get an Instagram button that opens your page.</p></div>' + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
     invoice: () => card('Invoices and tax', 'Used for every new invoice. You can still change terms on a single invoice.',
       two(f('invoice_prefix', 'Invoice prefix', 'maxlength="8" style="text-transform:uppercase"', 'Your next invoice looks like <b class="text-white" id="pfx">' + esc(v.invoice_prefix) + '-0001</b>'),
         '<div><label class="e-label" for="currency">Currency</label><select id="currency" data-k="currency" class="e-select"' + (isAdmin ? '' : ' disabled') + '>' + (CUR.some(c => c[0] === v.currency) ? CUR : CUR.concat([[v.currency, v.currency]])).map(c => '<option value="' + c[0] + '"' + (c[0] === v.currency ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select><p class="hint">Amounts already saved are not converted.</p></div>') +
       f('gstin', 'GSTIN', 'maxlength="15" style="text-transform:uppercase"', 'Leave blank if you are not registered for GST.') + area('invoice_terms', 'Payment terms', 1500, '', '50% advance to confirm the date, balance before delivery')),
     pay: () => card('Getting paid', 'Clients see these on the invoice link, with a UPI button on their phone.',
-      f('bank.upi', 'UPI ID', 'maxlength="120" placeholder="name@bank"') + two(f('bank.account_name', 'Account name', 'maxlength="120"'), f('bank.account_number', 'Account number', 'maxlength="34" inputmode="numeric"')) + two(f('bank.ifsc', 'IFSC', 'maxlength="11" style="text-transform:uppercase"'), f('bank.bank', 'Bank and branch', 'maxlength="120"')))
+      f('bank.upi', 'UPI ID', 'maxlength="120" placeholder="name@bank"') + two(f('bank.account_name', 'Account name', 'maxlength="120"'), f('bank.account_number', 'Account number', 'maxlength="34" inputmode="numeric"')) + two(f('bank.ifsc', 'IFSC', 'maxlength="11" style="text-transform:uppercase"'), f('bank.bank', 'Bank and branch', 'maxlength="120"'))),
+    margin: () => card('Your profit', 'Added on top of your cost whenever Sakkhi suggests a price. Clients never see it.',
+      '<div class="chips" style="margin:0">' + [10, 20, 30, 40, 50].map(n => '<button type="button" class="chip' + (Number(rc.margin) === n ? ' on' : '') + '" data-margin="' + n + '"' + (canRate ? '' : ' disabled') + '>' + n + '%</button>').join('') + '<label class="sw" style="cursor:default">or <input id="margin" type="number" min="0" max="900" class="e-input" style="appearance:auto;width:84px;height:auto;border-radius:10px;background:var(--bg)" value="' + esc(rc.margin) + '"' + (canRate ? '' : ' disabled') + '> %</label></div>'),
+    rates: () => card('What things usually cost you', 'An average is fine. Pick a team on a quotation or invoice and the price fills itself in. You can always change it there.',
+      (crewAvg.length && canRate ? '<div><div class="e-label">From your shooters’ usual payouts</div><div class="chips" style="margin:0">' + crewAvg.map((c, i) => '<button type="button" class="chip dash" data-avg="' + i + '">+ ' + esc(c.name) + ' ' + ENT.money(c.cost, v.currency) + '</button>').join('') + '</div></div>' : '') +
+      '<div><div class="rt rth"><span>Shooter or item</span><span>Your cost</span><span>Charged</span><span>Client pays</span><span></span></div><div id="rows">' + rc.rows.map(rateRow).join('') + '</div>' + (canRate ? '<div class="chips" style="margin:12px 0 0"><button type="button" class="chip dash" data-addrate="event">+ Shooter or role</button><button type="button" class="chip dash" data-addrate="job">+ Album, frame or other item</button></div>' : '') + '</div>')
   };
+  const sells = r => ENT.money(Math.round((Number(r.cost) || 0) * (1 + (Number(rc.margin) || 0) / 100)), v.currency);
+  function rateRow(r, i) { const dis = canRate ? '' : ' disabled'; return '<div class="rt"><input class="e-input" data-r="' + i + '.name" maxlength="40" aria-label="Name" placeholder="e.g. Candid photo" value="' + esc(r.name) + '"' + dis + '><input class="e-input" type="number" min="0" data-r="' + i + '.cost" aria-label="Your cost" placeholder="0" value="' + esc(r.cost || '') + '"' + dis + '><select class="e-select" data-r="' + i + '.per" aria-label="Charged"' + dis + '><option value="event"' + (r.per !== 'job' ? ' selected' : '') + '>Per event</option><option value="job"' + (r.per === 'job' ? ' selected' : '') + '>Once per job</option></select><span class="amt" data-sell="' + i + '">' + (Number(r.cost) ? sells(r) : '–') + '</span>' + (canRate ? '<button type="button" class="iconbtn" data-delrate="' + i + '" aria-label="Remove ' + esc(r.name) + '"><i class="ti ti-x"></i></button>' : '<span></span>') + '</div>'; }
+  async function loadRates() {
+    if (!canSee) return; const p = await EB.load(ws), have = p.rates.map(r => r.name.toLowerCase());
+    rc = { margin: p.margin, rows: p.rates.map(r => ({ name: r.name, cost: Number(r.cost) || 0, per: r.per === 'job' ? 'job' : 'event' })).concat(p.rates.length ? [] : EB.ROLES.map(name => ({ name, cost: 0, per: 'event' })), p.rates.length ? [] : [{ name: 'Photo album', cost: 0, per: 'job' }]) }; rc0 = JSON.stringify(rc);
+    try { const g = {}; (await ENT.sb('enterprise_crew?workspace_id=eq.' + ws.id + '&active=eq.true&payout_rate=gt.0&select=role,payout_rate&limit=1000') || []).forEach(c => { const k = (c.role || 'crew').toLowerCase(); (g[k] = g[k] || []).push(Number(c.payout_rate)); });
+      crewAvg = Object.entries(g).map(([k, l]) => ({ name: k[0].toUpperCase() + k.slice(1), cost: Math.round(l.reduce((a, b) => a + b, 0) / l.length) })).filter(c => !have.includes(c.name.toLowerCase())).slice(0, 8); } catch (e) { crewAvg = []; }
+  }
   function me() {
     const u = ctx.user, name = (member && member.display_name) || u.name || u.email || 'You', ms = ctx.memberships || [];
-    return '<div class="grid lg:grid-cols-2 gap-4 items-start"><section class="e-card p-5 sm:p-6"><div class="flex items-center gap-4 mb-5"><span class="logo" style="border-radius:50%">' + esc(ENT.initials(name)) + '</span><div class="min-w-0"><div class="text-[17px] font-extrabold text-white truncate">' + esc(name) + '</div><div class="e-sub truncate">' + esc(u.email || '') + '</div><span class="e-badge qualified mt-2">' + esc(ctx.role) + '</span></div></div>' +
+    return '<div class="grid lg:grid-cols-2 gap-4 items-start"><section class="e-card p-5 sm:p-6"><div class="flex items-center gap-4 mb-5"><span class="logo" style="border-radius:50%">' + esc(ENT.initials(name)) + '</span><div class="min-w-0"><div class="text-[17px] font-extrabold text-white truncate">' + esc(name) + '</div><div class="e-sub truncate">' + esc(u.email || '') + '</div><span class="e-badge qualified mt-2">' + esc(ENT.ROLE_NAMES[ctx.role] || ctx.role) + '</span></div></div>' +
       (isAdmin && member ? '<label class="e-label" for="dn">Name your team sees</label><div class="flex gap-2"><input id="dn" class="e-input" maxlength="80" value="' + esc(name) + '"><button class="e-btn" id="dn-save">Save</button></div>' : '<p class="hint">Ask an owner or admin to change the name your team sees.</p>') + '</section>' +
       '<section class="e-card p-5 sm:p-6"><h2 class="text-[15px] font-bold text-white">Change password</h2><p class="e-sub mt-1 mb-4">This is the same login you use for Sakkhi Solo.</p><form id="pw" class="space-y-3"><input type="text" autocomplete="username" value="' + esc(u.email || '') + '" hidden><div><label class="e-label" for="p1">New password</label><input id="p1" type="password" class="e-input" autocomplete="new-password" minlength="8"></div><div><label class="e-label" for="p2">Type it again</label><input id="p2" type="password" class="e-input" autocomplete="new-password"></div><button class="e-btn primary" id="p-save">Change password</button></form></section>' +
-      '<section class="e-card p-5 sm:p-6 lg:col-span-2"><h2 class="text-[15px] font-bold text-white">Your companies</h2><p class="e-sub mt-1 mb-4">Every company you belong to, and your role there.</p><div class="space-y-2">' + ms.map(m => { const on = m.workspace_id === ws.id; return '<div class="flex items-center gap-3 p-3 rounded-xl border ' + (on ? 'border-[#c9a96e]/40 bg-[#110f0a]' : 'border-[#1a1a1a]') + '"><span class="e-av" style="width:34px;height:34px;font-size:11px">' + esc(ENT.initials((m.enterprise_workspaces || {}).name)) + '</span><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white truncate">' + esc((m.enterprise_workspaces || {}).name || 'Company') + '</span><span class="e-sub">' + esc(m.role) + '</span></span>' + (on ? '<span class="e-badge ok">open now</span>' : '<button class="e-btn sm" data-ws="' + m.workspace_id + '">Switch</button>') + '</div>'; }).join('') + '</div></section></div>';
+      '<section class="e-card p-5 sm:p-6 lg:col-span-2"><h2 class="text-[15px] font-bold text-white">Your companies</h2><p class="e-sub mt-1 mb-4">Every company you belong to, and your role there.</p><div class="space-y-2">' + ms.map(m => { const on = m.workspace_id === ws.id; return '<div class="flex items-center gap-3 p-3 rounded-xl border ' + (on ? 'border-[#c9a96e]/40 bg-[#110f0a]' : 'border-[#1a1a1a]') + '"><span class="e-av" style="width:34px;height:34px;font-size:11px">' + esc(ENT.initials((m.enterprise_workspaces || {}).name)) + '</span><span class="flex-1 min-w-0"><span class="block text-[13px] font-bold text-white truncate">' + esc((m.enterprise_workspaces || {}).name || 'Company') + '</span><span class="e-sub">' + esc(ENT.ROLE_NAMES[m.role] || m.role) + '</span></span>' + (on ? '<span class="e-badge ok">open now</span>' : '<button class="e-btn sm" data-ws="' + m.workspace_id + '">Switch</button>') + (m.role === 'owner' ? '' : '<button class="e-btn sm danger" data-leave="' + m.workspace_id + '">Leave</button>') + '</div>'; }).join('') + '</div></section></div>';
   }
+  const lines = rows => { const l = rows.filter(r => r[1]); return l.length ? l.map(r => '<div class="ln"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>').join('') : '<p class="e-sub">Fill in the details and they show here.</p>'; };
+  // Only the part being edited, small. The full page is one click away.
   function preview() {
-    if (!$('pv')) return; const today = ENT.todayStr();
-    IV.render($('pv'), { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: today, due_date: ENT.addDays(today, 15), items: [{ description: 'Wedding photography', qty: 1, rate: 100000 }], discount: 0, tax: 0, tax_rate: 0, total: 100000, amount_paid: 50000, terms: v.invoice_terms }, studio: { name: v.name || 'Your company', phone: v.phone, email: v.email, address: v.address, gstin: v.gstin, logo: v.logo_url, currency: v.currency, bank: v.bank }, client: { name: 'Sample client' }, payments: [{ amount: 50000, paid_at: today, method: 'UPI' }] });
+    if (!$('pv')) return; const ig = ENT.igHandle(v.instagram), ph = ENT.digits(v.phone);
+    $('pv').innerHTML = tab === 'company' ? '<div class="logo">' + logoHtml() + '</div><b style="font-size:16px">' + esc(v.name || 'Your company') + '</b>' + (v.address ? '<p class="e-sub mt-1">' + esc(v.address) + '</p>' : '') + '<div class="soc">' + (ig ? '<a target="_blank" rel="noopener" href="https://instagram.com/' + esc(ig) + '" aria-label="Open @' + esc(ig) + ' on Instagram" title="@' + esc(ig) + '"><i class="ti ti-brand-instagram"></i></a>' : '') + (ph ? '<a target="_blank" rel="noopener" href="' + esc(ENT.waLink(v.phone, '')) + '" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>' : '') + (v.email ? '<a href="mailto:' + esc(v.email) + '" aria-label="Email"><i class="ti ti-mail"></i></a>' : '') + '</div>'
+      : tab === 'invoice' ? lines([['Next number', (v.invoice_prefix || 'INV') + '-0001'], ['Amounts look like', ENT.money(100000, v.currency)], ['GSTIN', v.gstin], ['Terms', v.invoice_terms]]) : lines([['UPI', v.bank.upi], ['Account name', v.bank.account_name], ['Account number', v.bank.account_number], ['IFSC', v.bank.ifsc], ['Bank', v.bank.bank]]);
+  }
+  function sample() {
+    const today = ENT.todayStr(); $('dr-body').innerHTML = '<div id="full"></div>';
+    IV.render($('full'), { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: today, due_date: ENT.addDays(today, 15), items: [{ description: 'Wedding photography', qty: 1, rate: 100000 }], discount: 0, tax: 0, tax_rate: 0, total: 100000, amount_paid: 50000, terms: v.invoice_terms, events: [], schedule: [] }, studio: { name: v.name || 'Your company', phone: v.phone, email: v.email, address: v.address, gstin: v.gstin, logo: v.logo_url, currency: v.currency, bank: v.bank, instagram: ENT.igHandle(v.instagram) || null }, client: { name: 'Sample client' }, payments: [{ amount: 50000, paid_at: today, method: 'UPI' }] });
+    $('ov').classList.add('open'); $('dr').classList.add('open');
   }
   function draw() {
     $('tabs').innerHTML = TABS.map(t => '<button role="tab" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '"><i class="ti ' + t[2] + '"></i>' + t[1].replace('&', '&amp;') + '</button>').join('');
     const sel = $('tabs').querySelector('.on'); if (sel) $('tabs').scrollLeft = sel.offsetLeft - 60;
     if (tab === 'me') { $('main').innerHTML = me(); return; }
-    $('main').innerHTML = (isAdmin ? '' : '<div class="e-card p-4 mb-4 text-[12.5px] flex gap-3 items-center"><i class="ti ti-lock text-[#c9a96e] text-lg"></i>Only owners and admins can change company details. You can view them here.</div>') +
-      '<div class="cols"><form id="form" novalidate>' + FORM[tab]() + (isAdmin ? '<div class="savebar" id="bar" hidden><span class="flex-1 text-[12.5px] font-semibold text-white">You have unsaved changes</span><button type="button" class="e-btn" id="undo">Discard</button><button class="e-btn primary" id="save">Save changes</button></div>' : '') + '</form><aside class="side"><div class="e-label">What your client sees</div><div class="phone"><div id="pv"></div></div></aside></div>';
+    $('main').innerHTML = (isAdmin || tab === 'rates' ? '' : '<div class="e-card p-4 mb-4 text-[12.5px] flex gap-3 items-center"><i class="ti ti-lock text-[#c9a96e] text-lg"></i>Only owners and admins can change company details. You can view them here.</div>') +
+      '<div class="cols"><form id="form" novalidate>' + FORM[tab]() + (isAdmin || (canRate && tab === 'rates') ? '<div class="savebar" id="bar" hidden><span class="flex-1 text-[12.5px] font-semibold text-white">You have unsaved changes</span><button type="button" class="e-btn" id="undo">Discard</button><button class="e-btn primary" id="save">Save changes</button></div>' : '') + '</form>' + (tab === 'rates' ? '<aside class="side pf">' + FORM.margin() + '</aside>' : '<aside class="side"><div class="flex justify-between items-center mb-2"><span class="e-label" style="margin:0">What your client sees</span><button type="button" class="linkish" id="sample">Full sample</button></div><div class="mini" id="pv"></div></aside>') + '</div>';
     preview(); bar();
   }
   function bar() { if ($('bar')) $('bar').hidden = !dirty(); }
 
   document.addEventListener('input', e => {
+    const r = e.target.dataset.r; if (r) { const p = r.split('.'), o = rc.rows[+p[0]]; o[p[1]] = p[1] === 'cost' ? Math.max(0, Number(e.target.value) || 0) : e.target.value; const s = document.querySelector('[data-sell="' + p[0] + '"]'); if (s) s.textContent = o.cost ? sells(o) : '–'; return bar(); }
+    if (e.target.id === 'margin') { rc.margin = Math.min(900, Math.max(0, Number(e.target.value) || 0)); document.querySelectorAll('[data-sell]').forEach((x, i) => { x.textContent = rc.rows[i].cost ? sells(rc.rows[i]) : '–'; }); document.querySelectorAll('[data-margin]').forEach(b => b.classList.toggle('on', +b.dataset.margin === rc.margin)); return bar(); }
     const k = e.target.dataset.k; if (!k) return; let x = e.target.value; if (['invoice_prefix', 'gstin', 'bank.ifsc'].includes(k)) x = x.toUpperCase();
     if (k.startsWith('bank.')) v.bank[k.slice(5)] = x; else v[k] = x;
     if ($('logo')) $('logo').innerHTML = logoHtml(); if ($('pfx')) $('pfx').textContent = (v.invoice_prefix.replace(/[^A-Z0-9]/g, '') || 'INV') + '-0001'; preview(); bar();
   });
   function check() {
-    const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, logo_url: t(v.logo_url) || null, currency: v.currency, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
+    const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, logo_url: t(v.logo_url) || null, instagram: ENT.igHandle(v.instagram), currency: v.currency, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
     const bad = (tabName, id, msg) => { if (tab !== tabName) { tab = tabName; draw(); } const el = $(id); if (el) el.focus(); ENT.toast(msg, 'err'); return null; };
     if (o.name.length < 2) return bad('company', 'name', 'Please enter your company name');
     if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return bad('company', 'email', 'That email address does not look right');
     if (o.logo_url && !/^https:\/\//.test(o.logo_url)) return bad('company', 'logo_url', 'The logo link must start with https://');
+    if (o.instagram === null) return bad('company', 'instagram', 'Type your Instagram username, like acme.weddings'); o.instagram = o.instagram || null; if (!('instagram' in ws)) delete o.instagram;
     if (o.gstin && !/^[0-9A-Z]{15}$/.test(o.gstin)) return bad('invoice', 'gstin', 'GSTIN should be 15 letters and digits');
     if (o.bank_details.upi && !/^[\w.\-]{2,256}@[\w.\-]{2,64}$/.test(o.bank_details.upi)) return bad('pay', 'bank.upi', 'UPI ID should look like name@bank');
     if (o.bank_details.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.bank_details.ifsc)) return bad('pay', 'bank.ifsc', 'IFSC should be 11 characters, like HDFC0001234');
@@ -100,8 +129,10 @@
       const btn = $('p-save'); btn.disabled = true;
       try { await ENT.setPassword(a); $('p1').value = $('p2').value = ''; ENT.toast('Password changed', 'ok'); } catch (x) { ENT.toast('Could not change it: ' + x.message, 'err'); } btn.disabled = false; return;
     }
-    const body = check(); if (!body) return; const btn = $('save'); btn.disabled = true; btn.textContent = 'Saving...';
+    let rates = null; if (rcDirty()) { rates = rc.rows.map(r => ({ name: String(r.name).trim(), cost: Number(r.cost) || 0, per: r.per })).filter(r => r.name && (r.cost || !EB.ROLES.concat('Photo album').includes(r.name))); if (new Set(rates.map(r => r.name.toLowerCase())).size !== rates.length) return ENT.toast('Two lines have the same name. Please rename one.', 'err'); }
+    const own = JSON.stringify(v) !== JSON.stringify(fresh()), body = own ? check() : {}; if (!body) return; const btn = $('save'); btn.disabled = true; btn.textContent = 'Saving...';
     try {
+      if (rates) { await ENT.sb('enterprise_pricing?on_conflict=workspace_id', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { workspace_id: ws.id, rates, margin: rc.margin } }); await loadRates(); if (!own) { draw(); return ENT.toast('Rate card saved', 'ok'); } }
       const rows = await ENT.sb('enterprise_workspaces?id=eq.' + ws.id, { method: 'PATCH', prefer: 'return=representation', body }); if (!rows || !rows.length) throw new Error('You are not allowed to change company details.');
       Object.assign(ws, body); v = fresh(); draw(); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast('Company settings saved', 'ok');
     } catch (x) { btn.disabled = false; btn.textContent = 'Save changes'; ENT.toast('Could not save: ' + x.message, 'err'); }
@@ -109,12 +140,20 @@
   document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
-    if (t.id === 'undo') { v = fresh(); draw(); }
+    if (t.id === 'undo') { v = fresh(); rc = JSON.parse(rc0); draw(); }
+    if (t.id === 'sample') sample(); if (t.id === 'dr-x') close();
+    if (t.dataset.margin) { rc.margin = +t.dataset.margin; draw(); }
+    if (t.dataset.addrate) { rc.rows.push({ name: '', cost: 0, per: t.dataset.addrate }); draw(); $('rows').lastChild.querySelector('input').focus(); }
+    if (t.dataset.delrate) { rc.rows.splice(+t.dataset.delrate, 1); draw(); }
+    if (t.dataset.avg) { const c = crewAvg.splice(+t.dataset.avg, 1)[0]; rc.rows.push({ name: c.name, cost: c.cost, per: 'event' }); draw(); }
+    if (t.dataset.leave) { if (await ENT.confirm('You will no longer see this company. They can add you again later.', { title: 'Leave ' + (ctx.memberships.find(m => m.workspace_id === t.dataset.leave).enterprise_workspaces || {}).name + '?', danger: true, ok: 'Leave company' })) { try { await ENT.rpc('enterprise_leave_company', { p_workspace_id: t.dataset.leave }); sessionStorage.removeItem('ent_ws'); try { parent.location.reload(); } catch (x) { location.reload(); } } catch (x) { ENT.toast(x.message, 'err'); } } }
     if (t.dataset.ws) { try { parent.ENT_SHELL.switchTo(t.dataset.ws); } catch (x) { sessionStorage.setItem('ent_ws', t.dataset.ws); location.reload(); } }
     if (t.id === 'dn-save') { const n = $('dn').value.trim(); if (!n) return ENT.toast('Please enter a name', 'err');
       try { await ENT.sb('enterprise_workspace_members?id=eq.' + member.id, { method: 'PATCH', body: { display_name: n } }); member.display_name = n; draw(); ENT.toast('Name saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
   });
   window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+  const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); }; $('ov').onclick = close; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  if (tab === 'rates') await loadRates(); else loadRates().then(() => { if (tab === 'rates') draw(); });
   draw();
   try { member = ((await ENT.sb('enterprise_workspace_members?workspace_id=eq.' + ws.id + '&user_id=eq.' + ENT.q(ctx.user.id) + '&select=id,display_name')) || [])[0] || null; if (tab === 'me') draw(); } catch (e) { /* the page works without it */ }
 })();

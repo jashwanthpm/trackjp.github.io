@@ -266,22 +266,36 @@
     let _shoots = [];
     let _edits = [];
 
+    // Renews the login. Each refresh token works once, and using an old one again ends the whole session, so every
+    // open Sakkhi tab (Solo, Enterprise, reports) takes turns and picks up a login another tab has already renewed.
+    // true: ready to try again. false: the login is really over. null: could not check right now (offline, busy server).
     async function refreshSupabaseSession() {
       if (!currentUser || !currentUser.refreshToken) return false;
-      try {
+      const used = currentUser.token;
+      const box = () => localStorage.getItem('currentUser') ? localStorage : sessionStorage.getItem('currentUser') ? sessionStorage : null;
+      const saved = () => { try { const u = JSON.parse(box().getItem('currentUser')); return u && u.id === currentUser.id ? u : null; } catch (e) { return null; } };
+      const adopt = u => { currentUser.token = u.token; currentUser.refreshToken = u.refreshToken || currentUser.refreshToken; return true; };
+      const run = async () => {
+        const kept = saved();
+        if (kept && kept.token && kept.token !== used) return adopt(kept);
+        if (currentUser.token !== used) return true;
         const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
-          body: JSON.stringify({ refresh_token: currentUser.refreshToken })
+          body: JSON.stringify({ refresh_token: (kept && kept.refreshToken) || currentUser.refreshToken })
         });
-        if (!res.ok) return false;
+        if (!res.ok) {
+          const now = saved();
+          if (now && now.token && now.token !== used) return adopt(now);
+          return [400, 401, 403].includes(res.status) ? false : null;
+        }
         const data = await res.json();
         currentUser.token = data.access_token;
         currentUser.refreshToken = data.refresh_token || currentUser.refreshToken;
-        if (localStorage.getItem('currentUser')) localStorage.setItem('currentUser', JSON.stringify(currentUser));
-        else if (sessionStorage.getItem('currentUser')) sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        if (box()) box().setItem('currentUser', JSON.stringify(currentUser));   // keep whichever storage already held the session
         return true;
-      } catch (e) { return false; }
+      };
+      try { return await (navigator.locks && navigator.locks.request ? navigator.locks.request('sakkhi-session', run) : run()); } catch (e) { return null; }
     }
 
     async function sbFetch(path, opts = {}) {
@@ -292,6 +306,7 @@
       let res = await doFetch();
       if (res.status === 401 && currentUser && currentUser.refreshToken) {
         const refreshed = await refreshSupabaseSession();
+        if (refreshed === null) throw new Error('Could not reach Sakkhi. Check your connection and try again.');
         if (refreshed) res = await doFetch();
       }
       if (!res.ok) {

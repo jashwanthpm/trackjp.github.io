@@ -6,9 +6,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>
-    .wrap{display:grid;gap:18px}@media(min-width:1080px){.wrap{grid-template-columns:minmax(0,1fr) 350px}}
+    .bk{display:flex;gap:16px;width:100%;text-align:left;border:1px solid var(--line2);background:var(--card);border-radius:18px;padding:16px 18px;transition:border-color .15s}.bk:hover{border-color:#4a4030}.bk .t{flex:0 0 74px;border-right:1px solid var(--line2);font-weight:800;color:#fff;font-size:15px;line-height:1.35}.bk .t small{display:block;font-weight:500;font-size:11.5px;color:#8a8a8a}.bk h3{font-size:15.5px;font-weight:800;color:#fff;margin:0}.bk .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.bk .ppl span{font-size:11.5px;font-weight:600;color:#d4d4d4;border:1px solid var(--line2);border-radius:99px;padding:3px 10px 3px 4px;display:inline-flex;align-items:center;gap:6px}.bk .ppl .e-av{width:20px;height:20px;padding:0;border:0;font-size:8px;color:var(--gold);justify-content:center}.bk .ppl i.ok{color:var(--ok);font-size:13px}.bk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    .nx{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 16px;border-top:1px solid var(--line)}.nx:first-child{border-top:0}.nx:hover{background:#0f0f0f}
+    @media(max-width:560px){.bk{padding:14px;gap:12px}.bk .t{flex-basis:56px;font-size:13.5px}}
     .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.dow{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#737373;padding:10px}
     .day{min-height:112px;text-align:left;padding:7px;border-top:1px solid var(--line);border-left:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;gap:3px;align-items:stretch;min-width:0}.day:nth-child(7n+1){border-left:0}.day:hover{background:#0d0d0d}.day.out{background:#070707}.day.out>*{opacity:.35}.day.sel{background:#110f0a;box-shadow:inset 0 0 0 1px var(--gold)}
     .day b{font-size:12px;color:#d4d4d4;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;flex-shrink:0}.day.today b{background:var(--gold);color:#000}
@@ -16,19 +18,19 @@
     .k-shoot{--c:#4ade80}.k-short{--c:#facc15}.k-follow{--c:#60a5fa}.k-due{--c:#f87171}.k-task{--c:#c4b5fd}.k-away{--c:#8a8a8a}
     .dot{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block;flex-shrink:0}
     .itm{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-left:3px solid var(--c);background:var(--card);border-radius:14px;padding:12px 14px}.itm:hover{border-color:#3a3a3a;border-left-color:var(--c)}
+    .oth{display:flex;gap:3px;margin-top:auto;padding:0 0 1px 6px}.oth .dot{width:5px;height:5px;opacity:.75}
     .more{font-size:10.5px;color:#8a8a8a;padding-left:6px}
-    @media(max-width:640px){.day{min-height:54px;padding:4px 2px;align-items:center;gap:2px}.dow{text-align:center;padding:8px 0;letter-spacing:0}.day .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:34px}.day .pill,.day .more{display:none}.day .dot{width:6px;height:6px}}
+    @media(max-width:640px){.day{min-height:54px;padding:4px 2px;align-items:center;gap:2px}.dow{text-align:center;padding:8px 0;letter-spacing:0}.day .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:34px}.day .pill,.day .more,.day .oth{display:none}.day .dot{width:6px;height:6px}}
     @media(min-width:641px){.day .dots{display:none}}
   </style>
 </head>
 <body class="ent">
 <div class="px-4 sm:px-8 py-7 max-w-[1500px] mx-auto">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-    <div><h1 class="e-h1">Master Calendar</h1><p class="e-sub mt-1" id="sub">Shoots, follow-ups, payments and deliveries in one place.</p></div>
-    <button class="e-btn primary" id="add" hidden><i class="ti ti-plus"></i> New shoot</button>
+    <div><h1 class="e-h1">Master Calendar</h1><p class="e-sub mt-1" id="sub">Every shoot, day by day.</p></div>
+    <button class="e-btn" id="add" hidden><i class="ti ti-plus"></i> Add a shoot</button>
   </div>
-  <div class="flex flex-wrap items-center gap-2 mb-3"><div class="e-seg" id="tabs" role="tablist"></div><select id="cf" class="e-select" style="width:auto" aria-label="Filter by crew member"><option value="">All crew</option></select></div>
-  <div class="flex flex-wrap gap-2 mb-5" id="layers" aria-label="Show on the calendar"></div>
+  <div class="flex flex-wrap items-center gap-2 mb-5"><div class="e-seg" id="tabs" role="tablist"></div><select id="cf" class="e-select" style="width:auto" aria-label="Filter by person"><option value="">Everyone</option></select></div>
   <div id="app"><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
 <div id="ov" class="e-overlay"></div>
@@ -37,14 +39,13 @@
   <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="panel"></div>
   <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a] flex-wrap" id="dr-foot"></div>
 </aside>
-<script src="assets/ent.js?v=6"></script>
+<script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc, today = ENT.todayStr();
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  let ctx, W, cur, edit, shoots = [], clients = [], crew = [], team = [], away = [], follow = [], dues = [], work = [], tab = 'month', sel = today, month = new Date(today.slice(0, 7) + '-01T00:00:00'), open = null, crewF = '';
-  const LAYERS = [['shoot', 'Shoots', '#4ade80'], ['follow', 'Follow-ups', '#60a5fa'], ['due', 'Invoice due dates', '#f87171'], ['task', 'Delivery deadlines', '#c4b5fd'], ['away', 'Days away', '#8a8a8a']];
-  let off = []; try { off = JSON.parse(localStorage.getItem('ent_cal_off') || '[]'); } catch (e) { /* use all layers */ }
+  let ctx, W, cur, edit, shoots = [], clients = [], crew = [], team = [], away = [], follow = [], dues = [], work = [], tab = 'days', sel = today, month = new Date(today.slice(0, 7) + '-01T00:00:00'), open = null, crewF = '';
+  let more = false;      // follow-ups, dues and the rest stay folded until asked for
   const t5 = t => (t || '').slice(0, 5), fail = e => { $('app').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>' + (/enterprise_events|schema cache|does not exist/i.test(e.message) ? 'The shoots database update has not been applied yet.' : 'Could not load the calendar: ' + esc(e.message)) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; };
   const going = s => team.filter(a => a.shoot_id === s.id && a.status !== 'declined'), need = s => s.crew_needed == null ? 2 : s.crew_needed, short = s => Math.max(0, need(s) - going(s).length);
   const on = (s, d) => s.event_date <= d && (s.end_date || s.event_date) >= d, last = s => s.end_date || s.event_date;
@@ -54,37 +55,44 @@
 
   // Everything on one day, in order. Each item: kind, time, title, line, what a click does.
   function items(d) {
-    const out = [], show = k => !off.includes(k);
-    if (show('shoot')) seen().filter(s => on(s, d)).forEach(s => out.push({ k: !finished(s) && last(s) >= today && short(s) ? 'short' : 'shoot', at: t5(s.start_time), title: s.title, s }));
-    if (show('away')) away.filter(a => a.from_date <= d && a.to_date >= d && (!crewF || a.crew_id === crewF)).forEach(a => out.push({ k: 'away', at: '', title: who(a.crew_id) + ' away', line: a.reason || 'Not available', go: 'shooters.html?id=' + a.crew_id }));
+    const out = [];
+    seen().filter(s => on(s, d)).forEach(s => out.push({ k: !finished(s) && last(s) >= today && short(s) ? 'short' : 'shoot', at: t5(s.start_time), title: s.title, s }));
+    away.filter(a => a.from_date <= d && a.to_date >= d && (!crewF || a.crew_id === crewF)).forEach(a => out.push({ k: 'away', at: '', title: who(a.crew_id) + ' away', line: a.reason || 'Not available', go: 'shooters.html?id=' + a.crew_id }));
     if (!crewF) {
-      if (show('follow')) follow.filter(l => iso(new Date(l.follow_up_at)) === d).forEach(l => out.push({ k: 'follow', at: new Date(l.follow_up_at).toTimeString().slice(0, 5), title: 'Call ' + (l.contact_name || 'a lead'), line: [l.event_type, 'follow-up'].filter(Boolean).join(' · '), go: 'leads.html?id=' + l.id }));
-      if (show('due')) dues.filter(i => i.due_date === d).forEach(i => out.push({ k: 'due', at: '', title: ENT.money(i.total - i.amount_paid, cur) + ' due', line: i.invoice_number + ((clients.find(c => c.id === i.client_id) || {}).name ? ' · ' + clients.find(c => c.id === i.client_id).name : ''), go: 'invoices.html?id=' + i.id }));
-      if (show('task')) work.filter(t => t.due_date === d).forEach(t => out.push({ k: 'task', at: '', title: t.title, line: 'Deliver · ' + ((shoots.find(s => s.id === t.shoot_id) || {}).title || ''), go: ENT.can(ctx.role, 'pipelines') ? 'pipelines.html?task=' + t.id : 'shoots.html?id=' + t.shoot_id }));
+      follow.filter(l => iso(new Date(l.follow_up_at)) === d).forEach(l => out.push({ k: 'follow', at: new Date(l.follow_up_at).toTimeString().slice(0, 5), title: 'Call ' + (l.contact_name || 'a lead'), line: [l.event_type, 'follow-up'].filter(Boolean).join(' · '), go: 'leads.html?id=' + l.id }));
+      dues.filter(i => i.due_date === d).forEach(i => out.push({ k: 'due', at: '', title: ENT.money(i.total - i.amount_paid, cur) + ' due', line: i.invoice_number + ((clients.find(c => c.id === i.client_id) || {}).name ? ' · ' + clients.find(c => c.id === i.client_id).name : ''), go: 'invoices.html?id=' + i.id }));
+      work.filter(t => t.due_date === d).forEach(t => out.push({ k: 'task', at: '', title: t.title, line: 'Deliver · ' + ((shoots.find(s => s.id === t.shoot_id) || {}).title || ''), go: ENT.can(ctx.role, 'pipelines') ? 'pipelines.html?task=' + t.id : 'shoots.html?id=' + t.shoot_id }));
     }
     return out.sort((a, b) => (a.at || '00').localeCompare(b.at || '00'));
   }
-  const shootCard = (s, dated) => '<button class="itm k-' + (!finished(s) && last(s) >= today && short(s) ? 'short' : 'shoot') + '" data-id="' + s.id + '"><span class="flex items-start justify-between gap-2"><b class="text-white text-[13.5px]">' + esc(s.title) + '</b><span class="e-badge ' + (finished(s) ? s.status : short(s) ? 'warn' : 'ok') + ' flex-shrink-0">' + state(s) + '</span></span><span class="block e-sub mt-1">' + esc([dated ? ENT.span(s.event_date, s.end_date) : '', s.start_time ? t5(s.start_time) + (s.end_time ? '–' + t5(s.end_time) : '') : '', client(s), s.location].filter(Boolean).join(' · ')) + '</span>' +
-    (going(s).length ? '<span class="flex flex-wrap gap-1 mt-2">' + going(s).slice(0, 6).map(a => '<span class="e-av" title="' + esc(who(a.crew_id) + ' (' + a.status + ')') + '" style="' + (a.status === 'confirmed' ? 'box-shadow:0 0 0 1.5px var(--ok)' : '') + '">' + esc(ENT.initials(who(a.crew_id))) + '</span>').join('') + '</span>' : '') + '</button>';
-  const card = (x, dated) => x.s ? shootCard(x.s, dated) : '<button class="itm k-' + x.k + '" data-go="' + esc(x.go) + '"><b class="text-white text-[13px]">' + esc(x.title) + '</b><span class="block e-sub mt-0.5">' + esc([x.at, x.line].filter(Boolean).join(' · ')) + '</span></button>';
+  const card = x => '<button class="itm k-' + x.k + '" data-go="' + esc(x.go) + '"><b class="text-white text-[13px]">' + esc(x.title) + '</b><span class="block e-sub mt-0.5">' + esc([x.at, x.line].filter(Boolean).join(' · ')) + '</span></button>';
   const none = (t, x) => '<div class="e-card e-empty"><i class="ti ti-calendar-off"></i>' + t + (x || '') + '</div>';
 
+  const time = s => s.start_time ? new Date('2000-01-01T' + s.start_time).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : 'All day';
+  const booking = s => '<button class="bk" data-id="' + s.id + '"><span class="t">' + time(s) + (s.end_time ? '<small>to ' + time({ start_time: s.end_time }) + '</small>' : '') + '</span><span class="flex-1 min-w-0"><span class="flex items-start justify-between gap-3"><h3>' + esc(s.title) + '</h3><span class="e-badge ' + (finished(s) ? s.status : short(s) ? 'warn' : 'ok') + ' flex-shrink-0">' + state(s) + '</span></span><span class="block e-sub mt-1">' + esc([s.event_type, client(s), s.end_date ? ENT.span(s.event_date, s.end_date) : ''].filter(Boolean).join(' · ')) + '</span>' + (s.location ? '<span class="block text-[12.5px] text-[#d4d4d4] mt-1"><i class="ti ti-map-pin text-[#c9a96e]"></i> ' + esc(s.location) + '</span>' : '') +
+    (going(s).length ? '<span class="ppl">' + going(s).map(a => '<span><i class="e-av" style="font-style:normal">' + esc(ENT.initials(who(a.crew_id))) + '</i>' + esc(who(a.crew_id)) + (a.status === 'confirmed' ? '<i class="ti ti-check ok" title="Confirmed"></i>' : '') + '</span>').join('') + '</span>' : '') + '</span></button>';
+  const mark = d => seen().filter(s => on(s, d)).map(s => !finished(s) && last(s) >= today && short(s) ? 'short' : 'ok');
+  const head = '<div class="flex items-center gap-2 mb-3"><h2 class="text-[17px] font-extrabold text-white flex-1">@</h2><button class="e-btn sm" data-now="1">Today</button><button class="e-btn sm" data-move="-1" aria-label="Previous month"><i class="ti ti-chevron-left"></i></button><button class="e-btn sm" data-move="1" aria-label="Next month"><i class="ti ti-chevron-right"></i></button></div>', title = () => head.replace('@', month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }));
+
+  function dayView() {
+    const list = items(sel), shootsHere = list.filter(x => x.s), rest = list.filter(x => !x.s), n = k => rest.filter(x => x.k === k).length, d = new Date(sel + 'T00:00:00');
+    const free = edit ? crew.filter(c => c.active !== false && !away.some(a => a.crew_id === c.id && a.from_date <= sel && a.to_date >= sel) && !shoots.some(s => on(s, sel) && going(s).some(a => a.crew_id === c.id))) : [];
+    const next = seen().filter(s => s.event_date > sel && !finished(s)).slice(0, 8), words = [['follow', 'follow-up', 'follow-ups'], ['due', 'payment due', 'payments due'], ['task', 'delivery due', 'deliveries due'], ['away', 'person away', 'people away']].filter(w => n(w[0])).map(w => n(w[0]) + ' ' + (n(w[0]) === 1 ? w[1] : w[2])).join(', ');
+    return '<section class="mt-6" id="dayv"><div class="flex items-center justify-between gap-3 mb-3"><h2 class="text-[15px] font-extrabold text-white">' + (sel === today ? 'Today, ' : '') + d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h2>' + (edit ? '<button class="e-btn sm" data-new="1"><i class="ti ti-plus"></i> Add</button>' : '') + '</div>' +
+      '<div class="space-y-3">' + (shootsHere.map(x => booking(x.s)).join('') || '<div class="e-card px-5 py-6 e-sub" style="font-size:13px">No shoots on this day' + (free.length ? '. ' + free.length + (free.length === 1 ? ' person is' : ' people are') + ' free.' : '.') + '</div>') + '</div>' +
+      (rest.length ? '<button class="e-card w-full text-left px-5 py-3 mt-3 flex items-center gap-3 text-[13px] font-semibold text-[#d4d4d4]" data-more="1" aria-expanded="' + more + '"><i class="ti ti-list-check text-[#c9a96e]"></i><span class="flex-1">Also this day: ' + words + '</span><i class="ti ti-chevron-' + (more ? 'up' : 'down') + ' text-[#737373]"></i></button>' + (more ? '<div class="grid sm:grid-cols-2 gap-2 mt-2" id="rest">' + rest.map(x => card(x)).join('') + '</div>' : '') : '') +
+      (free.length && shootsHere.length ? '<div class="e-label mt-5">Free this day</div><div class="flex flex-wrap gap-2">' + free.slice(0, 12).map(c => '<button class="e-chip" data-go="shooters.html?id=' + c.id + '">' + esc(c.name) + '</button>').join('') + (free.length > 12 ? '<span class="e-sub self-center">and ' + (free.length - 12) + ' more</span>' : '') + '</div>' : '') + '</section>' +
+      (next.length ? '<section class="mt-8"><h2 class="text-[15px] font-extrabold text-white mb-3">Coming up</h2><div class="e-card overflow-hidden">' + next.map(s => { const t = new Date(s.event_date + 'T00:00:00'); return '<button class="nx" data-id="' + s.id + '"><span class="e-date"><b>' + t.getDate() + '</b><span>' + t.toLocaleDateString('en-IN', { month: 'short' }) + '</span></span><span class="flex-1 min-w-0"><span class="block text-[13.5px] font-bold text-white truncate">' + esc(s.title) + '</span><span class="block e-sub truncate">' + esc([s.start_time ? time(s) : '', s.location].filter(Boolean).join(' · ')) + '</span></span><span class="e-badge ' + (short(s) ? 'warn' : 'ok') + '">' + state(s) + '</span></button>'; }).join('') + '</div></section>' : '');
+  }
   function draw() {
-    const gaps = seen().filter(s => last(s) >= today && !finished(s) && short(s));
-    $('tabs').innerHTML = [['month', 'Month', 'ti-calendar-month'], ['agenda', 'Agenda', 'ti-list-details'], ['gaps', 'Needs team', 'ti-user-exclamation', gaps.length]].map(t => '<button role="tab" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"><i class="ti ' + t[2] + '"></i>' + t[1] + (t[3] ? '<small>' + t[3] + '</small>' : '') + '</button>').join('');
-    $('layers').innerHTML = tab === 'gaps' ? '' : LAYERS.map(l => '<button class="e-chip" aria-pressed="' + !off.includes(l[0]) + '" style="' + (off.includes(l[0]) ? 'opacity:.45' : 'color:#e8e8e8') + '" data-layer="' + l[0] + '"><i class="dot" style="background:' + l[2] + '"></i>' + l[1] + '</button>').join('');
-    if (tab === 'gaps') { $('app').innerHTML = gaps.length ? '<div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">' + gaps.map(s => shootCard(s, true)).join('') + '</div>' : none('Every upcoming shoot has its team.'); return; }
-    if (tab === 'agenda') {
-      let html = ''; for (let i = 0; i < 60; i++) { const d = ENT.addDays(today, i), it = items(d).filter(x => i === 0 || !x.s || x.s.event_date === d).filter(x => x.k !== 'away' || i === 0 || away.some(a => a.from_date === d)); if (it.length) { const t = new Date(d + 'T00:00:00'); html += '<div class="flex gap-3 sm:gap-5 mb-4"><div class="e-date" style="height:58px"><b>' + t.getDate() + '</b><span>' + t.toLocaleDateString('en-IN', { month: 'short' }) + '</span></div><div class="flex-1 min-w-0 space-y-2"><div class="text-[12px] font-bold ' + (i ? 'text-[#8a8a8a]' : 'text-[#c9a96e]') + '">' + (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', { weekday: 'long' })) + '</div>' + it.map(x => card(x)).join('') + '</div></div>'; } }
-      $('app').innerHTML = '<div class="max-w-3xl">' + (html || none('Nothing planned in the next 60 days.')) + '</div>'; return;
-    }
+    const gaps = seen().filter(s => last(s) >= today && !finished(s) && short(s)), at = $('app').querySelector('.e-strip'), keep = at && tab === 'days' && at.dataset.m === iso(month) ? at.scrollLeft : null;
+    $('tabs').innerHTML = [['days', 'Day by day', 'ti-calendar-event'], ['month', 'Whole month', 'ti-calendar-month'], ['gaps', 'Needs team', 'ti-user-exclamation', gaps.length]].map(t => '<button role="tab" aria-selected="' + (tab === t[0]) + '" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"><i class="ti ' + t[2] + '"></i>' + t[1] + (t[3] ? '<small>' + t[3] + '</small>' : '') + '</button>').join('');
+    if (tab === 'gaps') { $('app').innerHTML = gaps.length ? '<div class="space-y-3">' + gaps.map(s => booking(Object.assign({}, s, { end_date: s.end_date || s.event_date }))).join('') + '</div>' : none('Every upcoming shoot has its team.'); return; }
+    if (tab === 'days') { $('app').innerHTML = title() + ENT.strip(iso(month), sel, mark) + dayView(); const s = $('app').querySelector('.e-strip'); s.dataset.m = iso(month); if (keep != null) s.scrollLeft = keep; else ENT.stripTo($('app')); return; }
     const d = new Date(month); d.setDate(1 - d.getDay()); let cells = ''; const weeks = Math.ceil((month.getDay() + new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()) / 7);
-    for (let i = 0; i < weeks * 7; i++, d.setDate(d.getDate() + 1)) { const k = iso(d), it = items(k);
-      cells += '<button class="day' + (d.getMonth() !== month.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + (k === sel ? ' sel' : '') + '" data-day="' + k + '" aria-label="' + ENT.day(k) + ', ' + it.length + ' item' + (it.length === 1 ? '' : 's') + '"><b>' + d.getDate() + '</b>' + it.slice(0, 3).map(x => '<span class="pill k-' + x.k + '"' + (x.s ? ' data-open="' + x.s.id + '"' : '') + '>' + esc((x.at ? x.at + ' ' : '') + x.title) + '</span>').join('') + (it.length > 3 ? '<span class="more">' + (it.length - 3) + ' more</span>' : '') + '<span class="dots">' + it.slice(0, 4).map(x => '<i class="dot k-' + x.k + '"></i>').join('') + '</span></button>'; }
-    const list = items(sel), free = edit ? crew.filter(c => c.active !== false && !away.some(a => a.crew_id === c.id && a.from_date <= sel && a.to_date >= sel) && !shoots.some(s => on(s, sel) && going(s).some(a => a.crew_id === c.id))) : [];
-    $('app').innerHTML = '<div class="wrap"><section class="e-card overflow-hidden self-start"><div class="flex items-center gap-2 px-4 py-3"><h2 class="text-[15px] font-extrabold text-white flex-1">' + month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + '</h2><button class="e-btn sm" data-now="1">Today</button><button class="e-btn sm" data-move="-1" aria-label="Previous month"><i class="ti ti-chevron-left"></i></button><button class="e-btn sm" data-move="1" aria-label="Next month"><i class="ti ti-chevron-right"></i></button></div><div class="grid7">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => '<div class="dow">' + x + '</div>').join('') + '</div><div class="grid7">' + cells + '</div></section>' +
-      '<aside><div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-[15px] font-extrabold text-white">' + new Date(sel + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }) + '</h2>' + (edit ? '<button class="e-btn sm" data-new="1"><i class="ti ti-plus"></i> Shoot</button>' : '') + '</div><div class="space-y-2">' + (list.map(x => card(x)).join('') || none('Nothing on this day.')) + '</div>' +
-      (free.length ? '<div class="e-label mt-5">Free this day</div><div class="flex flex-wrap gap-2">' + free.slice(0, 12).map(c => '<button class="e-chip" data-go="shooters.html?id=' + c.id + '">' + esc(c.name) + '</button>').join('') + (free.length > 12 ? '<span class="e-sub self-center">and ' + (free.length - 12) + ' more</span>' : '') + '</div>' : '') + '</aside></div>';
+    for (let i = 0; i < weeks * 7; i++, d.setDate(d.getDate() + 1)) { const k = iso(d), all = items(k), it = all.filter(x => x.s), other = all.filter(x => !x.s);
+      cells += '<button class="day' + (d.getMonth() !== month.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + (k === sel ? ' sel' : '') + '" data-day="' + k + '" aria-label="' + ENT.day(k) + ', ' + it.length + ' shoot' + (it.length === 1 ? '' : 's') + '"><b>' + d.getDate() + '</b>' + it.slice(0, 3).map(x => '<span class="pill k-' + x.k + '" data-open="' + x.s.id + '">' + esc((x.at ? x.at + ' ' : '') + x.title) + '</span>').join('') + (it.length > 3 ? '<span class="more">' + (it.length - 3) + ' more</span>' : '') + '<span class="dots">' + it.slice(0, 3).map(x => '<i class="dot k-' + x.k + '"></i>').join('') + '</span>' + (other.length ? '<span class="oth" title="' + esc(other.map(x => x.title).join(', ')) + '">' + other.slice(0, 5).map(x => '<i class="dot k-' + x.k + '"></i>').join('') + '</span>' : '') + '</button>'; }
+    $('app').innerHTML = title() + '<section class="e-card overflow-hidden"><div class="grid7">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => '<div class="dow">' + x + '</div>').join('') + '</div><div class="grid7">' + cells + '</div></section>' + dayView();
   }
 
   /* ---------- drawer ---------- */
@@ -103,8 +111,8 @@
   }
   function form() {
     open = null; const inp = (id, l, type, x) => '<div><label class="e-label" for="' + id + '">' + l + '</label><input class="e-input" id="' + id + '" type="' + (type || 'text') + '" ' + (x || '') + '></div>', two = (a, b) => '<div class="grid grid-cols-2 gap-3">' + a + b + '</div>';
-    show('New shoot', ENT.day(sel), inp('n-title', 'Shoot name *', '', 'maxlength="160" placeholder="e.g. Sharma Wedding"') + two('<div><label class="e-label" for="n-client">Client</label><select class="e-select" id="n-client"><option value="">No client yet</option>' + clients.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></div>', inp('n-type', 'Type', '', 'maxlength="60" placeholder="Wedding"')) + two(inp('n-date', 'First day *', 'date'), inp('n-end', 'Last day', 'date')) + two(inp('n-time', 'Starts', 'time'), inp('n-endt', 'Ends', 'time')) + inp('n-loc', 'Location', '', 'maxlength="200" placeholder="Venue and city, or a map link"') + inp('n-need', 'People needed', 'number', 'min="0" max="50" value="2"'), '<button class="e-btn" data-close="1">Cancel</button><button class="e-btn primary ml-auto" data-save="1">Save shoot</button>');
-    $('n-date').value = sel; setTimeout(() => $('n-title').focus(), 250);
+    show('Add a shoot', ENT.day(sel), inp('n-title', 'Shoot name *', '', 'maxlength="160" placeholder="e.g. Sharma Wedding"') + two('<div><label class="e-label" for="n-client">Client</label><select class="e-select" id="n-client"><option value="">No client yet</option>' + clients.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></div>', inp('n-type', 'Type', '', 'maxlength="60" placeholder="Wedding"')) + two(inp('n-date', 'First day *', 'date'), inp('n-end', 'Last day', 'date')) + two(inp('n-time', 'Starts', 'time'), inp('n-endt', 'Ends', 'time')) + inp('n-loc', 'Location', '', 'maxlength="200" placeholder="Venue and city, or a map link"') + inp('n-need', 'People needed', 'number', 'min="0" max="50" value="2"'), '<button class="e-btn" data-close="1">Cancel</button><button class="e-btn primary ml-auto" data-save="1">Save shoot</button>');
+    $('n-date').value = sel; setTimeout(() => { if ($('n-title')) $('n-title').focus(); }, 200);
   }
 
   async function load() {
@@ -113,15 +121,15 @@
       soft(g('leads', 'follow_up_at=gte.2000-01-01&status=not.in.(won,lost)&select=id,contact_name,event_type,follow_up_at&limit=1000')), soft(g('invoices', 'status=in.(issued,part_paid,overdue)&select=id,invoice_number,client_id,total,amount_paid,due_date&limit=2000')), soft(g('production_tasks', 'status=neq.complete&select=id,title,shoot_id,due_date&limit=3000'))]);
     [shoots, clients, crew, team, away, follow, dues, work] = r.map(x => x || []);
     shoots = shoots.filter(s => s.status !== 'cancelled').sort((a, b) => (a.event_date + (a.start_time || '')).localeCompare(b.event_date + (b.start_time || '')));
-    $('cf').innerHTML = '<option value="">All crew</option>' + crew.map(c => '<option value="' + c.id + '"' + (c.id === crewF ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
-    draw(); if (open) detail(); if (soft.bad) ENT.toast('Some follow-ups, dues or deadlines could not be loaded', 'err');
+    $('cf').innerHTML = '<option value="">Everyone</option>' + crew.map(c => '<option value="' + c.id + '"' + (c.id === crewF ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    draw(); if (open) detail(); const w = new URLSearchParams(location.search).get('day'); if (/^\d{4}-\d\d-\d\d$/.test(w || '') && !load.once) { sel = w; month = new Date(w.slice(0, 7) + '-01T00:00:00'); draw(); } load.once = true; if (soft.bad) ENT.toast('Some follow-ups, dues or deadlines could not be loaded', 'err');
   }
   const act = async fn => { try { await fn(); await load(); try { parent.ENT_SHELL.refresh(); } catch (e) {} return true; } catch (e) { ENT.toast(e.message, 'err'); return false; } };
   document.addEventListener('click', async e => {
     const o = e.target.closest('[data-open]'); if (o && innerWidth > 640) { sel = o.closest('[data-day]').dataset.day; open = o.dataset.open; draw(); return detail(); }
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
-    if (t.id === 'add' || d.new) form(); else if (d.tab) { tab = d.tab; draw(); } else if (d.day) { sel = d.day; draw(); } else if (d.now) { sel = today; month = new Date(today.slice(0, 7) + '-01T00:00:00'); draw(); } else if (d.move) { month.setMonth(month.getMonth() + +d.move); sel = iso(month).slice(0, 7) === today.slice(0, 7) ? today : iso(month); draw(); }
-    else if (d.layer) { off = off.includes(d.layer) ? off.filter(x => x !== d.layer) : off.concat(d.layer); localStorage.setItem('ent_cal_off', JSON.stringify(off)); draw(); }
+    if (t.id === 'add' || d.new) form(); else if (d.tab) { tab = d.tab; draw(); if (tab === 'days') ENT.stripTo($('app')); } else if (d.day) { sel = d.day; draw(); } else if (d.now) { const el = $('app').querySelector('.e-strip'); if (el) el.dataset.m = ''; sel = today; month = new Date(today.slice(0, 7) + '-01T00:00:00'); draw(); } else if (d.move) { month.setMonth(month.getMonth() + +d.move); sel = iso(month).slice(0, 7) === today.slice(0, 7) ? today : iso(month); draw(); }
+    else if (d.more) { more = !more; draw(); }
     else if (d.id) { open = d.id; detail(); } else if (d.go) ENT.go(d.go); else if (d.close) close();
     else if (d.remove) { const a = team.find(x => x.id === d.remove); if (await ENT.confirm('Remove ' + who(a.crew_id) + ' from this shoot?', { title: 'Remove from shoot?', danger: true, ok: 'Remove' })) act(() => ENT.sb('enterprise_shoot_assignments?id=eq.' + d.remove, { method: 'DELETE' })); }
     else if (d.save) {

@@ -6,7 +6,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
-  <link rel="stylesheet" href="assets/ent.css?v=6">
+  <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>.e-badge.invited{color:var(--warn);border-color:rgba(250,204,21,.3);background:rgba(250,204,21,.08)}.e-badge.declined,.e-badge.cancelled{color:var(--bad);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}.e-badge.confirmed,.e-badge.approved{color:var(--info);border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.08)}.e-badge.pending{color:#a3a3a3}.e-badge.paid{color:var(--ok);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
   .datebox{width:56px;flex-shrink:0;text-align:center;background:#0f0f0f;border:1px solid #1f1f1f;border-radius:14px;padding:8px 0}.datebox b{display:block;font-size:20px;color:#fff;line-height:1}.datebox span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:700}</style>
 </head>
@@ -16,7 +16,7 @@
   <div class="grid grid-cols-2 gap-3 mb-5" id="kpis"></div>
   <div id="main"><div class="e-card e-skel" style="height:220px"></div></div>
 </div>
-<script src="assets/ent.js?v=6"></script>
+<script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
@@ -34,6 +34,7 @@
       render();
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load your shoots: ' + esc(e.message) + '</div>'; }
   }
+  let month = today.slice(0, 7) + '-01', sel = '';
   const live = s => s.event_status !== 'cancelled' && s.status !== 'declined';
   function render() {
     const upc = list.filter(s => live(s) && last(s) >= today), reply = upc.filter(s => s.status === 'invited'), past = list.filter(s => last(s) < today);
@@ -41,11 +42,13 @@
     const coming = list.filter(s => live(s) && ['pending', 'approved'].includes(s.payout_status)).reduce((t, s) => t + Number(s.payout), 0), paid = list.filter(s => s.payout_status === 'paid').reduce((t, s) => t + Number(s.payout), 0);
     $('kpis').innerHTML = [['Upcoming', upc.length, 'ti-calendar-event', ''], ['Needs your reply', reply.length, 'ti-hourglass', reply.length ? 'color:var(--warn)' : ''], ['Pay on the way', ENT.money(coming, cur), 'ti-wallet', ''], ['Paid so far', ENT.money(paid, cur), 'ti-circle-check', 'color:var(--ok)']]
       .map(k => '<div class="e-card e-kpi p-4"><div class="flex justify-between"><span class="e-sub font-semibold">' + k[0] + '</span><i class="ti ' + k[2] + ' text-[#c9a96e]"></i></div><div class="v mt-2" style="font-size:22px;' + k[3] + '">' + k[1] + '</div></div>').join('');
-    if (!card && !list.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3rem 1rem"><i class="ti ti-link-off"></i><p class="text-white font-bold text-[15px] mb-1">Your login is not linked to a crew profile yet</p>Ask your manager to link it on the <b>Shooters</b> page, and your bookings will appear here.</div>'; return; }
-    $('main').innerHTML = (reply.length ? '<div class="e-label">Needs your reply</div><div class="space-y-3 mb-6">' + reply.map(c).join('') + '</div>' : '') +
+    if (!card && !list.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3rem 1rem"><i class="ti ti-link-off"></i><p class="text-white font-bold text-[15px] mb-1">Your login is not linked to a crew profile yet</p>Ask your manager to add your email on the <b>Shooters</b> page, and your bookings will appear here.</div>'; return; }
+    const on = d => list.filter(s => live(s) && s.date <= d && last(s) >= d), m0 = new Date(month + 'T00:00:00'), pick = sel ? on(sel) : [], old = $('main').querySelector('.e-strip'), keep = old && old.dataset.m === month ? old.scrollLeft : null;
+    $('main').innerHTML = '<div class="e-card p-3 mb-6"><div class="flex items-center gap-2 px-1 mb-2"><b class="text-white text-[14px] flex-1">' + m0.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + '</b><button class="e-btn sm" data-mv="-1" aria-label="Previous month"><i class="ti ti-chevron-left"></i></button><button class="e-btn sm" data-mv="1" aria-label="Next month"><i class="ti ti-chevron-right"></i></button></div>' + ENT.strip(month, sel || today, d => on(d).map(s => s.status === 'invited' ? 'short' : 'ok')) + (sel ? '<div class="space-y-3 mt-2">' + (pick.map(s => c(s, last(s) < today)).join('') || '<p class="e-sub px-1 pb-1">You are free on ' + ENT.day(sel) + '.</p>') + '</div>' : '') + '</div>' + (reply.length ? '<div class="e-label">Needs your reply</div><div class="space-y-3 mb-6">' + reply.map(c).join('') + '</div>' : '') +
       '<div class="e-label">Upcoming</div>' + (upc.filter(s => s.status !== 'invited').length || coming0.length ? '<div class="space-y-3 mb-6">' + upc.filter(s => s.status !== 'invited').concat(coming0).sort((a, b) => a.date.localeCompare(b.date)).map(c).join('') + '</div>' : '<div class="e-card e-empty mb-6" style="padding:1.6rem"><i class="ti ti-camera"></i>' + (reply.length ? 'Reply above to confirm your bookings.' : 'Nothing booked right now.') + '</div>') +
       (declined.length ? '<div class="e-label">You declined</div><div class="space-y-3 mb-6">' + declined.map(c).join('') + '</div>' : '') +
       awayHtml() + (past.length ? '<button class="e-btn sm mt-6" id="pastbtn">' + (showPast ? 'Hide' : 'Show') + ' past shoots (' + past.length + ')</button>' + (showPast ? '<div class="space-y-3 mt-3">' + past.slice().reverse().map(x => c(x, true)).join('') + '</div>' : '') : '');
+    const st = $('main').querySelector('.e-strip'); st.dataset.m = month; if (keep != null) st.scrollLeft = keep; else ENT.stripTo($('main'));
   }
   function c(s, isPast) {
     const d = new Date(s.date + 'T00:00:00'), team = (s.team || []).map(t => esc(t.name) + (t.role ? ' (' + esc(t.role) + ')' : '')).join(', ');
@@ -72,6 +75,8 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.xadd) { const id = b.dataset.xadd, d = $('main').querySelector('[data-xd="' + id + '"]').value.trim(), a = Number($('main').querySelector('[data-xa="' + id + '"]').value); if (!d) return ENT.toast('Say what the expense was for', 'err'); if (!(a > 0)) return ENT.toast('Enter an amount greater than zero', 'err'); b.disabled = true;
       try { const r = await ENT.sb('enterprise_shoot_expenses', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, shoot_id: id, submitted_by: me, category: 'travel', description: d, amount: a } }); exps.unshift(r[0]); render(); ENT.toast('Sent to your manager', 'ok'); } catch (x) { b.disabled = false; ENT.toast('Could not send: ' + x.message, 'err'); } return; }
+    if (b.dataset.day) { sel = sel === b.dataset.day ? '' : b.dataset.day; return render(); }
+    if (b.dataset.mv) { const x = new Date(month + 'T12:00:00'); x.setMonth(x.getMonth() + +b.dataset.mv); month = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-01'; sel = ''; return render(); }
     if (b.id === 'pastbtn') { showPast = !showPast; return render(); }
     if (b.dataset.reply) {
       const s = list.find(x => x.assignment_id === b.dataset.id);
