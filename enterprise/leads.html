@@ -8,45 +8,39 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="assets/ent.css?v=7">
   <style>
-    .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
-    .col{background:#080808;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:200px;scroll-snap-align:start}
-    .col.over{border-color:var(--gold);background:#0b0a07}
-    .lcard{background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:12px;cursor:pointer;transition:border-color .15s,transform .15s}
-    .lcard:hover{border-color:#3a3a3a}.lcard.drag{opacity:.4}
-    .touch-only{display:none}@media (hover:none){.touch-only{display:block}}
-    .stat-chip{font-size:11px}
-    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
-    .kpi{text-align:left;background:linear-gradient(160deg,#14110b,#0a0a0a 60%);border:1px solid var(--line2);border-radius:16px;padding:14px}.kpi b{display:block;font-size:22px;color:#fff}.kpi span{font-size:12px;color:#8a8a8a}
-    .lcard[data-s=new]{border-left:3px solid #60a5fa}.lcard[data-s=contacted]{border-left:3px solid #a78bfa}.lcard[data-s=qualified]{border-left:3px solid #c9a96e}.lcard[data-s=quoted]{border-left:3px solid #fbbf24}.lcard[data-s=won]{border-left:3px solid #4ade80}
-    .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.acts>*{flex:1;justify-content:center}
-    .next{border:1px solid #3c3427;background:#110f0a;border-radius:14px;padding:12px}
+    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.srch{position:relative;flex:0 1 300px}.srch i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#6b6b6b}.srch input{padding-left:2.2rem}
+    .fun{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:18px 0 6px;background:var(--card)}.fun button{text-align:left;padding:12px 16px 13px;border:0;border-left:1px solid var(--line);background:none;cursor:pointer;color:#a3a3a3;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;min-width:0;box-shadow:inset 0 -2px 0 transparent;transition:background .15s}.fun button:first-child{border-left:0}.fun button:hover{background:#0f0f0f}.fun button.on{background:#110f0a;box-shadow:inset 0 -2px 0 var(--gold);color:#fff}.fun b{display:block;font-size:20px;font-weight:800;color:#fff;line-height:1.2;margin-top:3px}.fun small{font-size:11px;font-weight:500;color:#8a8a8a;display:block;height:15px;white-space:nowrap}.fun button:focus-visible,.lr:focus-visible,.lcard:focus-visible,.stp button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+    .sd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c,#6b6b6b);margin-right:7px;vertical-align:1px}.s-new{--c:#60a5fa}.s-contacted{--c:#a78bfa}.s-qualified{--c:#c9a96e}.s-quoted{--c:#fb923c}.s-won{--c:#4ade80}.s-lost{--c:#6b6b6b}
+    .gh{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px}.gh h2{font-size:15.5px;font-weight:800;color:#fff;margin:0}.gh span{font-size:12.5px;color:#8a8a8a}
+    .lrs{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card)}.lr{display:grid;grid-template-columns:50px minmax(150px,1.5fr) minmax(120px,1fr) minmax(80px,.7fr) minmax(130px,1fr) 216px;align-items:center;gap:18px;padding:14px 16px;border-top:1px solid var(--line);cursor:pointer}.lr:first-child{border-top:0}.lr:hover{background:#0e0e0e}.lr .nm{font-size:14.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr .l2{font-size:12px;color:#8a8a8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}.lr .tx{font-size:12.5px;font-weight:600;color:#d4d4d4}.lr .mny{font-size:13.5px;font-weight:700;color:var(--gold2);white-space:nowrap}.free{color:var(--ok)}.busy{color:var(--warn)}.late{color:var(--bad)}.e-date.no b{font-size:15px;color:#4a4a4a}.e-date.no span{color:#6b6b6b;letter-spacing:0;text-transform:none}
+    .lr .go{display:flex;gap:6px;justify-content:flex-end}.ib{width:36px;height:36px;border-radius:11px;border:1px solid var(--line2);background:none;color:#a3a3a3;display:inline-flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}.ib:hover{color:#fff;border-color:#454545}.nxt{min-width:128px;border-color:#4a4030;color:var(--gold2);background:#12100b}.nxt:hover{background:var(--gold);color:#000;border-color:var(--gold)}
+    body.fit #pg{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:12px}body.fit #main{flex:1;min-height:0;display:flex;margin-top:16px}
+    .board{display:flex;gap:10px;overflow-x:auto;width:100%;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent;padding-bottom:8px;min-height:320px}.col{flex:1 0 210px;background:#080808;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:0}.col.over{border-color:var(--gold);background:#0b0a07}.col header{display:flex;align-items:center;gap:7px;padding:13px 13px 9px;font-size:12.5px;font-weight:700;color:#fff}.col header small{color:#8a8a8a;font-size:11.5px;font-weight:600}.col header em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:#8a8a8a}.col .in{flex:1;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:#222 transparent}
+    .lcard{background:var(--card2);border:1px solid var(--line2);border-radius:13px;padding:12px;cursor:grab;flex-shrink:0}.lcard:hover{border-color:#4a4030}.lcard.drag{opacity:.4}.lcard .nm{font-size:13.5px;font-weight:700;color:#fff}.lcard .l2{font-size:12px;color:#8a8a8a;margin-top:2px}.lcard .ft{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;margin-top:9px;font-size:12px;font-weight:600}
+    .touch-only{display:none}@media(hover:none){.touch-only{display:block}}
+    #dr.two{width:min(980px,calc(100% - 24px))}#dr.two .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}#dr-body .e-label{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:#a3a3a3}.sec{font-size:14px;font-weight:800;color:#fff;margin:0}.cols>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .stp{display:flex;border:1px solid var(--line2);border-radius:12px;overflow-x:auto;scrollbar-width:none;margin-bottom:22px}.stp button{flex:1 0 auto;border:0;border-left:1px solid var(--line);background:none;color:#8a8a8a;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;padding:11px 12px;cursor:pointer}.stp button:first-child{border-left:0}.stp button:hover{color:#fff}.stp .was{background:#110f0a;color:var(--gold2)}.stp .on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-weight:700}.stp .on.l{background:#2a1414;color:var(--bad)}
+    .acts{display:flex;gap:8px;flex-wrap:wrap}.acts>*{flex:1;justify-content:center}.e-btn.pick{border-color:var(--gold);color:var(--gold2)}
+    #snack{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:55;background:#161616;border:1px solid #333;border-radius:12px;padding:9px 10px 9px 16px;font-size:12.5px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.6);width:max-content;max-width:calc(100% - 24px)}#snack[hidden]{display:none}
+    @media(max-width:1000px){.lr{grid-template-columns:50px minmax(0,1fr) auto;gap:4px 14px}.lr .e-date{grid-row:1/4;align-self:start}.lr .c3,.lr .c5{grid-column:2/4;display:flex;flex-wrap:wrap;gap:0 10px}.lr .c5 .l2,.lr .c3 .l2{margin-top:0}.lr .go{grid-column:1/-1;margin-top:8px}.lr .go .nxt{flex:1}.fun{display:flex;overflow-x:auto;scrollbar-width:none}.fun button{flex:0 0 112px}}
+    @media(max-width:760px){#dr.two .cols{grid-template-columns:1fr}.col{flex:0 0 78vw}.srch{flex:1 1 0;min-width:0}.srch input{width:100%}#views{width:100%}#views button{flex:1;justify-content:center}#src{max-width:132px;padding-left:.7rem}.stp{display:grid;grid-template-columns:repeat(3,1fr)}.stp button:nth-child(4){border-left:0}.stp button:nth-child(n+4){border-top:1px solid var(--line)}.hd .e-btn .t{display:none}.gh{flex-wrap:wrap;gap:2px 10px}.ib{width:42px;height:42px}#pg{padding-top:18px}}
   </style>
 </head>
 <body class="ent">
-<div class="px-4 sm:px-8 py-7 max-w-[1500px] mx-auto">
-  <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-    <div><h1 class="e-h1">Leads &amp; Enquiries</h1><p class="e-sub mt-1" id="sub">Every enquiry, from first message to booked event.</p></div>
-    <div class="flex flex-wrap gap-2">
-      <div class="flex rounded-xl border border-[#262626] overflow-hidden" role="tablist">
-        <button class="e-btn" style="border:0;border-radius:0" id="v-board" role="tab"><i class="ti ti-layout-kanban"></i> Board</button>
-        <button class="e-btn" style="border:0;border-radius:0" id="v-follow" role="tab"><i class="ti ti-bell"></i> Follow-ups</button>
-        <button class="e-btn" style="border:0;border-radius:0" id="v-list" role="tab"><i class="ti ti-list"></i> List</button>
-      </div>
-      <button class="e-btn" id="export"><i class="ti ti-download"></i> Export</button>
-      <button class="e-btn primary" id="add"><i class="ti ti-plus"></i> Add lead</button>
-    </div>
+<div class="px-4 sm:px-8 py-7 max-w-[1500px] mx-auto" id="pg">
+  <div class="flex items-start justify-between gap-3 mb-4 hd">
+    <div class="min-w-0"><h1 class="e-h1">Leads &amp; Enquiries</h1><p class="e-sub mt-1" id="sub" style="font-size:13px">Every enquiry, from first message to booked event.</p></div>
+    <div class="flex gap-2 flex-shrink-0"><button class="e-btn" id="export" title="Download as a spreadsheet" aria-label="Export"><i class="ti ti-download"></i> <span class="t">Export</span></button><button class="e-btn primary" id="add"><i class="ti ti-plus"></i> Add lead</button></div>
   </div>
-
-  <div class="kpis" id="kpis"></div>
-
-  <div class="flex flex-wrap items-center gap-2 mb-4">
-    <div class="relative w-full sm:w-72"><i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-[#525252]"></i><input id="q" class="e-input" style="padding-left:2.2rem" placeholder="Search name, phone, event, place" aria-label="Search leads"></div>
+  <div class="bar">
+    <div class="e-seg" id="views" role="group" aria-label="View"><button id="v-todo"><i class="ti ti-checklist"></i> To do</button><button id="v-list"><i class="ti ti-list"></i> All leads</button><button id="v-board"><i class="ti ti-layout-kanban"></i> Board</button></div>
+    <div class="srch"><i class="ti ti-search"></i><input id="q" class="e-input" placeholder="Search name, phone, event, place" aria-label="Search leads"></div>
     <select id="src" class="e-select" style="width:auto" aria-label="Filter by source"><option value="">All sources</option></select>
-    <div id="chips" class="flex flex-wrap gap-2"></div>
   </div>
-
-  <div id="main"><div class="e-card e-skel" style="height:260px"></div></div>
+  <div id="chips" class="fun" role="group" aria-label="Filter by stage"></div>
+  <div id="main"><div class="e-card e-skel" style="height:260px;width:100%"></div></div>
 </div>
+<div id="snack" role="status" hidden></div>
 
 <div id="ov" class="e-overlay"></div>
 <aside id="dr" class="e-drawer" aria-label="Lead details">
@@ -74,8 +68,10 @@
   const ctx = await ENT.init();
   if (!ENT.can(ctx.role, 'leads')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to leads.</div>'; return; }
   const W = ctx.ws.id, cur = ctx.ws.currency, me = ctx.user.id, isLead = ENT.can(ctx.role, 'forms');
-  let leads = [], members = [], shoots = [], quotes = [], view = sessionStorage.getItem('ent_leads_view') || 'board', q = '', srcF = '', stF = '', openId = null, lostFor = null;
+  let leads = [], members = [], shoots = [], quotes = [], view = new URLSearchParams(location.search).get('view') || sessionStorage.getItem('ent_leads_view') || 'todo', q = '', srcF = '', stF = '', openId = null, lostFor = null;
 
+  if (!['todo', 'list', 'board'].includes(view)) view = 'todo';
+  const NAME = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', quoted: 'Quoted', won: 'Won', lost: 'Lost' }, dot = s => '<i class="sd s-' + ENT.esc(s) + '"></i>';
   const refreshShell = () => { try { parent.ENT_SHELL.refresh(); } catch (e) {} };
   const who = uid => { const m = members.find(x => x.user_id === uid); return m ? (m.display_name || m.email) : ''; };
   const initials = s => (s || '?').split(/[\s@.]+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
@@ -107,30 +103,38 @@
       (!t || [l.contact_name, l.contact_phone, l.contact_email, l.event_type, l.location].some(v => (v || '').toLowerCase().includes(t))));
   }
   function render() {
-    $('v-board').style.color = view === 'board' ? 'var(--gold)' : ''; $('v-list').style.color = view === 'list' ? 'var(--gold)' : '';
-    const all = visible(false);
-    $('chips').innerHTML = '<button class="e-chip ' + (!stF ? 'on' : '') + '" data-st="">All ' + all.length + '</button>' + STAGES.map(s => '<button class="e-chip ' + (stF === s ? 'on' : '') + '" data-st="' + s + '">' + s + ' ' + all.filter(l => l.status === s).length + '</button>').join('');
-    $('chips').style.display = view === 'list' ? '' : 'none';
-    $('sub').textContent = leads.length + ' total · ' + leads.filter(l => !['won', 'lost'].includes(l.status)).length + ' active';
-    $('v-follow').style.color = view === 'follow' ? 'var(--gold)' : '';
-    const active = leads.filter(isOpen), due = active.filter(l => l.follow_up_at && new Date(l.follow_up_at) <= endToday()), won = leads.filter(l => l.status === 'won').length, closed = won + leads.filter(l => l.status === 'lost').length;
-    $('kpis').innerHTML = [[active.length, 'Open enquiries'], [due.length, 'Follow-ups due'], [ENT.money(active.filter(l => l.status === 'quoted').reduce((t, l) => t + ENT.budget(l.budget), 0), cur), 'Budget in quoted leads'], [closed ? Math.round(won / closed * 100) + '%' : '–', 'Won of closed']].map((k, i) => '<button class="kpi"' + (i === 1 ? ' data-follow="1"' : '') + '><b>' + k[0] + '</b><span>' + k[1] + '</span></button>').join('');
-    if (view === 'follow') return renderFollow(all);
-    view === 'board' ? renderBoard(all) : renderList(visible(true));
+    ['todo', 'list', 'board'].forEach(v => { $('v-' + v).classList.toggle('on', view === v); $('v-' + v).setAttribute('aria-pressed', view === v); });
+    const all = visible(false), active = leads.filter(isOpen), due = active.filter(l => l.follow_up_at && new Date(l.follow_up_at) <= endToday()).length, fresh = active.filter(l => l.status === 'new').length;
+    $('sub').textContent = active.length + (active.length === 1 ? ' open lead' : ' open leads') + (fresh ? ', ' + fresh + ' waiting for a first reply' : '') + (due ? ', ' + due + ' to follow up today' : '');
+    const cell = (id, name, l) => { const v = l.reduce((t, x) => t + ENT.budget(x.budget), 0), on = view === 'list' && stF === id; return '<button data-st="' + id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (id ? dot(id) : '') + name + '<b>' + l.length + '</b><small>' + (v ? ENT.money(v, cur) : '') + '</small></button>'; };
+    $('chips').innerHTML = cell('', 'All', all) + STAGES.map(s => cell(s, NAME[s], all.filter(l => l.status === s))).join(''); $('chips').style.display = view === 'board' || !leads.length ? 'none' : '';
+    document.body.classList.toggle('fit', view === 'board' && !!leads.length); syncStage();
+    if (!leads.length) { $('main').innerHTML = emptyState(); return; }
+    view === 'board' ? renderBoard(all) : view === 'list' ? renderList(visible(true)) : renderTodo(all);
   }
   const isOpen = l => !['won', 'lost'].includes(l.status);
   const endToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d; };
   const quoteUrl = l => 'quote.html?lead=' + l.id;
-  function actions(l) {
-    const hi = 'Hi ' + (l.contact_name || '') + ', this is ' + ctx.ws.name + '. ';
-    return '<div class="acts">' + (l.contact_phone ? '<a class="e-btn sm" href="tel:' + ENT.esc(l.contact_phone) + '"><i class="ti ti-phone"></i> Call</a><a class="e-btn sm" target="_blank" rel="noopener" href="' + ENT.esc(ENT.waLink(l.contact_phone, hi + 'Thank you for your enquiry.')) + '"><i class="ti ti-brand-whatsapp"></i> Chat</a>' : '') +
-      (l.contact_email ? '<a class="e-btn sm" href="mailto:' + ENT.esc(l.contact_email) + '"><i class="ti ti-mail"></i> Email</a>' : '') + '<button type="button" class="e-btn sm primary" data-quote="' + l.id + '"><i class="ti ti-file-invoice"></i> Quote</button></div>';
+  const wa = (l, text) => ENT.esc(ENT.waLink(l.contact_phone, 'Hi ' + (l.contact_name || '') + ', ' + text)), ext = ' target="_blank" rel="noopener"';
+  const HELLO = 'thank you for your enquiry with ' + ctx.ws.name + '. ', NUDGE = 'this is ' + ctx.ws.name + '. Did you get a chance to look at your quotation? I am happy to change anything.';
+  const mail = (l, text) => 'mailto:' + ENT.esc(encodeURIComponent(l.contact_email).replace('%40', '@')) + '?subject=' + encodeURIComponent('Your enquiry with ' + ctx.ws.name) + '&body=' + encodeURIComponent('Hi ' + (l.contact_name || '') + ', ' + text);
+  // The one thing to do next for this lead.
+  function nextStep(l) {
+    const write = (label, text) => l.contact_phone ? '<a class="e-btn nxt" data-said="' + l.id + '" href="' + wa(l, text) + '"' + ext + '><i class="ti ti-brand-whatsapp"></i> ' + label + '</a>' : l.contact_email ? '<a class="e-btn nxt" data-said="' + l.id + '" href="' + mail(l, text) + '"><i class="ti ti-mail"></i> ' + label + '</a>' : '<button class="e-btn nxt"><i class="ti ti-phone-plus"></i> Add a number</button>';
+    if (l.status === 'new') return write('Reply', HELLO); if (l.status === 'quoted') return write('Ask again', NUDGE); if (l.status === 'lost') return '';
+    if (l.status === 'won') { const s = shoots.find(x => x.lead_id === l.id); return s ? '<button class="e-btn nxt" data-goto="shoots.html?id=' + s.id + '"><i class="ti ti-camera"></i> Open shoot</button>' : '<button class="e-btn nxt" data-book="' + l.id + '"><i class="ti ti-camera"></i> Book shoot</button>'; }
+    return '<button class="e-btn nxt" data-quote="' + l.id + '"><i class="ti ti-file-description"></i> Quotation</button>';
   }
+  function actions(l) {
+    return '<div class="acts">' + (l.contact_phone ? '<a class="e-btn" href="tel:' + ENT.esc(l.contact_phone) + '"><i class="ti ti-phone"></i> Call</a><a class="e-btn"' + ext + ' href="' + wa(l, HELLO) + '"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>' : '') +
+      (l.contact_email ? '<a class="e-btn" href="' + mail(l, HELLO) + '"><i class="ti ti-mail"></i> Email</a>' : '') + '</div><button type="button" class="e-btn primary w-full" data-quote="' + l.id + '"><i class="ti ti-file-description"></i> Create quotation</button>' +
+      (l.contact_phone ? '<a class="e-sub underline" style="align-self:center"' + ext + ' href="' + wa(l, 'to prepare your quotation from ' + ctx.ws.name + ', please share the event dates, venue, hours of coverage, guest count and what you need (photos, films, drone).') + '">Ask them for dates, venue and guest count</a>' : '');
+  }
+  const stepper = l => '<div class="stp" id="stp" role="group" aria-label="Stage">' + stepBtns(l) + '</div>', stepBtns = l => STAGES.map((s, i) => '<button type="button" data-set="' + s + '" aria-pressed="' + (l.status === s) + '" class="' + (l.status === s ? 'on' + (s === 'lost' ? ' l' : '') : l.status !== 'lost' && i < STAGES.indexOf(l.status) ? 'was' : '') + '">' + NAME[s] + '</button>').join('');
+  function syncStage() { const l = openId && leads.find(x => x.id === openId), b = $('stp'); if (l && b) { b.innerHTML = stepBtns(l); $('f-status').value = l.status; foot(l); } }
   function panel(l) {
-    const hi = 'Hi ' + (l.contact_name || '') + ', to prepare your quotation from ' + ctx.ws.name + ', please share the event dates, venue, hours of coverage, guest count and what you need (photos, films, drone).';
-    return '<div class="next">' + actions(l) + (l.contact_phone ? '<div class="acts"><a class="e-btn sm" target="_blank" rel="noopener" href="' + ENT.esc(ENT.waLink(l.contact_phone, hi)) + '">Ask for full details</a></div>' : '') +
-      '<div class="e-label mt-3">Follow up</div><div class="acts">' + [['Today', 0], ['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]].map(x => '<button type="button" class="e-btn sm" data-fu="' + x[1] + '">' + x[0] + '</button>').join('') + '</div>' +
-      '<div class="e-label mt-3">What did you talk about?</div><input id="talk" class="e-input" maxlength="200" placeholder="Called, wants a two-day package"><div class="acts"><button type="button" class="e-btn sm" data-log="1">Save to history</button><button type="button" class="e-btn sm" data-quoted="1">Mark quotation sent</button></div></div>';
+    return actions(l) + '<div><div class="e-label">Remind me to follow up</div><div class="acts">' + [['Today', 0], ['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]].map(x => '<button type="button" class="e-btn sm" data-fu="' + x[1] + '">' + x[0] + '</button>').join('') + '</div></div>' +
+      '<div><label class="e-label" for="talk">What did you talk about?</label><div class="flex gap-2"><input id="talk" class="e-input" maxlength="200" placeholder="Called, wants a two-day package"><button type="button" class="e-btn" data-log="1">Add</button></div></div>';
   }
   // Is the date free? Tells you before you quote it.
   function dateNote(d) {
@@ -139,38 +143,37 @@
   }
   function history(l) {
     const Q = quotes.filter(x => x.lead_id === l.id), S = shoots.filter(s => s.lead_id === l.id); if (!Q.length && !S.length) return '';
-    const NAME = { approved: 'accepted', converted: 'invoiced', rejected: 'declined' }, CLS = { approved: 'ok', converted: 'ok', rejected: 'bad', viewed: 'contacted', sent: 'new' };
+    const QN = { approved: 'accepted', converted: 'invoiced', rejected: 'declined' }, CLS = { approved: 'ok', converted: 'ok', rejected: 'bad', viewed: 'contacted', sent: 'new' };
     return '<div><div class="e-label">Quotations and shoots</div><div class="e-card">' + S.map(s => '<button type="button" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]" data-goto="shoots.html?id=' + s.id + '"><i class="ti ti-camera text-[#c9a96e]"></i><span class="flex-1 text-[13px] font-semibold text-white truncate">' + ENT.esc(s.title) + '</span><span class="e-sub">' + ENT.span(s.event_date, s.end_date) + '</span></button>').join('') +
-      Q.map(x => '<button type="button" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]" data-goto="quote.html?id=' + x.id + '"><i class="ti ti-file-description text-[#c9a96e]"></i><span class="flex-1 text-[13px] font-semibold text-white truncate">' + ENT.money(x.total, cur) + ' <span class="e-sub">version ' + (x.version || 1) + ', ' + ENT.dayShort(x.updated_at) + '</span></span><span class="e-badge ' + (CLS[x.status] || '') + '">' + ENT.esc(NAME[x.status] || x.status) + '</span></button>').join('') + '</div></div>';
+      Q.map(x => '<button type="button" class="w-full text-left flex items-center gap-3 px-4 py-3 border-b border-[#141414] last:border-0 hover:bg-[#101010]" data-goto="quote.html?id=' + x.id + '"><i class="ti ti-file-description text-[#c9a96e]"></i><span class="flex-1 text-[13px] font-semibold text-white truncate">' + ENT.money(x.total, cur) + ' <span class="e-sub">version ' + (x.version || 1) + ', ' + ENT.dayShort(x.updated_at) + '</span></span><span class="e-badge ' + (CLS[x.status] || '') + '">' + ENT.esc(QN[x.status] || x.status) + '</span></button>').join('') + '</div></div>';
   }
   function openQuote(id) { const u = quoteUrl(leads.find(x => x.id === id)); try { parent.ENT_SHELL.go(u); } catch (x) { location.href = u; } }
-  function renderFollow(rows) {
-    const open = rows.filter(isOpen), now = new Date(), end = endToday(), at = l => l.follow_up_at && new Date(l.follow_up_at);
-    const groups = [['Overdue', open.filter(l => at(l) && at(l) < now)], ['Later today', open.filter(l => at(l) >= now && at(l) <= end)], ['Coming up', open.filter(l => at(l) > end)], ['No follow-up set', open.filter(l => !at(l))]];
-    $('main').innerHTML = groups.filter(g => g[1].length).map(g => '<h2 class="text-sm font-bold text-white mt-4 mb-2">' + g[0] + ' (' + g[1].length + ')</h2><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">' + g[1].sort((a, b) => (at(a) || 0) - (at(b) || 0)).map(card).join('') + '</div>').join('') || '<div class="e-card e-empty">Nothing to follow up.</div>';
+  const shootOn = l => l.event_date && shoots.find(s => s.event_date <= l.event_date && (s.end_date || s.event_date) >= l.event_date && s.lead_id !== l.id);
+  const inDays = d => { const n = Math.round((new Date(d + 'T12:00:00') - new Date(ENT.todayStr() + 'T12:00:00')) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + (n < 60 ? n + ' days' : Math.round(n / 30) + ' months') : 'Date has passed'; };
+  const freeText = l => { if (!l.event_date || l.event_date < ENT.todayStr() || !isOpen(l)) return ''; const s = shootOn(l); return s ? '<span class="busy" title="' + ENT.esc(s.title) + '">You have a shoot</span>' : '<span class="free">You are free</span>'; };
+  const followText = l => { if (!isOpen(l) || !l.follow_up_at) return ''; const d = new Date(l.follow_up_at), now = new Date(); return d < now ? '<span class="late">Follow up now</span>' : d <= endToday() ? '<span class="busy">Follow up at ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '</span>' : '<span>Follow up ' + ENT.dayShort(l.follow_up_at) + '</span>'; };
+  function row(l) {
+    const t = l.event_date && new Date(l.event_date + 'T00:00:00'), main = nextStep(l), isWa = /brand-whatsapp/.test(main), nm = ENT.esc(l.contact_name || 'Unnamed');
+    return '<div class="lr" data-row="' + l.id + '" tabindex="0" role="group" aria-label="' + nm + '"><span class="e-date' + (t ? '' : ' no') + '">' + (t ? '<b>' + t.getDate() + '</b><span>' + t.toLocaleDateString('en-IN', { month: 'short' }) + '</span>' : '<b>–</b><span>No date</span>') + '</span><div class="min-w-0"><div class="nm">' + nm + (l.priority === 'high' ? ' <i class="ti ti-flame text-[#fb923c]" title="High priority"></i>' : '') + '</div><div class="l2">' + ENT.esc([l.event_type, l.location].filter(Boolean).join(' · ') || l.contact_phone || l.contact_email || 'No details yet') + '</div></div>' +
+      '<div class="c3"><div class="tx">' + (freeText(l) || (l.event_date || !isOpen(l) ? '' : '<span style="color:#8a8a8a">Ask for the date</span>')) + '</div><div class="l2">' + (l.event_date ? inDays(l.event_date) : '') + '</div></div><div class="mny">' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</div>' +
+      '<div class="c5"><div class="tx">' + dot(l.status) + NAME[l.status] + '</div><div class="l2">' + (followText(l) || 'Came ' + ENT.ago(l.created_at)) + (l.assigned_to && who(l.assigned_to) ? ' · ' + ENT.esc(who(l.assigned_to)) : '') + '</div></div>' +
+      '<div class="go">' + (l.contact_phone ? '<a class="ib" href="tel:' + ENT.esc(l.contact_phone) + '" title="Call" aria-label="Call ' + nm + '"><i class="ti ti-phone"></i></a>' + (isWa ? '' : '<a class="ib" href="' + wa(l, HELLO) + '"' + ext + ' title="WhatsApp" aria-label="WhatsApp ' + nm + '"><i class="ti ti-brand-whatsapp"></i></a>') : '') + main + '</div></div>';
+  }
+  const rowsOf = l => '<div class="lrs">' + l.map(row).join('') + '</div>';
+  function renderTodo(rows) {
+    const open = rows.filter(isOpen), at = l => l.follow_up_at ? +new Date(l.follow_up_at) : 0, end = +endToday(), first = l => l.status === 'new' && at(l) <= end, soon = (a, b) => at(a) - at(b);
+    const groups = [['Reply first', 'New enquiries. A quick reply wins bookings.', open.filter(first)], ['Follow up today', 'You asked to be reminded about these.', open.filter(l => !first(l) && at(l) && at(l) <= end).sort(soon)], ['Nothing planned', 'Open one and set a reminder, so it is not forgotten.', open.filter(l => !first(l) && !at(l))], ['Later', 'Nothing to do until the reminder.', open.filter(l => at(l) > end).sort(soon)]].filter(g => g[2].length);
+    $('main').innerHTML = groups.map(g => '<section><div class="gh"><h2>' + g[0] + ' (' + g[2].length + ')</h2><span>' + g[1] + '</span></div>' + rowsOf(g[2]) + '</section>').join('') || '<div class="e-card e-empty mt-5"><i class="ti ti-circle-check"></i>' + (q || srcF ? 'No open leads match this search.' : 'All caught up. No open leads right now.') + '</div>';
   }
   function card(l) {
-    const late = l.follow_up_at && new Date(l.follow_up_at) < new Date() && !['won', 'lost'].includes(l.status);
-    return '<div class="lcard" draggable="true" data-s="' + ENT.esc(l.status) + '" data-id="' + l.id + '"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-[13px] font-bold text-white truncate">' + ENT.esc(l.contact_name || 'Unnamed') + '</div>' +
-      '<div class="e-sub truncate">' + ENT.esc([l.event_type, l.event_date ? ENT.dayShort(l.event_date) : ''].filter(Boolean).join(' · ') || 'No event details') + '</div></div>' +
-      (l.priority === 'high' ? '<i class="ti ti-flame text-[#fb923c]" title="High priority"></i>' : '') + '</div>' +
-      '<div class="flex items-center justify-between mt-3 text-[11px]"><span class="font-bold text-[#c9a96e]">' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</span>' +
-      '<span class="flex items-center gap-2">' + (late ? '<span class="e-badge bad"><i class="ti ti-clock"></i>follow up</span>' : '') + (l.assigned_to ? '<span class="w-6 h-6 rounded-full bg-[#1a1a1a] text-[9px] font-bold flex items-center justify-center" title="' + ENT.esc(who(l.assigned_to)) + '">' + ENT.esc(initials(who(l.assigned_to))) + '</span>' : '') + '</span></div>' +
-      actions(l) + '<select class="e-select touch-only mt-2" data-mv="' + l.id + '" style="padding:.35rem .5rem;font-size:11px">' + STAGES.map(s => '<option ' + (s === l.status ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>';
+    return '<div class="lcard" draggable="true" tabindex="0" data-id="' + l.id + '"><div class="nm">' + ENT.esc(l.contact_name || 'Unnamed') + (l.priority === 'high' ? ' <i class="ti ti-flame text-[#fb923c]" title="High priority"></i>' : '') + '</div><div class="l2">' + ENT.esc([l.event_type, l.event_date ? ENT.dayShort(l.event_date) : ''].filter(Boolean).join(' · ') || 'No event details') + '</div>' +
+      '<div class="ft"><span class="text-[#dab77e]">' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</span>' + (followText(l) || freeText(l)) + '</div><select class="e-select touch-only mt-2" data-mv="' + l.id + '" aria-label="Move to">' + STAGES.map(s => '<option value="' + s + '" ' + (s === l.status ? 'selected' : '') + '>' + NAME[s] + '</option>').join('') + '</select></div>';
   }
   function renderBoard(rows) {
-    if (!leads.length) { $('main').innerHTML = emptyState(); return; }
-    $('main').innerHTML = '<div class="board">' + STAGES.map(s => {
-      const c = rows.filter(l => l.status === s), val = c.reduce((t, l) => t + ENT.budget(l.budget), 0);
-      return '<div class="col" data-col="' + s + '"><div class="flex items-center justify-between px-3 pt-3 pb-2"><div class="flex items-center gap-2"><span class="e-badge ' + s + '">' + s + '</span><span class="text-[11px] text-[#737373] font-bold">' + c.length + '</span></div><span class="text-[11px] text-[#737373]">' + (val ? ENT.money(val, cur) : '') + '</span></div><div class="px-2 pb-2 space-y-2 flex-1">' + (c.map(card).join('') || '<div class="text-center text-[11px] text-[#3a3a3a] py-6">Drop a lead here</div>') + '</div></div>';
-    }).join('') + '</div>';
+    const b = $('main').querySelector('.board'), x = b ? b.scrollLeft : 0;
+    $('main').innerHTML = '<div class="board">' + STAGES.map(s => { const c = rows.filter(l => l.status === s), val = c.reduce((t, l) => t + ENT.budget(l.budget), 0); return '<div class="col" data-col="' + s + '"><header><span>' + dot(s) + NAME[s] + '</span><small>' + c.length + '</small><em>' + (val ? ENT.money(val, cur) : '') + '</em></header><div class="in">' + c.map(card).join('') + '</div></div>'; }).join('') + '</div>'; if (x) $('main').querySelector('.board').scrollLeft = x;
   }
-  function renderList(rows) {
-    if (!leads.length) { $('main').innerHTML = emptyState(); return; }
-    $('main').innerHTML = rows.length ? '<div class="e-card overflow-x-auto"><table class="e-table stack"><thead><tr><th>Name</th><th>Event</th><th>Event date</th><th>Budget</th><th>Source</th><th>Status</th><th>Owner</th><th>Received</th></tr></thead><tbody>' +
-      rows.map(l => '<tr class="cursor-pointer" data-row="' + l.id + '"><td class="lead"><div class="font-bold text-white">' + ENT.esc(l.contact_name || 'Unnamed') + '</div><div class="e-sub">' + ENT.esc(l.contact_phone || l.contact_email || '') + '</div></td><td>' + ENT.esc(l.event_type || '') + '</td><td>' + ENT.esc(ENT.day(l.event_date)) + '</td><td>' + (ENT.budget(l.budget) ? ENT.money(l.budget, cur) : '') + '</td><td>' + ENT.esc(l.source || '') + '</td><td><span class="e-badge ' + l.status + '">' + l.status + '</span></td><td>' + ENT.esc(who(l.assigned_to)) + '</td><td class="e-sub">' + ENT.ago(l.created_at) + '</td></tr>').join('') + '</tbody></table></div>'
-      : '<div class="e-card e-empty"><i class="ti ti-filter-off"></i>No leads match these filters.</div>'; ENT.stack($('main'));
-  }
+  function renderList(rows) { $('main').innerHTML = rows.length ? '<div class="mt-4">' + rowsOf(rows) + '</div>' : '<div class="e-card e-empty mt-4"><i class="ti ti-filter-off"></i>No leads match these filters.</div>'; }
   function emptyState() {
     return '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-inbox"></i><p class="text-white font-bold text-[15px] mb-1">No leads yet</p>Share your enquiry form and new enquiries land here automatically.<div class="flex gap-2 justify-center mt-4"><button class="e-btn primary" id="e-form"><i class="ti ti-forms"></i> Get my form link</button><button class="e-btn" id="e-add"><i class="ti ti-plus"></i> Add a lead</button></div></div>';
   }
@@ -184,13 +187,18 @@
   main.addEventListener('change', e => { const s = e.target.closest('[data-mv]'); if (s) move(s.dataset.mv, s.value); });
   main.addEventListener('click', e => {
     if (e.target.closest('[data-mv]')) return;
-    const qb = e.target.closest('[data-quote]'); if (qb) return openQuote(qb.dataset.quote);
-    if (e.target.closest('a')) return;
+    const b = e.target.closest('[data-quote],[data-book],[data-goto]'); if (b) return b.dataset.quote ? openQuote(b.dataset.quote) : b.dataset.book ? book(leads.find(x => x.id === b.dataset.book)) : ENT.go(b.dataset.goto);
+    const a = e.target.closest('a'); if (a) { const l = leads.find(x => x.id === a.dataset.said); if (l && l.status === 'new') asked(l); return; }
     const c = e.target.closest('.lcard'), r = e.target.closest('[data-row]');
     if (c) openLead(c.dataset.id); else if (r) openLead(r.dataset.row);
     if (e.target.closest('#e-add')) openLead(null);
     if (e.target.closest('#e-form')) { try { parent.ENT_SHELL.go('forms.html'); } catch (x) { location.href = 'forms.html'; } }
   });
+
+  main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.lr,.lcard')) openLead(e.target.dataset.row || e.target.dataset.id); });
+  const book = l => ENT.go('shoots.html?new=1&lead=' + l.id + (l.client_id ? '&client=' + l.client_id : ''));
+  // After a first reply, one tap moves the lead on.
+  function asked(l) { const s = $('snack'); s.innerHTML = '<span>Sent your reply to ' + ENT.esc(l.contact_name || 'them') + '?</span><button class="e-btn sm primary">Yes, mark as contacted</button><button class="ib" style="width:28px;height:28px;border:0" aria-label="Close"><i class="ti ti-x"></i></button>'; s.hidden = false; const b = s.querySelectorAll('button'); b[0].onclick = () => { s.hidden = true; move(l.id, 'contacted'); }; b[1].onclick = () => { s.hidden = true; }; }
 
   async function move(id, status, reason) {
     const l = leads.find(x => x.id === id); if (!l || l.status === status) return;
@@ -210,28 +218,31 @@
 
   /* ---------- drawer ---------- */
   const field = (id, label, input) => '<div><label class="e-label" for="' + id + '">' + label + '</label>' + input + '</div>';
+  function foot(l) {
+    $('dr-foot').innerHTML = (l && isLead ? '<button class="e-btn danger" id="d-del"><i class="ti ti-trash"></i></button>' : '') + (l && l.status === 'won' && !l.client_id ? '<button class="e-btn" id="d-conv"><i class="ti ti-user-check"></i> Convert to client</button>' : '') + (l && l.status === 'won' ? '<button class="e-btn" id="d-book"><i class="ti ti-camera"></i> Book shoot</button>' : '') + (l && !l.client_id ? '' : (l ? '<span class="e-badge ok"><i class="ti ti-check"></i>Client</span>' : '')) + '<button class="e-btn primary ml-auto" id="d-save">' + (l ? 'Save changes' : 'Add lead') + '</button>';
+  }
   function openLead(id) {
     openId = id; const l = id ? leads.find(x => x.id === id) : null;
     $('dr-title').textContent = l ? (l.contact_name || 'Lead') : 'New lead';
     $('dr-meta').textContent = l ? 'Received ' + ENT.ago(l.created_at) + (l.source ? ' · ' + l.source : '') : 'Add an enquiry you received outside the form';
     const v = k => ENT.esc(l && l[k] != null ? l[k] : '');
     const sel = (list, cur) => list.map(s => '<option ' + (s === cur ? 'selected' : '') + '>' + ENT.esc(s) + '</option>').join('');
-    const wa = l && l.contact_phone ? ENT.waLink(l.contact_phone, 'Hi ' + (l.contact_name || '') + ', thank you for your enquiry with ' + ctx.ws.name + '.') : '';
+    $('dr').classList.toggle('two', !!l);
+    const NOTES = () => field('f-notes', 'Talk history and notes', '<textarea id="f-notes" class="e-textarea" maxlength="2000" placeholder="Only your team sees this">' + v('notes') + '</textarea>');
+    const ANSWERS = () => (l.answers && Object.keys(l.answers).length ? '<div><div class="e-label">Form answers</div><div class="e-card p-3 text-[13px] space-y-2">' + Object.entries(l.answers).map(([k, a]) => '<div><div class="e-sub">' + ENT.esc(k) + '</div><div class="text-white" style="white-space:pre-line">' + ENT.esc(a) + '</div></div>').join('') + '</div></div>' : '') + (l.status === 'lost' && l.lost_reason ? '<div class="e-sub">Lost because: <span class="text-white font-bold">' + ENT.esc(l.lost_reason) + '</span></div>' : '');
     $('dr-body').innerHTML =
-      (l ? panel(l) + history(l) : '') +
+      (l ? stepper(l) + '<div class="cols"><div><h3 class="sec">Next step</h3>' + panel(l) + history(l) + NOTES() + ANSWERS() + '</div><div><h3 class="sec">Details</h3>' : '<div class="cols"><div>') +
       field('f-name', 'Name *', '<input id="f-name" class="e-input" maxlength="120" value="' + v('contact_name') + '">') +
       '<div class="grid grid-cols-2 gap-3">' + field('f-phone', 'Phone', '<input id="f-phone" class="e-input" inputmode="tel" maxlength="30" value="' + v('contact_phone') + '">') + field('f-email', 'Email', '<input id="f-email" type="email" class="e-input" maxlength="160" value="' + v('contact_email') + '">') + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-type', 'Event type', '<input id="f-type" class="e-input" list="types" maxlength="60" value="' + v('event_type') + '"><datalist id="types"><option>Wedding</option><option>Pre-wedding</option><option>Engagement</option><option>Birthday</option><option>Corporate event</option><option>Product / Commercial</option></datalist>') + field('f-date', 'Event date', '<input id="f-date" type="date" class="e-input" value="' + v('event_date') + '">') + '</div><div id="datenote" class="text-[12px]" style="margin-top:8px">' + dateNote(l && l.event_date) + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-loc', 'Location', '<input id="f-loc" class="e-input" maxlength="160" value="' + v('location') + '">') + field('f-budget', 'Budget (' + cur + ')', '<input id="f-budget" type="number" min="0" step="1" class="e-input" value="' + (l && ENT.budget(l.budget) ? ENT.budget(l.budget) : '') + '">') + '</div>' +
-      '<div class="grid grid-cols-2 gap-3">' + field('f-status', 'Status', '<select id="f-status" class="e-select">' + sel(STAGES, l ? l.status : 'new') + '</select>') + field('f-source', 'Source', '<select id="f-source" class="e-select">' + sel(SOURCES, l ? l.source : 'Phone call') + '</select>') + '</div>' +
+      '<div class="' + (l ? '' : 'grid grid-cols-2 gap-3') + '"><div' + (l ? ' hidden' : '') + '>' + field('f-status', 'Stage', '<select id="f-status" class="e-select">' + STAGES.map(s => '<option value="' + s + '" ' + (s === (l ? l.status : 'new') ? 'selected' : '') + '>' + NAME[s] + '</option>').join('') + '</select>') + '</div>' + field('f-source', 'Source', '<select id="f-source" class="e-select">' + sel(SOURCES, l ? l.source : 'Phone call') + '</select>') + '</div>' +
       '<div class="grid grid-cols-2 gap-3">' + field('f-assign', 'Assigned to', '<select id="f-assign" class="e-select"><option value="">Unassigned</option>' + members.map(m => '<option value="' + ENT.esc(m.user_id) + '" ' + (l && l.assigned_to === m.user_id ? 'selected' : '') + '>' + ENT.esc(m.display_name || m.email) + '</option>').join('') + '</select>') + field('f-prio', 'Priority', '<select id="f-prio" class="e-select"><option value="normal" ' + (!l || l.priority !== 'high' ? 'selected' : '') + '>Normal</option><option value="high" ' + (l && l.priority === 'high' ? 'selected' : '') + '>High</option></select>') + '</div>' +
       field('f-fu', 'Follow up on', '<input id="f-fu" type="datetime-local" class="e-input" value="' + toLocal(l && l.follow_up_at) + '">') +
       field('f-msg', 'What they asked for', '<textarea id="f-msg" class="e-textarea" maxlength="2000">' + v('message') + '</textarea>') +
-      field('f-notes', 'Talk history and notes', '<textarea id="f-notes" class="e-textarea" maxlength="2000" placeholder="Only your team sees this">' + v('notes') + '</textarea>') +
-      (l && l.answers && Object.keys(l.answers).length ? '<div><div class="e-label">Form answers</div><div class="e-card p-3 text-[13px] space-y-2">' + Object.entries(l.answers).map(([k, a]) => '<div><div class="e-sub">' + ENT.esc(k) + '</div><div class="text-white" style="white-space:pre-line">' + ENT.esc(a) + '</div></div>').join('') + '</div></div>' : '') +
-      (l && l.status === 'lost' && l.lost_reason ? '<div class="e-sub">Lost because: <b class="text-white">' + ENT.esc(l.lost_reason) + '</b></div>' : '');
-    $('dr-foot').innerHTML = (l && isLead ? '<button class="e-btn danger" id="d-del"><i class="ti ti-trash"></i></button>' : '') + (l && l.status === 'won' && !l.client_id ? '<button class="e-btn" id="d-conv"><i class="ti ti-user-check"></i> Convert to client</button>' : '') + (l && l.status === 'won' ? '<button class="e-btn" id="d-book"><i class="ti ti-camera"></i> Book shoot</button>' : '') + (l && !l.client_id ? '' : (l ? '<span class="e-badge ok"><i class="ti ti-check"></i>Client</span>' : '')) + '<button class="e-btn primary ml-auto" id="d-save">' + (l ? 'Save changes' : 'Add lead') + '</button>';
-    $('ov').classList.add('open'); $('dr').classList.add('open'); setTimeout(() => $('f-name').focus(), 250);
+      (l ? '' : NOTES()) + '</div></div>';
+    foot(l);
+    $('ov').classList.add('open'); $('dr').classList.add('open'); $('dr-body').scrollTop = 0; if (!l) setTimeout(() => $('f-name').focus(), 250);
   }
   const closeDrawer = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); openId = null; };
   $('dr-x').onclick = closeDrawer; $('ov').onclick = closeDrawer;
@@ -272,15 +283,12 @@
   $('dr-body').addEventListener('click', async e => {
     const gt = e.target.closest('[data-goto]'); if (gt) return ENT.go(gt.dataset.goto);
     const t = e.target.closest('button'), l = leads.find(x => x.id === openId); if (!t || !l) return;
-    if (t.dataset.quote) return openQuote(l.id);
+    if (t.dataset.quote) return openQuote(l.id); if (t.dataset.set) return move(l.id, t.dataset.set);
     if (t.dataset.fu != null) { const d = new Date(); d.setDate(d.getDate() + +t.dataset.fu); d.setHours(t.dataset.fu === '0' ? 18 : 10, 0, 0, 0); if (await patch(l, { follow_up_at: d.toISOString() }, 'Follow-up set')) $('f-fu').value = toLocal(l.follow_up_at); }
     if (t.dataset.log) { const text = $('talk').value.trim(); if (!text) return ENT.toast('Write a short note first', 'err');
       const body = { notes: (ENT.day(ENT.todayStr()) + ': ' + text + '\n' + $('f-notes').value).slice(0, 2000) }; if (l.status === 'new') body.status = 'contacted';
       if (await patch(l, body, 'Saved to history')) { $('f-notes').value = l.notes; $('f-status').value = l.status; $('talk').value = ''; } }
-    if (t.dataset.quoted && await patch(l, { status: 'quoted', lost_reason: null }, 'Marked as quoted')) $('f-status').value = 'quoted';
   });
-  $('v-follow').onclick = () => { view = 'follow'; sessionStorage.setItem('ent_leads_view', view); render(); };
-  $('kpis').onclick = e => { if (e.target.closest('[data-follow]')) $('v-follow').click(); };
   $('dr-foot').addEventListener('click', async e => {
     if (e.target.closest('#d-save')) return save();
     const l = leads.find(x => x.id === openId);
@@ -289,7 +297,7 @@
       try { await ENT.sb('enterprise_leads?id=eq.' + l.id, { method: 'DELETE' }); leads = leads.filter(x => x.id !== l.id); closeDrawer(); render(); refreshShell(); ENT.toast('Lead deleted'); }
       catch (x) { ENT.toast('Could not delete: ' + x.message, 'err'); }
     }
-    if (e.target.closest('#d-book') && l) { try { parent.ENT_SHELL.go('shoots.html?new=1&lead=' + l.id + (l.client_id ? '&client=' + l.client_id : '')); } catch (x) { location.href = 'shoots.html?new=1&lead=' + l.id; } return; }
+    if (e.target.closest('#d-book') && l) return book(l);
     if (e.target.closest('#d-conv') && l) {
       const b = e.target.closest('#d-conv'); b.disabled = true;
       try {
@@ -302,11 +310,10 @@
 
   /* ---------- toolbar ---------- */
   $('add').onclick = () => openLead(null);
-  $('v-board').onclick = () => { view = 'board'; sessionStorage.setItem('ent_leads_view', view); render(); };
-  $('v-list').onclick = () => { view = 'list'; sessionStorage.setItem('ent_leads_view', view); render(); };
+  $('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; view = b.id.slice(2); sessionStorage.setItem('ent_leads_view', view); render(); };
   $('q').addEventListener('input', ENT.debounce(e => { q = e.target.value; render(); }, 150));
   $('src').onchange = e => { srcF = e.target.value; render(); };
-  $('chips').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) { stF = c.dataset.st; render(); } });
+  $('chips').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) { stF = c.dataset.st; view = 'list'; sessionStorage.setItem('ent_leads_view', view); render(); } });
   $('export').onclick = () => {
     const rows = visible(view === 'list'); if (!rows.length) { ENT.toast('Nothing to export'); return; }
     ENT.csv(rows, [{ label: 'Name', key: 'contact_name' }, { label: 'Phone', key: 'contact_phone' }, { label: 'Email', key: 'contact_email' }, { label: 'Event', key: 'event_type' }, { label: 'Event date', key: 'event_date' }, { label: 'Location', key: 'location' }, { label: 'Budget', value: r => ENT.budget(r.budget) || '' },

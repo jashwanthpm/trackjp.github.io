@@ -195,25 +195,25 @@ test('overview: an empty company gets guidance, not blanks', async () => {
 /* ======================= Leads ======================= */
 const cardsIn = (p, col) => [...p.d.querySelectorAll('.col[data-col="' + col + '"] .lcard')].map(c => c.textContent);
 test('leads: board groups leads by stage', async () => {
-  const p = await open('enterprise/leads.html');
+  const p = await open('enterprise/leads.html', { search: '?view=board' });
   await until(() => p.d.querySelector('.board'));
   assert.equal(p.d.querySelectorAll('.col').length, 6);
-  assert.match(cardsIn(p, 'new')[0], /Priya Nair/); assert.match(cardsIn(p, 'contacted')[0], /follow up/, 'overdue follow-up is flagged'); assert.match(cardsIn(p, 'won')[0], /Arjun Das/); assert.match(cardsIn(p, 'lost')[0], /Old Lead/);
-  assert.match(p.$('sub').textContent, /5 total · 3 active/);
+  assert.match(cardsIn(p, 'new')[0], /Priya Nair/); assert.match(cardsIn(p, 'contacted')[0], /Follow up now/, 'overdue follow-up is flagged'); assert.match(cardsIn(p, 'won')[0], /Arjun Das/); assert.match(cardsIn(p, 'lost')[0], /Old Lead/);
+  assert.match(p.$('sub').textContent, /3 open leads, 1 waiting for a first reply, 1 to follow up today/);
   assert.deepEqual(p.errors, []);
 });
 test('leads: search, source filter, list view and stage chips', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.type(p.$('q'), 'rahul'); await until(() => p.d.querySelectorAll('.lcard').length === 1);
   p.type(p.$('q'), ''); await until(() => p.d.querySelectorAll('.lcard').length === 5);
   p.type(p.$('src'), 'Instagram'); await until(() => p.d.querySelectorAll('.lcard').length === 1); p.type(p.$('src'), '');
-  p.click(p.$('v-list')); await until(() => p.d.querySelector('.e-table'));
+  p.click(p.$('v-list')); await until(() => p.d.querySelector('.lrs'));
   assert.equal(p.d.querySelectorAll('[data-row]').length, 5);
   p.click(p.d.querySelector('#chips [data-st="won"]')); await until(() => p.d.querySelectorAll('[data-row]').length === 1);
   assert.match(p.d.querySelector('[data-row]').textContent, /Arjun Das/);
 });
 test('leads: moving a lead changes its stage and saves it; a failure rolls it back', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.type(p.d.querySelector('[data-mv="l3"]'), 'won');
   await until(() => cardsIn(p, 'won').some(c => /Meera/.test(c)));
   const patch = p.db.calls.find(c => c.method === 'PATCH' && c.path.includes('id=eq.l3'));
@@ -224,7 +224,7 @@ test('leads: moving a lead changes its stage and saves it; a failure rolls it ba
   assert.ok(cardsIn(p, 'new').some(c => /Priya/.test(c)), 'card went back where it was');
 });
 test('leads: marking lost asks for a reason and stores it', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.type(p.d.querySelector('[data-mv="l2"]'), 'lost');
   await until(() => p.$('lostm').classList.contains('open'));
   p.type(p.$('lost-r'), 'Budget too high'); p.click(p.$('lost-ok'));
@@ -232,7 +232,7 @@ test('leads: marking lost asks for a reason and stores it', async () => {
   assert.equal(p.db.tables.enterprise_leads.find(l => l.id === 'l2').lost_reason, 'Budget too high');
 });
 test('leads: adding a lead validates, saves and appears on the board', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.click(p.$('add')); await until(() => p.$('dr').classList.contains('open'));
   const before = p.db.calls.length;
   p.click(p.$('d-save')); assert.ok(toasts(p).some(t => /enter a name/.test(t))); assert.equal(p.db.calls.length, before, 'nothing sent without a name');
@@ -246,7 +246,7 @@ test('leads: adding a lead validates, saves and appears on the board', async () 
   assert.ok(!p.$('dr').classList.contains('open'), 'drawer closes after saving');
 });
 test('leads: editing saves only to that lead', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.click(p.d.querySelector('.lcard[data-id="l1"]')); await until(() => p.$('dr').classList.contains('open'));
   assert.equal(p.$('f-name').value, 'Priya Nair'); assert.match(p.$('dr-body').innerHTML, /wa\.me\/919876543210/, 'WhatsApp link adds the country code'); assert.match(p.$('dr-body').innerHTML, /tel:9876543210/);
   p.type(p.$('f-phone'), '90000 99999'); p.type(p.$('f-fu'), '2030-01-02T10:30'); p.click(p.$('d-save'));
@@ -256,13 +256,13 @@ test('leads: editing saves only to that lead', async () => {
   assert.match(p.db.tables.enterprise_leads.find(l => l.id === 'l1').follow_up_at, /^2030-01-02T/);
 });
 test('leads: delete asks first, and only managers can do it', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.click(p.d.querySelector('.lcard[data-id="l5"]')); await until(() => p.$('d-del'));
   p.click(p.$('d-del')); await until(() => p.d.querySelector('.e-modal.open [data-r="0"]'));
   p.click(p.d.querySelector('.e-modal.open [data-r="0"]')); await wait(60); assert.ok(p.db.tables.enterprise_leads.some(l => l.id === 'l5'), 'cancel keeps it');
   p.click(p.$('d-del')); await until(() => p.d.querySelector('.e-modal.open [data-r="1"]')); p.click(p.d.querySelector('.e-modal.open [data-r="1"]'));
   await until(() => !p.db.tables.enterprise_leads.some(l => l.id === 'l5'));
-  const f = await open('enterprise/leads.html', { user: 'u-fin', token: 'tok-f' }); await until(() => f.d.querySelector('.board'));
+  const f = await open('enterprise/leads.html', { search: '?view=board', user: 'u-fin', token: 'tok-f' }); await until(() => f.d.querySelector('.board'));
   f.click(f.d.querySelector('.lcard[data-id="l1"]')); await until(() => f.$('d-save')); assert.equal(f.$('d-del'), null, 'finance sees no delete button');
 });
 test('leads: deep links open the right lead or a blank form', async () => {
@@ -271,7 +271,7 @@ test('leads: deep links open the right lead or a blank form', async () => {
   const c = await open('enterprise/leads.html', { search: '?id=nope' }); await until(() => toasts(c).some(t => /no longer exists/.test(t)));
 });
 test('leads: export downloads the visible leads as CSV', async () => {
-  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board' }); await until(() => p.d.querySelector('.board'));
   p.type(p.$('q'), 'priya'); await until(() => p.d.querySelectorAll('.lcard').length === 1);
   p.click(p.$('export')); await until(() => p.blobs.length);
   const read = (m) => new Promise(r => { const fr = new p.w.FileReader(); fr.onload = () => r(fr.result); fr[m](p.blobs[0]); });
@@ -285,8 +285,16 @@ test('leads: roles without access are told so', async () => {
 });
 test('leads: an HTML-looking name is shown as text, never run', async () => {
   const db = makeDb(seed()); db.tables.enterprise_leads[0].contact_name = '<img src=x onerror=alert(1)>';
-  const p = await open('enterprise/leads.html', { db }); await until(() => p.d.querySelector('.board'));
+  const p = await open('enterprise/leads.html', { search: '?view=board', db }); await until(() => p.d.querySelector('.board'));
   assert.equal(p.d.querySelectorAll('img[src="x"]').length, 0); assert.match(p.d.querySelector('.lcard[data-id="l1"]').textContent, /<img src=x/);
+});
+
+test('leads: the to-do list says who comes first and what to do next', async () => {
+  const p = await open('enterprise/leads.html'); await until(() => p.d.querySelector('[data-row]')); const S = () => [...p.$('main').querySelectorAll('section')].map(s => s.textContent), lead = id => p.db.tables.enterprise_leads.find(l => l.id === id), R = id => p.d.querySelector('[data-row="' + id + '"]');
+  assert.match(S()[0], /Reply first \(1\).*Priya Nair/); assert.match(S()[1], /Follow up today \(1\).*Rahul Verma/); assert.match(S()[2], /Nothing planned \(1\).*Meera Iyer/); assert.equal(R('l4'), null, 'won leads are not a to-do');
+  assert.match(R('l1').querySelector('[data-said]').href, /wa\.me\/919876543210/); assert.ok(R('l2').querySelector('[data-quote="l2"]')); assert.match(R('l1').textContent, /You are free/);
+  p.click(R('l1').querySelector('[data-said]')); assert.equal(lead('l1').status, 'new', 'only you can say that it was sent'); p.click(p.$('snack').querySelector('button')); await until(() => lead('l1').status === 'contacted');
+  p.click(R('l2')); await until(() => p.$('dr').classList.contains('open')); p.click(p.d.querySelector('#stp [data-set="quoted"]')); await until(() => lead('l2').status === 'quoted'); assert.equal(p.$('f-status').value, 'quoted'); assert.ok(p.d.querySelector('#stp [data-set="quoted"]').classList.contains('on')); assert.deepEqual(p.errors, []);
 });
 
 /* ======================= Form engine (the step-by-step form) ======================= */
@@ -548,7 +556,7 @@ test('leads: answers to the form\'s own questions are shown, exported and escape
   const db = makeDb(seed()); db.tables.enterprise_leads[0].answers = { 'How many guests?': '50-150', '<b>Services</b>': 'Photo, Video' };
   const p = await open('enterprise/leads.html', { db, search: '?id=l1' }); await until(() => p.$('dr').classList.contains('open'));
   const body = p.$('dr-body').textContent; assert.match(body, /Form answers/); assert.ok(body.includes('How many guests?') && body.includes('50-150') && body.includes('Photo, Video')); assert.equal(p.$('dr-body').querySelectorAll('b').length, 0, 'answer text is not run as markup');
-  const q = await open('enterprise/leads.html', { db }); await until(() => q.d.querySelector('.board')); q.click(q.$('export')); await until(() => q.blobs.length);
+  const q = await open('enterprise/leads.html', { search: '?view=board', db }); await until(() => q.d.querySelector('.board')); q.click(q.$('export')); await until(() => q.blobs.length);
   const csv = await new Promise(r => { const fr = new q.w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(q.blobs[0]); }); assert.match(csv, /Form answers/); assert.match(csv, /How many guests\?: 50-150; <b>Services<\/b>: Photo, Video/);
   const none = await open('enterprise/leads.html', { search: '?id=l2' }); await until(() => none.$('dr').classList.contains('open')); assert.doesNotMatch(none.$('dr-body').textContent, /Form answers/, 'no empty section');
 });
@@ -1056,9 +1064,9 @@ test('pipelines: an editor sees only their own and open work, and finance and sh
 test('calendar: a row of dates with shoots first, and everything else one click away', async () => {
   const db = pipeDb(); db.tables.enterprise_events[0].event_date = day(0); db.tables.enterprise_invoices[0].due_date = day(0); db.tables.enterprise_production_tasks[0].due_date = day(0); const p = await pg('calendar.html', { db });
   await until(() => p.d.querySelector('[data-id="ev1"]')); const t = () => p.$('dayv').textContent; assert.ok(p.d.querySelectorAll('.e-strip [data-day]').length >= 28); assert.ok(p.d.querySelector('.e-strip [data-day="' + day(0) + '"]').classList.contains('has'));
-  assert.match(t(), /Sharma Wedding/); assert.match(t(), /Also this day: .*1 payment due.*1 delivery due.*1 person away/); assert.ok(!t().includes('₹30,000 due'), 'folded until asked for'); p.click(p.d.querySelector('[data-more]')); for (const s of ['₹30,000 due', 'Edited photos', 'Lee Videographer away']) assert.ok(t().includes(s), s);
+  assert.match(t(), /Sharma Wedding/); assert.match(t(), /Also this day: .*1 payment due.*1 delivery due.*1 person away/); assert.ok(!t().includes('₹30,000 due'), 'folded until asked for'); assert.ok(p.d.querySelector('.tl .ev[data-id="ev1"]')); assert.match(p.d.querySelector('.al[data-day="' + day(0) + '"]').textContent, /reminders/); p.click(p.d.querySelector('[data-more]')); for (const s of ['₹30,000 due', 'Edited photos', 'Lee Videographer away']) assert.ok(t().includes(s), s);
   p.type(p.$('cf'), 'cr1'); assert.ok(t().includes('Sharma') && !t().includes('Lee Videographer away')); p.type(p.$('cf'), '');
-  p.click(p.d.querySelector('[data-tab="month"]')); assert.ok(p.d.querySelector('.day [data-open="ev1"]')); p.click(p.d.querySelector('[data-tab="days"]'));
+  p.click(p.d.querySelector('[data-tab="month"]')); assert.ok(p.d.querySelector('.wk [data-open="ev1"]')); p.click(p.d.querySelector('[data-tab="days"]'));
   p.click(p.d.querySelector('#dayv [data-id="ev1"]')); assert.match(p.$('panel').innerHTML, /google\.com\/maps/); assert.match(p.$('panel').innerHTML, /wa\.me\/919811111111/); assert.deepEqual(p.errors, []);
 });
 test('calendar: a clash asks before booking; a new shoot opens ready for its team', async () => {
