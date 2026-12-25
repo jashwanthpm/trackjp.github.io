@@ -9,9 +9,21 @@
   <link rel="stylesheet" href="assets/ent.css?v=7"><link rel="stylesheet" href="assets/editor.css?v=7">
   <style>
     #job{display:none}body.full #job{display:block}body.full #list{display:none}
-    .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:10px;overflow-x:auto;padding-bottom:14px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
-    .col{background:#080808;border:1px solid var(--line);border-radius:16px;min-height:calc(100vh - 230px);display:flex;flex-direction:column;scroll-snap-align:start}.col.over{border-color:var(--gold);background:#0b0a07}.col>header{display:flex;align-items:center;gap:8px;padding:13px 14px 9px;font-size:12.5px;font-weight:700;color:#fff}.col>header span{margin-left:auto;font-size:11.5px;color:#8a8a8a}.col .in{padding:0 8px 8px;display:flex;flex-direction:column;gap:8px;flex:1}
-    .job{background:var(--card2);border:1px solid var(--line2);border-radius:13px;padding:12px 13px;cursor:pointer;text-align:left;width:100%}.job:hover{border-color:#4a4030}.job.drag{opacity:.4}.job:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.job b{display:block;font-size:13px;color:#fff;line-height:1.35}.job .m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-size:11.5px;color:#8a8a8a}.job .todo{margin-top:9px;padding-top:8px;border-top:1px solid var(--line2);font-size:11.5px;font-weight:600;color:var(--gold)}
+    body.fit:not(.full) #list{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:10px}body.fit #main{flex:1;min-height:0;display:flex;flex-direction:column}
+    .board{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:#2a2a2a transparent;flex:1;min-height:360px;align-items:stretch}
+    .col{flex:1 0 248px;max-width:340px;background:#080808;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;min-height:0}.col.drag{opacity:.35;border-style:dashed;border-color:var(--gold)}
+    .col>header{display:flex;align-items:center;gap:7px;padding:9px 6px 7px 13px;font-size:12.5px;font-weight:700;color:#fff;min-height:44px}.can .col>header{cursor:grab}.col>header .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;padding:3px 5px;margin-left:-5px}.can .col>header .nm:hover{background:#161616}.col>header .n{font-size:11.5px;color:#8a8a8a;font-weight:600}.col>header .sum{margin-left:auto;font-size:11px;font-weight:600;color:#8a8a8a;white-space:nowrap}.col>header .e-input{padding:4px 8px;font-size:12.5px;font-weight:700}.col>header .ti-eye-off{color:#6b6b6b;font-size:13px}
+    .col .in{padding:2px 8px 8px;display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#222 transparent;min-height:60px}
+    .plus{border:0;background:none;color:#8a8a8a;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;text-align:left;padding:10px 13px;cursor:pointer;border-radius:0 0 15px 15px;display:flex;align-items:center;gap:7px}.plus:hover{color:var(--gold2);background:#0d0c09}.newcol{flex:0 0 148px;border:1px dashed #262626;border-radius:16px;justify-content:center;align-self:flex-start;height:44px;align-items:center;padding:0}.newcol:hover{border-color:#4a4030}
+    .job{position:relative;background:var(--card2);border:1px solid var(--line2);border-radius:13px;padding:11px 12px;cursor:pointer;text-align:left;width:100%;flex-shrink:0;-webkit-touch-callout:none}.can .job,.can .col>header{-webkit-user-select:none;user-select:none}.job:hover{border-color:#4a4030}.job:focus-visible,.nm:focus-visible,.plus:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.job.drag{background:#14110b;border:1px dashed var(--gold)}.job.drag>*{visibility:hidden}
+    .job b{display:block;font-size:13px;color:#fff;line-height:1.35;padding-right:24px}.job .m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-size:11.5px;color:#8a8a8a}.job .m .soon{color:var(--gold2);font-weight:600}.job .m .late{color:var(--bad);font-weight:600}.job .todo{margin-top:9px;padding-top:8px;border-top:1px solid var(--line2);font-size:11.5px;font-weight:600;color:var(--gold)}
+    .pen{position:absolute;top:6px;right:6px;opacity:0}.job:hover .pen,.job:focus-within .pen,.job:focus .pen{opacity:1}@media(hover:none){.pen{opacity:.7}}
+    .ghost{position:fixed!important;left:0;top:0;z-index:80;pointer-events:none;box-shadow:0 22px 50px rgba(0,0,0,.75);border-color:var(--gold)!important;margin:0;max-width:none;overflow:hidden}body.moving,body.moving *{cursor:grabbing!important}
+    .job form{display:grid;gap:7px;cursor:default}.job form label{font-size:10.5px;font-weight:600;color:#8a8a8a;display:grid;gap:3px}.job form .e-input,.job form .e-select,.col .e-input.new{padding:.45rem .6rem}
+    .menu{position:fixed;z-index:75;width:236px;background:#101010;border:1px solid #2c2c2c;border-radius:14px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.7)}.menu p{font-size:11.5px;line-height:1.5;color:#8a8a8a;padding:6px 10px 9px;border-bottom:1px solid #1f1f1f;margin-bottom:5px}.menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;color:#d4d4d4;font:600 12.5px 'Plus Jakarta Sans',system-ui,sans-serif;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}.menu button:hover,.menu button:focus-visible{background:#1b1b1b;color:#fff;outline:0}.menu button.red{color:var(--bad)}.menu button:disabled{opacity:.35;pointer-events:none}
+    #snack{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:85;background:#161616;border:1px solid #333;border-radius:12px;padding:9px 10px 9px 16px;font-size:12.5px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.6);width:max-content;max-width:calc(100% - 24px)}#snack[hidden]{display:none}#snack button{border:0;background:#26211a;color:var(--gold2);font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;border-radius:8px;padding:6px 12px;cursor:pointer}
+    .e-table .mini{width:auto;padding:.35rem .55rem;font-size:12px}.e-table .nx{color:var(--gold);font-weight:600}
+    @media(max-width:640px){.col{flex:0 0 82vw}.board{min-height:300px}#list .e-h1+.e-sub{display:none}#list.pg{padding-top:14px}#list>.flex{margin-bottom:12px;gap:9px}#q{width:100%!important}}@media(prefers-reduced-motion:reduce){.ghost{transition:none}}
     .pay{height:4px;border-radius:9px;background:#1f1f1f;overflow:hidden;margin-top:9px}.pay i{display:block;height:100%;background:var(--ok)}
     .rail{display:flex;overflow-x:auto;padding:18px 32px 4px;max-width:1500px;margin:0 auto;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}.rail button{flex:1 0 92px;background:none;border:0;cursor:pointer;color:#737373;font:600 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;position:relative;padding:22px 6px 0;text-align:center}.rail button:before{content:'';position:absolute;left:-50%;right:50%;top:8px;height:2px;background:#232323}.rail button:first-child:before{display:none}.rail button i{position:absolute;top:1px;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:#0a0a0a;border:2px solid #2f2f2f;z-index:1;font-size:10px;line-height:12px}.rail .past{color:#a3a3a3}.rail .past:before,.rail .cur:before{background:var(--gold)}.rail .past i{background:var(--gold);border-color:var(--gold);color:#000}.rail .cur{color:#fff}.rail .cur i{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,169,110,.18)}.rail button:focus-visible{outline:2px solid var(--gold);border-radius:8px}@media(max-width:999px){.rail{padding:16px 16px 2px}}
     .jg{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:18px 32px 60px;max-width:1500px;margin:0 auto}@media(min-width:1000px){.jg{grid-template-columns:minmax(0,1.5fr) minmax(320px,.8fr)}}@media(max-width:999px){.jg{padding:14px 16px 60px}}
@@ -19,25 +31,19 @@
     .bx{border:1px solid var(--line);background:var(--card);border-radius:16px;overflow:hidden}.li{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line);font-size:13px;color:#d4d4d4;width:100%;text-align:left}.li:first-child{border-top:0}button.li:hover{background:#0f0f0f}.li b{color:#fff;font-weight:700}.li .g{flex:1;min-width:0}
     .got{border:1px solid var(--line2);background:none;border-radius:99px;font:600 11.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#a3a3a3;padding:5px 12px;cursor:pointer;white-space:nowrap}.got:hover{border-color:#454545;color:#fff}.got.on{color:var(--ok);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.07)}
     .h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 10px}.h h3{font-size:14.5px;font-weight:800;color:#fff;margin:0}.h:first-child{margin-top:0}
-    .sr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sr .e-input{flex:1}.sr .iconbtn:hover{color:#fff;background:#1a1a1a}.sr .iconbtn[disabled]{opacity:.25;pointer-events:none}.sr .eye.on{color:var(--gold)}
   </style>
 </head>
 <body class="ent">
 <div id="list" class="pg" style="max-width:none">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-    <div><h1 class="e-h1">Production Pipeline</h1><p class="e-sub mt-1">Every client from first enquiry to final delivery. Cards move along by themselves as the work gets done.</p></div>
-    <div class="flex gap-2"><button class="e-btn hidden" id="steps"><i class="ti ti-adjustments-horizontal"></i> Edit steps</button><button class="e-btn primary hidden" id="add"><i class="ti ti-plus"></i> New enquiry</button></div>
+    <div><h1 class="e-h1">Production Pipeline</h1><p class="e-sub mt-1">Drag a client to the next step, or let it move by itself as the work gets done.</p></div>
+    <div class="flex gap-2"><div class="e-seg" id="view" role="group" aria-label="View"><button data-v="board"><i class="ti ti-layout-kanban"></i> Board</button><button data-v="list"><i class="ti ti-list"></i> List</button></div><button class="e-btn primary hidden" id="add"><i class="ti ti-plus"></i> Add client</button></div>
   </div>
   <div class="flex flex-wrap items-center gap-2 mb-4"><input id="q" class="e-input" style="width:260px;max-width:100%" placeholder="Search client or event" aria-label="Search"><div class="chips" style="margin:0" id="chips"></div></div>
   <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
 </div>
 <div id="job"></div>
-<div id="ov" class="e-overlay"></div>
-<aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Edit steps">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 class="text-base font-bold text-white">Your steps</h2><p class="e-sub">Rename, reorder, add or remove. The eye shows a step to your client.</p></div><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div>
-  <div class="flex-1 overflow-y-auto px-5 py-4" id="dr-body"></div>
-  <div class="flex items-center gap-2 px-5 py-3 border-t border-[#1a1a1a]"><button class="e-btn" id="st-add"><i class="ti ti-plus"></i> Add a step</button><button class="e-btn primary ml-auto" id="st-save">Save steps</button></div>
-</aside>
+<div id="snack" role="status" hidden></div>
 <script src="assets/ent.js?v=7"></script>
 <script>
 (async function () {
@@ -45,7 +51,8 @@
   if (!ENT.can(ctx.role, 'workflow')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to this page.</div>'; return; }
   const W = ctx.ws.id, cur = ctx.ws.currency, edit = ENT.can(ctx.role, 'shootsEdit'), today = ENT.todayStr(), m = n => ENT.money(n, cur);
   const LIVE = ['issued', 'part_paid', 'paid', 'overdue'], SHOT = ['shot', 'editing', 'delivered'];
-  let stages = [], jobs = [], leads = [], clients = [], quotes = [], invs = [], shoots = [], asg = [], crew = [], tasks = [], q = '', show = 'open', openId = null, draft = [];
+  let stages = [], jobs = [], leads = [], clients = [], quotes = [], invs = [], shoots = [], asg = [], crew = [], tasks = [], q = '', show = 'open', openId = null, editing = null, adding = null, naming = null;
+  let view = localStorage.getItem('ent_flow_view') === 'list' ? 'list' : 'board';
   const g = (t, x) => ENT.sb('enterprise_' + t + '?workspace_id=eq.' + W + '&' + x);
   const stageOf = p => stages.find(s => s.id === p.stage_id) || stages[0] || {}, lead = p => leads.find(l => l.id === p.lead_id) || {}, client = p => clients.find(c => c.id === p.client_id) || {};
   const evs = p => shoots.filter(e => e.project_id === p.id && e.status !== 'cancelled').sort((a, b) => a.event_date.localeCompare(b.event_date)), bills = p => invs.filter(i => i.project_id === p.id && i.status !== 'void'), qs = p => quotes.filter(x => x.project_id === p.id && x.status !== 'revised');
@@ -83,7 +90,7 @@
     try {
       [stages, jobs, leads, clients, quotes, invs, shoots, asg, crew, tasks] = (await Promise.all([g('workflow_stages', 'select=*&order=sort_order.asc'), g('projects', 'select=*&order=updated_at.desc&limit=2000'), g('leads', 'select=id,contact_name,contact_phone,contact_email,event_type,event_date,budget,status&limit=2000'), g('clients', 'select=id,name,phone,email&limit=2000'), g('quotes', 'select=id,project_id,title,status,version,total,created_at&order=created_at.desc&limit=2000'),
         g('invoices', 'select=id,project_id,invoice_number,status,total,amount_paid,due_date&order=created_at.desc&limit=2000'), g('events', 'select=id,project_id,title,event_type,event_date,end_date,start_time,location,status,crew_needed,requirements&limit=3000'), g('shoot_assignments', 'select=*&limit=5000'), g('crew', 'select=id,name,phone&limit=1000'), g('production_tasks', 'select=id,title,shoot_id,status,due_date,delivery_link&limit=3000')])).map(x => x || []);
-      stages.sort((a, b) => a.sort_order - b.sort_order); ['steps', 'add'].forEach(i => $(i).classList.toggle('hidden', !edit)); draw();
+      stages.sort((a, b) => a.sort_order - b.sort_order); $('add').classList.toggle('hidden', !edit); draw();
       const p = new URLSearchParams(location.search); if (!load.done) { load.done = true; const id = p.get('id') || (p.get('shoot') && (shoots.find(e => e.id === p.get('shoot')) || {}).project_id); if (id && jobs.some(j => j.id === id)) openId = id; }
       if (openId) job();
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>' + (/enterprise_(projects|workflow)|schema cache|does not exist/i.test(e.message) ? 'The pipeline needs a database update that has not been applied yet.' : 'Could not load the pipeline: ' + esc(e.message)) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; }
@@ -91,31 +98,131 @@
 
   /* ---------- board ---------- */
   const shown = () => { const t = q.trim().toLowerCase(); return jobs.filter(p => (show === 'open' ? p.state === 'open' : p.state === show) && (!t || [p.title, name(p), phone(p)].some(v => (v || '').toLowerCase().includes(t)))); };
+  const pos = p => p.position != null ? +p.position : -Date.parse(p.created_at || 0) / 1000;                 // newest first, until a card is dragged
+  const inStep = id => shown().filter(p => stageOf(p).id === id).sort((a, b) => pos(a) - pos(b));
+  const when = p => { const e = evs(p), n = e.find(x => (x.end_date || x.event_date) >= today), d = n ? n.event_date : e.length ? e[e.length - 1].event_date : lead(p).event_date; if (!d) return ''; const k = Math.round((new Date(d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5); return '<span' + (k >= 0 && k < 8 ? ' class="soon"' : '') + '><i class="ti ti-calendar"></i> ' + (k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : k > 1 && k < 8 ? 'In ' + k + ' days' : ENT.dayShort(d)) + '</span>'; };
+  const late = p => bills(p).some(i => LIVE.includes(i.status) && Number(i.total) > Number(i.amount_paid) && (i.status === 'overdue' || (i.due_date && i.due_date < today)));
+  const steps = p => stages.map(s => '<option value="' + s.id + '"' + (s.id === stageOf(p).id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('');
   function card(p) {
-    const $m = money(p), e = evs(p), n = e.find(x => (x.end_date || x.event_date) >= today) || e[e.length - 1], d = n ? n.event_date : lead(p).event_date, w = work(p), t = team(p);
-    return '<div class="job" role="button" tabindex="0" draggable="' + edit + '" data-job="' + p.id + '"><b>' + esc(p.title) + '</b><div class="m">' + (d ? '<span><i class="ti ti-calendar"></i> ' + ENT.dayShort(d) + '</span>' : '') + (t.length ? '<span><i class="ti ti-users"></i> ' + t.length + '</span>' : '') + (w.length ? '<span><i class="ti ti-package"></i> ' + w.filter(x => x.status === 'complete').length + '/' + w.length + '</span>' : '') + ($m.total ? '<span>' + m($m.total) + '</span>' : ENT.budget(lead(p).budget) ? '<span>' + m(lead(p).budget) + '</span>' : '') + '</div>' + ($m.total ? '<div class="pay" title="' + m($m.paid) + ' received"><i style="width:' + Math.min(100, Math.round($m.paid / $m.total * 100)) + '%"></i></div>' : '') +
-      (p.state === 'open' ? '<div class="todo">' + esc(next(p)[0]) + '</div>' : '') + (edit ? '<select class="e-select e-touch mt-2" data-mv="' + p.id + '" aria-label="Move ' + esc(p.title) + '" style="padding:.35rem .5rem">' + stages.map(s => '<option value="' + s.id + '"' + (s.id === stageOf(p).id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>' : '') + '</div>';
+    const $m = money(p), w = work(p), t = team(p), l = lead(p), c = client(p);
+    if (editing === p.id) return '<div class="job" data-job="' + p.id + '"><form data-edit="' + p.id + '"><label>Name<input class="e-input" name="title" maxlength="160" required value="' + esc(p.title) + '"></label>' + (l.id || c.id ? '<label>Phone<input class="e-input" name="phone" type="tel" maxlength="30" value="' + esc(phone(p)) + '"></label>' : '') + (l.id && !evs(p).length ? '<label>Event date<input class="e-input" name="date" type="date" value="' + esc(l.event_date || '') + '"></label>' : '') + '<label>Step<select class="e-select" name="step">' + steps(p) + '</select></label><div class="flex gap-2 mt-1"><button class="e-btn sm primary" type="submit">Save</button><button class="e-btn sm" type="button" data-x="edit">Cancel</button></div></form></div>';
+    return '<div class="job" tabindex="0" role="group" aria-label="' + esc(p.title + ', ' + (stageOf(p).name || '')) + '" data-job="' + p.id + '"><b>' + esc(p.title) + '</b>' + (edit && p.state === 'open' ? '<button class="iconbtn pen" data-pen="' + p.id + '" aria-label="Edit ' + esc(p.title) + '"><i class="ti ti-pencil"></i></button>' : '') + '<div class="m">' + when(p) + (t.length ? '<span title="Shooters"><i class="ti ti-users"></i> ' + t.length + '</span>' : '') + (w.length ? '<span title="Delivered"><i class="ti ti-package"></i> ' + w.filter(x => x.status === 'complete').length + '/' + w.length + '</span>' : '') + ($m.total ? '<span>' + m($m.total) + '</span>' : ENT.budget(l.budget) ? '<span>' + m(l.budget) + '</span>' : '') + (late(p) ? '<span class="late">Payment late</span>' : '') + '</div>' +
+      ($m.total ? '<div class="pay" title="' + m($m.paid) + ' received"><i style="width:' + Math.min(100, Math.round($m.paid / $m.total * 100)) + '%"></i></div>' : '') + (p.state === 'open' ? '<div class="todo">' + esc(next(p)[0]) + '</div>' : '') + '</div>';
   }
-  function draw() {
-    const n = s => jobs.filter(p => p.state === s).length, l = shown();
+  function column(s) {
+    const c = inStep(s.id), sum = c.reduce((t, p) => t + money(p).total, 0), can = edit ? ' role="button" tabindex="0" title="Click to rename, drag to move" data-ren="' + s.id + '"' : '';
+    return '<section class="col" data-col="' + s.id + '" aria-label="' + esc(s.name) + '"><header>' + (naming === s.id ? '<input class="e-input" maxlength="40" data-name="' + s.id + '" value="' + esc(s.name) + '" aria-label="Step name">' : '<span class="nm"' + can + '>' + esc(s.name) + '</span><span class="n">' + c.length + '</span>' + (s.client_visible ? '' : '<i class="ti ti-eye-off" title="Your client does not see this step"></i>') + '<span class="sum">' + (sum ? m(sum) : '') + '</span>' + (edit ? '<button class="iconbtn" data-menu="' + s.id + '" aria-haspopup="menu" aria-label="Options for ' + esc(s.name) + '"><i class="ti ti-dots"></i></button>' : '')) + '</header><div class="in">' + c.map(card).join('') + (adding === s.id ? '<input class="e-input new" data-new="' + s.id + '" maxlength="120" placeholder="Name and phone, then Enter" aria-label="New client in ' + esc(s.name) + '">' : '') + '</div>' + (edit && adding !== s.id ? '<button class="plus" data-plus="' + s.id + '"><i class="ti ti-plus"></i> Add client</button>' : '') + '</section>';
+  }
+  const table = l => '<div class="e-card overflow-hidden"><table class="e-table stack"><thead><tr><th>Client</th><th>Step</th><th>Date</th><th>Received</th><th>Delivered</th><th>What to do next</th></tr></thead><tbody>' + l.map(p => { const $m = money(p), w = work(p); return '<tr class="cursor-pointer" data-job="' + p.id + '" tabindex="0"><td class="lead"><span class="font-bold text-white">' + esc(p.title) + '</span><div class="e-sub">' + esc(phone(p)) + '</div></td><td>' + (edit && p.state === 'open' ? '<select class="e-select mini" data-mv="' + p.id + '" aria-label="Step for ' + esc(p.title) + '">' + steps(p) + '</select>' : esc(stageOf(p).name)) + '</td><td class="job-d">' + (when(p) || '') + '</td><td>' + ($m.total ? m($m.paid) + ' <span class="e-sub">of ' + m($m.total) + '</span>' : '') + '</td><td>' + (w.length ? w.filter(x => x.status === 'complete').length + ' of ' + w.length : '') + '</td><td class="nx">' + (p.state === 'open' ? esc(next(p)[0]) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  let drawing = false; const draw = () => { drawing = true; const M = $('main'), i = M.querySelector('[data-new]'), f = M.querySelector('form[data-edit]'), typed = f && [...f.elements].map(x => x.value); try { paint(); } finally { drawing = false; } const j = M.querySelector('[data-new]'), h = M.querySelector('form[data-edit]'); if (i && j && i.dataset.new === j.dataset.new) j.value = i.value; if (f && h && f.dataset.edit === h.dataset.edit) [...h.elements].forEach((x, k) => { if (x.name) x.value = typed[k]; }); };      // keeps what is being typed
+  function paint() {
+    if (dr && dr.on) return; document.body.classList.toggle('fit', view === 'board' && show === 'open');                                                                                   // a card is in the air: it is drawn again when it lands
+    const n = s => jobs.filter(p => p.state === s).length, l = shown(), M = $('main'), at = M.querySelector('.board'), x = at ? at.scrollLeft : 0, ys = {}; M.querySelectorAll('.col').forEach(c => { ys[c.dataset.col] = c.querySelector('.in').scrollTop; });
     $('chips').innerHTML = [['open', 'In progress'], ['archived', 'Finished'], ['lost', 'Not booked']].map(x => '<button class="chip' + (show === x[0] ? ' on' : '') + '" data-show="' + x[0] + '">' + x[1] + ' ' + n(x[0]) + '</button>').join('');
-    if (!jobs.length) { $('main').innerHTML = '<div class="e-card e-empty" style="padding:3.5rem 1rem"><i class="ti ti-route"></i><p class="text-white font-bold text-[15px] mb-1">Your clients will move through here</p>Every enquiry, quotation or invoice starts a card by itself.' + (edit ? '<div class="mt-4"><button class="e-btn primary" data-new="1"><i class="ti ti-plus"></i> Add the first enquiry</button></div>' : '') + '</div>'; return; }
-    if (show !== 'open') { $('main').innerHTML = l.length ? '<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' + l.map(card).join('') + '</div>' : '<div class="e-card e-empty"><i class="ti ti-folder"></i>Nothing here yet.</div>'; return; }
-    const at = $('main').querySelector('.board'), x = at ? at.scrollLeft : 0;
-    $('main').innerHTML = '<div class="board">' + stages.map(s => { const c = l.filter(p => stageOf(p).id === s.id); return '<section class="col" data-col="' + s.id + '" aria-label="' + esc(s.name) + '"><header>' + esc(s.name) + '<span>' + c.length + '</span></header><div class="in">' + c.map(card).join('') + '</div></section>'; }).join('') + '</div>';
-    const b = $('main').querySelector('.board'), want = new URLSearchParams(location.search).get('step'); if (at) b.scrollLeft = x; else if (want) { const c = b.querySelector('[data-col="' + want.replace(/[^\w-]/g, '') + '"]'); if (c) b.scrollLeft = c.offsetLeft - b.offsetLeft; }
+    $('view').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === view); b.setAttribute('aria-pressed', b.dataset.v === view); });
+    if (view === 'list' || show !== 'open') { const o = l.slice().sort((a, b) => stages.indexOf(stageOf(a)) - stages.indexOf(stageOf(b)) || pos(a) - pos(b)); M.innerHTML = l.length ? table(o) : '<div class="e-card e-empty"><i class="ti ti-folder"></i>' + (q ? 'Nobody matches that search.' : show === 'open' ? 'No clients yet. Every enquiry, quotation or invoice starts one by itself.' : 'Nothing here yet.') + '</div>'; ENT.stack(M); return; }
+    M.innerHTML = (jobs.length ? '' : '<p class="e-sub mb-3">Every enquiry, quotation or invoice starts a card here by itself. You can also add clients by hand.</p>') + '<div class="board' + (edit ? ' can' : '') + '">' + stages.map(column).join('') + (edit && stages.length < 20 ? '<button class="plus newcol" data-addstep="end"><i class="ti ti-plus"></i> Add a step</button>' : '') + '</div>';
+    const b = M.querySelector('.board'), want = new URLSearchParams(location.search).get('step'); M.querySelectorAll('.col').forEach(c => { if (ys[c.dataset.col]) c.querySelector('.in').scrollTop = ys[c.dataset.col]; }); if (at) b.scrollLeft = x; else if (want) { const c = b.querySelector('[data-col="' + want.replace(/[^\w-]/g, '') + '"]'); if (c) b.scrollLeft = c.offsetLeft - b.offsetLeft; }
+    const f = b.querySelector('[data-name],[data-new],form [name=title]'); if (f) { f.focus(); if (f.dataset.name) f.select(); }
   }
-  async function patch(p, body, said) { try { const r = await ENT.sb('enterprise_projects?id=eq.' + p.id, { method: 'PATCH', prefer: 'return=representation', body }); if (!r || !r.length) throw new Error('You are not allowed to change this.'); Object.assign(p, r[0]); draw(); if (openId) job(); if (said) ENT.toast(said, 'ok'); return true; } catch (e) { ENT.toast('Could not save: ' + e.message, 'err'); draw(); return false; } }
-  const move = (p, id) => { if (p && id !== p.stage_id) patch(p, { stage_id: id }, p.title + ' moved to ' + stages.find(s => s.id === id).name); };
-  let drag = null; const M = $('main');
-  M.addEventListener('dragstart', e => { const c = e.target.closest('[data-job]'); if (c) { drag = c.dataset.job; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; } });
-  M.addEventListener('dragend', () => { drag = null; M.querySelectorAll('.over,.drag').forEach(x => x.classList.remove('over', 'drag')); });
-  M.addEventListener('dragover', e => { const c = e.target.closest('[data-col]'); if (c && drag) { e.preventDefault(); M.querySelectorAll('.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); } });
-  M.addEventListener('drop', e => { const c = e.target.closest('[data-col]'); if (c && drag) { e.preventDefault(); move(jobs.find(p => p.id === drag), c.dataset.col); } });
+  const focusCard = id => { const c = $('main').querySelector('[data-job="' + id + '"]'); if (c) { c.focus(); if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
+  let snackT; function snack(text, undo) { const s = $('snack'); s.innerHTML = '<span>' + esc(text) + '</span>' + (undo ? '<button>Undo</button>' : ''); s.hidden = false; clearTimeout(snackT); snackT = setTimeout(() => { s.hidden = true; }, 7000); if (undo) s.querySelector('button').onclick = () => { s.hidden = true; undo(); }; }
+  // Shows the change at once, then saves it. If saving fails, everything goes back to how it was.
+  async function patch(p, body, said) {
+    const old = {}; Object.keys(body).forEach(k => { old[k] = p[k]; }); Object.assign(p, body); draw(); if (openId) job();
+    try { const r = await ENT.sb('enterprise_projects?id=eq.' + p.id, { method: 'PATCH', prefer: 'return=representation', body }); if (!r || !r.length) throw new Error('You are not allowed to change this.'); Object.keys(r[0]).forEach(k => { if (!(k in body)) p[k] = r[0][k]; }); if (openId) job(); if (said) ENT.toast(said, 'ok'); return true; }
+    catch (e) { Object.assign(p, old); ENT.toast('Could not save: ' + e.message, 'err'); draw(); if (openId) job(); return false; }
+  }
+  async function move(p, id, at) {
+    if (!p || !stages.some(s => s.id === id)) return; const body = {}, was = { stage_id: p.stage_id }; if (id !== p.stage_id) body.stage_id = id; if (at != null && 'position' in p && at !== p.position) { body.position = at; was.position = p.position; } if (!Object.keys(body).length) return draw();
+    if (await patch(p, body) && body.stage_id) snack(p.title + ' moved to ' + stages.find(s => s.id === id).name, () => patch(p, was));
+  }
+  function drop(p, id, before) {                                                                               // put a card in a step, above another card (or last)
+    const l = inStep(id).filter(x => x !== p), i = before ? l.findIndex(x => x.id === before) : l.length, a = l[i - 1], b = l[i]; return move(p, id, a && b ? (pos(a) + pos(b)) / 2 : b ? pos(b) - 1000 : a ? pos(a) + 1000 : null);
+  }
+  async function create(text, id) {
+    const ph = (text.match(/\+?\d[\d\s-]{7,}\d/) || [''])[0], nm = text.replace(ph, '').replace(/[\s,·-]+$/, '').trim() || ph.trim();
+    try { const l = (await ENT.sb('enterprise_leads', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, created_by: ctx.user.id, contact_name: nm, contact_phone: ph.trim() || null, status: 'new' } }))[0], p = (await g('projects', 'select=*&lead_id=eq.' + l.id))[0]; if (!p) throw new Error('Please reload the page.'); leads.push(l); jobs.push(p); draw(); if (p.stage_id !== id) await patch(p, { stage_id: id }); try { parent.ENT_SHELL.refresh(); } catch (e) {} }
+    catch (e) { ENT.toast('Could not add ' + nm + ': ' + e.message, 'err'); }
+  }
+  async function saveCard(p, f) {
+    const v = n => f.elements[n] ? f.elements[n].value.trim() : null, l = lead(p), c = client(p), body = {}; if (!v('title')) return ENT.toast('The card needs a name', 'err'); if (v('title') !== p.title) body.title = v('title'); if (v('step') !== stageOf(p).id) body.stage_id = v('step');
+    editing = null; const jobsDone = [];
+    if (v('phone') !== null && v('phone') !== phone(p)) jobsDone.push(c.id && (c.phone || !l.id) ? ENT.sb('enterprise_clients?id=eq.' + c.id, { method: 'PATCH', body: { phone: v('phone') || null } }).then(() => { c.phone = v('phone'); }) : ENT.sb('enterprise_leads?id=eq.' + l.id, { method: 'PATCH', body: { contact_phone: v('phone') || null } }).then(() => { l.contact_phone = v('phone'); }));
+    if (v('date') !== null && v('date') !== (l.event_date || '')) jobsDone.push(ENT.sb('enterprise_leads?id=eq.' + l.id, { method: 'PATCH', body: { event_date: v('date') || null } }).then(() => { l.event_date = v('date') || null; }));
+    try { await Promise.all(jobsDone); } catch (e) { ENT.toast('Could not save: ' + e.message, 'err'); } if (Object.keys(body).length) await patch(p, body); else draw(); focusCard(p.id);
+  }
+
+  /* ---------- the company's own steps, edited on the board ---------- */
+  const AUTO = { enquiry: 'a new enquiry arrives', lead: 'you have replied', quote: 'a quotation is sent', invoice: 'an invoice is sent', approval: 'money is received', crew: 'the client approves or a shooter is added', data: 'the shoot is over', work: 'all data is in', done: 'everything is delivered' };
+  const stepSave = (s, body) => ENT.sb('enterprise_workflow_stages?id=eq.' + s.id, { method: 'PATCH', body }), oops = e => { ENT.toast('Could not save the steps: ' + e.message, 'err'); return load(); };
+  async function order(ids) { const was = stages.map(s => s.id); stages = ids.map(id => stages.find(s => s.id === id)); const ch = stages.map((s, i) => [s, i + 1]).filter(x => x[0].sort_order !== x[1]); ch.forEach(x => { x[0].sort_order = x[1]; }); draw(); try { await Promise.all(ch.map(x => stepSave(x[0], { sort_order: x[1] }))); if (was.join() !== ids.join()) snack('Steps reordered', () => order(was)); } catch (e) { return oops(e); } }
+  async function rename(s, v) { naming = null; v = v.trim(); if (!v || v === s.name) return draw(); s.name = v; draw(); try { await stepSave(s, { name: v }); } catch (e) { return oops(e); } }
+  async function addStep(i) { if (stages.length >= 20) return ENT.toast('Up to 20 steps', 'err'); try { const s = (await ENT.sb('enterprise_workflow_stages', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, key: null, name: 'New step', sort_order: i + 1, client_visible: true } }))[0]; stages.splice(i, 0, s); naming = s.id; await order(stages.map(x => x.id)); } catch (e) { return oops(e); } }
+  async function removeStep(s) {
+    if (stages.length < 3) return ENT.toast('Keep at least two steps', 'err'); const i = stages.indexOf(s), to = stages[i - 1] || stages[1], n = jobs.filter(p => p.stage_id === s.id).length;
+    if (!await ENT.confirm(n ? (n === 1 ? '1 client moves' : n + ' clients move') + ' to ' + to.name + '.' : 'No clients are in this step.', { title: 'Remove ' + s.name + '?', danger: true, ok: 'Remove' })) return;
+    try { if (n) await ENT.sb('enterprise_projects?workspace_id=eq.' + W + '&stage_id=eq.' + s.id, { method: 'PATCH', body: { stage_id: to.id } }); await ENT.sb('enterprise_workflow_stages?id=eq.' + s.id, { method: 'DELETE' }); jobs.forEach(p => { if (p.stage_id === s.id) p.stage_id = to.id; }); await order(stages.filter(x => x !== s).map(x => x.id)); $('snack').hidden = true; ENT.toast(s.name + ' removed', 'ok'); } catch (e) { return oops(e); }
+  }
+  const shut = () => { const o = document.querySelector('.menu'); if (o) o.remove(); };
+  function menu(s, btn) {
+    shut(); const i = stages.indexOf(s), d = document.createElement('div'), r = btn.getBoundingClientRect(); d.className = 'menu'; d.setAttribute('role', 'menu'); const it = (a, ic, t, x) => '<button role="menuitem" data-do="' + a + '"' + (x || '') + '><i class="ti ti-' + ic + '"></i>' + t + '</button>';
+    d.innerHTML = '<p>' + (s.key ? 'Cards move here when ' + AUTO[s.key] + '.' : 'Your own step. Drag cards here.') + '</p>' + it('ren', 'pencil', 'Rename') + it('eye', s.client_visible ? 'eye-off' : 'eye', s.client_visible ? 'Hide from client' : 'Show to client') + it('add', 'column-insert-right', 'Add a step after') + it('left', 'arrow-left', 'Move left', i ? '' : ' disabled') + it('right', 'arrow-right', 'Move right', i < stages.length - 1 ? '' : ' disabled') + it('rm', 'trash', 'Remove step', ' class="red"');
+    document.body.append(d); d.style.left = Math.max(8, Math.min(r.right - 236, innerWidth - 244)) + 'px'; d.style.top = r.bottom + 6 + 'px'; d.querySelector('button').focus();
+    d.onclick = async e => { const b = e.target.closest('button'); if (!b) return; shut(); const a = b.dataset.do, ids = stages.map(x => x.id), swap = j => { [ids[i], ids[j]] = [ids[j], ids[i]]; return order(ids); };
+      if (a === 'ren') { naming = s.id; draw(); } if (a === 'add') addStep(i + 1); if (a === 'left') swap(i - 1); if (a === 'right') swap(i + 1); if (a === 'rm') removeStep(s); if (a === 'eye') { s.client_visible = !s.client_visible; draw(); try { await stepSave(s, { client_visible: s.client_visible }); ENT.toast(s.client_visible ? 'Your client sees this step' : 'Hidden from your client', 'ok'); } catch (x) { oops(x); } } };
+  }
+
+  /* ---------- dragging: mouse, pen, or press and hold on a phone ---------- */
+  let dr = null, justDropped = false; const M = $('main'), board = () => M.querySelector('.board');
+  function begin() {
+    const r = dr.el.getBoundingClientRect(); dr.on = true; shut(); dr.dx = dr.x - r.left; dr.dy = dr.y - r.top; const gh = dr.ghost = dr.el.cloneNode(true); gh.removeAttribute('data-job'); gh.classList.add('ghost'); gh.style.width = r.width + 'px'; gh.style.height = Math.min(r.height, innerHeight * .6) + 'px'; document.body.append(gh); document.body.classList.add('moving'); dr.el.classList.add('drag');
+    if (dr.touch && navigator.vibrate) navigator.vibrate(12); place(); dr.raf = requestAnimationFrame(roll);
+  }
+  function place() {
+    dr.ghost.style.transform = 'translate(' + (dr.x - dr.dx) + 'px,' + (dr.y - dr.dy) + 'px) rotate(1.5deg)'; const cols = [...board().querySelectorAll('.col')];
+    if (dr.col) { const b = cols.filter(c => c !== dr.el).find(c => { const r = c.getBoundingClientRect(); return dr.x < r.left + r.width / 2; }) || board().querySelector('.newcol'); if (dr.el.nextElementSibling !== b) board().insertBefore(dr.el, b); return; }
+    const c = cols.find(c => { const r = c.getBoundingClientRect(); return dr.x >= r.left - 5 && dr.x <= r.right + 5; }); if (!c) return; const l = c.querySelector('.in'), b = [...l.querySelectorAll('.job:not(.drag)')].find(j => { const r = j.getBoundingClientRect(); return dr.y < r.top + r.height / 2; }) || null; dr.list = l; if (dr.el.parentElement !== l || dr.el.nextElementSibling !== b) l.insertBefore(dr.el, b);
+  }
+  function roll() {                                                                                            // near an edge: scroll the board or the step
+    if (!dr || !dr.on) return; const b = board(), r = b.getBoundingClientRect(), v = (at, lo, hi) => at < lo + 56 ? -Math.min(16, (lo + 56 - at) / 4) : at > hi - 56 ? Math.min(16, (at - hi + 56) / 4) : 0, h = v(dr.x, Math.max(0, r.left), Math.min(innerWidth, r.right)); let on = false;
+    if (h) { b.scrollLeft += h; on = true; } if (dr.list) { const q = dr.list.getBoundingClientRect(), y = v(dr.y, q.top, q.bottom); if (y) { dr.list.scrollTop += y; on = true; } } if (on) place(); dr.raf = requestAnimationFrame(roll);
+  }
+  function end(keep) {
+    if (!dr) return; const d = dr; dr = null; clearTimeout(d.timer); if (!d.on) return; cancelAnimationFrame(d.raf); d.ghost.remove(); document.body.classList.remove('moving'); d.el.classList.remove('drag'); justDropped = true; setTimeout(() => { justDropped = false; }, 60);
+    if (!keep) return draw(); if (d.col) return order([...board().querySelectorAll('.col')].map(c => c.dataset.col));
+    const p = jobs.find(x => x.id === d.el.dataset.job), nx = d.el.nextElementSibling, to = d.el.closest('.col').dataset.col, bf = nx && nx.dataset.job || null; if (to === d.from && bf === d.before) return draw(); drop(p, to, bf);
+  }
+  M.addEventListener('pointerdown', e => {
+    if (!edit || e.button || dr || view !== 'board' || !board() || e.target.closest('button,input,select,form,a')) return; const c = e.target.closest('.job'), h = c ? null : e.target.closest('.col>header'); if (!c && !h) return; const el = c || h.parentElement;
+    dr = { el, col: !c, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' }; if (c) { dr.from = c.closest('.col').dataset.col; const n = c.nextElementSibling; dr.before = n && n.dataset.job || null; } if (dr.touch) dr.timer = setTimeout(begin, 260);
+  });
+  document.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; dr.x = e.clientX; dr.y = e.clientY; if (dr.on) return place(); if (Math.hypot(dr.x - dr.sx, dr.y - dr.sy) > (dr.touch ? 9 : 5)) { if (dr.touch) end(false); else begin(); } });
+  document.addEventListener('pointerup', e => { if (dr && e.pointerId === dr.id) end(true); }); document.addEventListener('pointercancel', () => end(false)); addEventListener('blur', () => end(false));
+  document.addEventListener('touchmove', e => { if (dr && dr.on) e.preventDefault(); }, { passive: false }); M.addEventListener('contextmenu', e => { if (dr && dr.touch) e.preventDefault(); });
+
+  const openJob = id => { openId = id; editing = adding = null; job(); scrollTo(0, 0); };
   M.addEventListener('change', e => { if (e.target.dataset.mv) move(jobs.find(p => p.id === e.target.dataset.mv), e.target.value); });
-  M.addEventListener('click', e => { if (e.target.closest('select')) return; if (e.target.closest('[data-new]')) return ENT.go('leads.html?new=1'); const c = e.target.closest('[data-job]'); if (c) { openId = c.dataset.job; job(); scrollTo(0, 0); } });
-  M.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.job) { openId = e.target.dataset.job; job(); } });
-  $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { show = b.dataset.show; draw(); } }; $('q').oninput = ENT.debounce(e => { q = e.target.value; draw(); }, 150); $('add').onclick = () => ENT.go('leads.html?new=1');
+  M.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.edit) saveCard(jobs.find(p => p.id === e.target.dataset.edit), e.target); });
+  M.addEventListener('click', e => {
+    if (justDropped) return; const b = e.target.closest('button,[data-ren]'), d = b ? b.dataset : {};
+    if (d.ren) { naming = d.ren; return draw(); } if (d.menu) return menu(stages.find(s => s.id === d.menu), b); if (d.plus) { adding = d.plus; editing = null; return draw(); } if (d.addstep) return addStep(stages.length); if (d.pen) { editing = d.pen; adding = null; return draw(); } if (d.x === 'edit') { editing = null; return draw(); }
+    if (e.target.closest('select,input,form,button')) return; const c = e.target.closest('[data-job]'); if (c) openJob(c.dataset.job);
+  });
+  M.addEventListener('keydown', e => {
+    const t = e.target, d = t.dataset;
+    if (d.name) { if (e.key === 'Enter') t.blur(); if (e.key === 'Escape') { naming = null; draw(); } return; }
+    if (d.new) { if (e.key === 'Escape') { adding = null; draw(); } if (e.key === 'Enter' && t.value.trim()) { const v = t.value.trim(); t.value = ''; create(v, d.new); } return; }
+    if (t.closest('form')) { if (e.key === 'Escape') { const id = editing; editing = null; draw(); focusCard(id); } return; }
+    if (d.ren && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); naming = d.ren; return draw(); } if (!d.job) return;
+    if (e.key === 'Enter') return openJob(d.job); if (!edit || view !== 'board') return; if (e.key === 'e' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); editing = d.job; return draw(); }
+    if (!e.altKey || !/^Arrow/.test(e.key)) return; e.preventDefault(); const p = jobs.find(x => x.id === d.job), at = stages.indexOf(stageOf(p)), l = inStep(stageOf(p).id), i = l.indexOf(p);
+    if (e.key === 'ArrowRight' && stages[at + 1]) move(p, stages[at + 1].id); if (e.key === 'ArrowLeft' && at) move(p, stages[at - 1].id); if (e.key === 'ArrowUp' && i) drop(p, stageOf(p).id, l[i - 1].id); if (e.key === 'ArrowDown' && l[i + 1]) drop(p, stageOf(p).id, l[i + 2] ? l[i + 2].id : null); focusCard(p.id);
+  });
+  M.addEventListener('focusout', e => { const t = e.target, d = t.dataset || {}; if (drawing) return; if (d.name && naming === d.name) rename(stages.find(s => s.id === d.name), t.value); if (d.new) { const v = t.value.trim(); t.value = ''; if (v) create(v, d.new); setTimeout(() => { const n = M.querySelector('[data-new]'); if (adding === d.new && n && document.activeElement !== n && !n.value) { adding = null; draw(); } }, 150); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); if (dr) end(false); } }); document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu,[data-menu]')) shut(); }); M.addEventListener('scroll', shut, true);
+  $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { show = b.dataset.show; draw(); } }; $('q').oninput = ENT.debounce(e => { q = e.target.value; draw(); }, 150);
+  $('view').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; localStorage.setItem('ent_flow_view', view); draw(); } }; $('add').onclick = () => { view = 'board'; show = 'open'; adding = stages[0].id; draw(); };
 
   /* ---------- one client's job ---------- */
   function job() {
@@ -159,24 +266,6 @@
     if (d.dl) { const v = e.target.value.trim(); if (v && !/^https:\/\/\S+$/.test(v)) return ENT.toast('The link must start with https://', 'err'); try { await ENT.sb('enterprise_production_tasks?id=eq.' + d.dl, { method: 'PATCH', body: { delivery_link: v || null } }); tasks.find(t => t.id === d.dl).delivery_link = v || null; ENT.toast(v ? 'Your client can open this link now' : 'Link removed', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
   });
 
-  /* ---------- the company's own steps ---------- */
-  const AUTO = { enquiry: 'a new enquiry arrives', lead: 'you have replied', quote: 'a quotation is sent', invoice: 'an invoice is sent', approval: 'money is received', crew: 'the client approves or a shooter is added', data: 'the shoot is over', work: 'all data is in', done: 'everything is delivered' };
-  const shut = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); };
-  function drawSteps() { $('dr-body').innerHTML = draft.map((s, i) => '<div class="sr"><input class="e-input" maxlength="40" data-n="' + i + '" value="' + esc(s.name) + '" aria-label="Step ' + (i + 1) + '"><button class="iconbtn" data-up="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '><i class="ti ti-arrow-up"></i></button><button class="iconbtn" data-dn="' + i + '" aria-label="Move down"' + (i < draft.length - 1 ? '' : ' disabled') + '><i class="ti ti-arrow-down"></i></button><button class="iconbtn eye' + (s.client_visible ? ' on' : '') + '" data-eye="' + i + '" aria-pressed="' + s.client_visible + '" aria-label="Client can see ' + esc(s.name) + '"><i class="ti ti-eye' + (s.client_visible ? '' : '-off') + '"></i></button><button class="iconbtn" data-rm="' + i + '" aria-label="Remove ' + esc(s.name) + '"><i class="ti ti-trash"></i></button></div>' + (s.key ? '<p class="e-sub" style="margin:-3px 0 12px 2px">Moves here when ' + AUTO[s.key] + '</p>' : '<p class="e-sub" style="margin:-3px 0 12px 2px">Your own step. Move cards here by hand.</p>')).join(''); }
-  $('steps').onclick = () => { draft = stages.map(s => Object.assign({}, s)); drawSteps(); $('ov').classList.add('open'); $('dr').classList.add('open'); }; $('ov').onclick = shut; $('dr-x').onclick = shut; document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
-  $('dr-body').addEventListener('input', e => { if (e.target.dataset.n) draft[+e.target.dataset.n].name = e.target.value; });
-  $('dr-body').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, swap = (i, j) => { [draft[i], draft[j]] = [draft[j], draft[i]]; }; if (d.up) swap(+d.up, +d.up - 1); if (d.dn) swap(+d.dn, +d.dn + 1); if (d.eye) draft[+d.eye].client_visible = !draft[+d.eye].client_visible; if (d.rm) { if (draft.length < 3) return ENT.toast('Keep at least two steps', 'err'); draft.splice(+d.rm, 1); } drawSteps(); });
-  $('st-add').onclick = () => { if (draft.length >= 20) return ENT.toast('Up to 20 steps', 'err'); draft.splice(Math.max(0, draft.length - 1), 0, { name: '', key: null, client_visible: true }); drawSteps(); const i = $('dr-body').querySelector('[data-n="' + (draft.length - 2) + '"]'); i.placeholder = 'e.g. Album design'; i.focus(); };
-  $('st-save').onclick = async () => {
-    if (draft.some(s => !s.name.trim())) return ENT.toast('Every step needs a name', 'err'); const gone = stages.filter(s => !draft.some(d => d.id === s.id)), used = gone.filter(s => jobs.some(p => p.stage_id === s.id));
-    if (used.length && !await ENT.confirm('Clients in ' + used.map(s => s.name).join(', ') + ' move to the step before it.', { title: 'Remove ' + (gone.length === 1 ? gone[0].name : gone.length + ' steps') + '?', danger: true, ok: 'Remove' })) return;
-    $('st-save').disabled = true;
-    try {
-      for (let i = 0; i < draft.length; i++) { const s = draft[i], body = { name: s.name.trim(), sort_order: i + 1, client_visible: s.client_visible }, old = stages.find(x => x.id === s.id); if (!old) s.id = (await ENT.sb('enterprise_workflow_stages', { method: 'POST', prefer: 'return=representation', body: Object.assign({ workspace_id: W, key: null }, body) }))[0].id; else if (old.name !== body.name || old.sort_order !== body.sort_order || old.client_visible !== body.client_visible) await ENT.sb('enterprise_workflow_stages?id=eq.' + s.id, { method: 'PATCH', body }); }
-      for (const s of gone) { const before = stages.slice(0, stages.indexOf(s)).reverse().find(x => !gone.includes(x)) || draft[0]; if (used.includes(s)) await ENT.sb('enterprise_projects?workspace_id=eq.' + W + '&stage_id=eq.' + s.id, { method: 'PATCH', body: { stage_id: before.id } }); await ENT.sb('enterprise_workflow_stages?id=eq.' + s.id, { method: 'DELETE' }); }
-      shut(); await load(); ENT.toast('Steps saved', 'ok');
-    } catch (e) { ENT.toast('Could not save the steps: ' + e.message, 'err'); load(); } $('st-save').disabled = false;
-  };
   load();
 })();
 </script>
