@@ -483,6 +483,13 @@
       updateAudienceCount();
     }
 
+    // Notifications are private to each user, so this page sends the admin's own login.
+    async function adminAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) throw new Error('Your session has ended. Please sign in again.');
+      return `Bearer ${session.access_token}`;
+    }
+
     // --- FETCH USERS ---
     async function fetchAdminData() {
       try {
@@ -560,7 +567,7 @@
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` },
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': await adminAuth() },
           body: JSON.stringify(payload)
         });
 
@@ -592,8 +599,9 @@
 
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/notifications?select=*&order=created_at.desc`, {
-          headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': await adminAuth() }
         });
+        if (!res.ok) throw new Error('Could not load notifications');
         const data = await res.json();
 
         if (data.length === 0) {
@@ -647,7 +655,7 @@
           const batch = ids.slice(i, i + batchSize);
           const res = await fetch(`${SUPABASE_URL}/rest/v1/notifications?id=in.(${batch.join(',')})`, {
             method: 'DELETE',
-            headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+            headers: { 'apikey': SUPABASE_KEY, 'Authorization': await adminAuth() }
           });
           if (!res.ok) throw new Error("Failed to delete records from the database");
         }
