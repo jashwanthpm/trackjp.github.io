@@ -371,18 +371,17 @@
     const b = ctx.ws.bank_details || {}, ro = isAdmin ? '' : ' disabled', f = (i, l, v, extra) => '<div><label class="e-label" for="' + i + '">' + l + '</label><input id="' + i + '" class="e-input" value="' + esc(v) + '"' + (extra || '') + ro + '></div>';
     modal('<p class="text-sm font-bold text-white">Invoice settings</p><p class="e-sub mb-4">' + (isAdmin ? 'Shown on every invoice you send.' : 'Only owners and admins can change these.') + '</p><div class="space-y-3" style="max-height:62vh;overflow:auto;padding:2px">' +
       '<div class="grid grid-cols-2 gap-3">' + f('s-prefix', 'Invoice prefix', ctx.ws.invoice_prefix, ' maxlength="8"') + f('s-gstin', 'GSTIN', ctx.ws.gstin || '', ' maxlength="15"') + '</div>' +
-      '<div class="grid grid-cols-2 gap-3">' + f('s-phone', 'Phone', ctx.ws.phone || '', ' maxlength="30"') + f('s-email', 'Email', ctx.ws.email || '', ' maxlength="160"') + '</div>' + f('s-logo', 'Logo link (https)', ctx.ws.logo_url || '', ' maxlength="300"') +
+      '<div class="grid grid-cols-2 gap-3">' + f('s-phone', 'Phone', ctx.ws.phone || '', ' maxlength="30"') + f('s-email', 'Email', ctx.ws.email || '', ' maxlength="160"') + '</div>' +
       '<div><label class="e-label" for="s-addr">Address</label><textarea id="s-addr" class="e-textarea" maxlength="400"' + ro + '>' + esc(ctx.ws.address || '') + '</textarea></div>' +
       '<div class="e-label" style="margin-top:6px">Payment details</div><div class="grid grid-cols-2 gap-3">' + f('s-an', 'Account name', b.account_name || '') + f('s-ac', 'Account number', b.account_number || '') + f('s-ifsc', 'IFSC', b.ifsc || '', ' maxlength="11"') + f('s-bank', 'Bank & branch', b.bank || '') + '</div>' + f('s-upi', 'UPI ID', b.upi || '', ' placeholder="name@bank"') +
       '<div><label class="e-label" for="s-terms">Default terms</label><textarea id="s-terms" class="e-textarea" maxlength="1500"' + ro + '>' + esc(ctx.ws.invoice_terms || '') + '</textarea></div></div>' +
       '<div class="flex justify-end gap-2 mt-4"><button class="e-btn" id="s-cancel">' + (isAdmin ? 'Cancel' : 'Close') + '</button>' + (isAdmin ? '<button class="e-btn primary" id="s-save">Save</button>' : '') + '</div>');
     $('s-cancel').onclick = closeModal; if (!isAdmin) return;
     $('s-save').onclick = async () => {
-      const g = id => $(id).value.trim(), gst = g('s-gstin').toUpperCase(), logo = g('s-logo'), prefix = g('s-prefix').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', upi = g('s-upi');
+      const g = id => $(id).value.trim(), gst = g('s-gstin').toUpperCase(), prefix = g('s-prefix').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', upi = g('s-upi');
       if (gst && !/^[0-9A-Z]{15}$/.test(gst)) return ENT.toast('GSTIN should be 15 letters and digits', 'err');
-      if (logo && !/^https:\/\//.test(logo)) return ENT.toast('The logo link must start with https://', 'err');
       if (upi && !/^[\w.\-]{2,256}@[\w.\-]{2,64}$/.test(upi)) return ENT.toast('UPI ID should look like name@bank', 'err');
-      const body = { invoice_prefix: prefix, gstin: gst || null, phone: g('s-phone') || null, email: g('s-email') || null, logo_url: logo || null, address: g('s-addr') || null, invoice_terms: g('s-terms') || null, bank_details: { account_name: g('s-an'), account_number: g('s-ac'), ifsc: g('s-ifsc').toUpperCase(), bank: g('s-bank'), upi } };
+      const body = { invoice_prefix: prefix, gstin: gst || null, phone: g('s-phone') || null, email: g('s-email') || null, address: g('s-addr') || null, invoice_terms: g('s-terms') || null, bank_details: { account_name: g('s-an'), account_number: g('s-ac'), ifsc: g('s-ifsc').toUpperCase(), bank: g('s-bank'), upi } };
       try { await ENT.sb('enterprise_workspaces?id=eq.' + W, { method: 'PATCH', body }); Object.assign(ctx.ws, body); closeModal(); ENT.toast('Invoice settings saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); }
     };
   }
