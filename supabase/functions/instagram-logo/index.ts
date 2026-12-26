@@ -5,7 +5,7 @@
 // storage, so it keeps working when Instagram's link runs out.
 // An uploaded logo is never replaced unless the person asks for it ("force").
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { cleanHandle, findPicture } from "./picture.ts";
+import { cleanHandle, findEmbedPicture, findPicture } from "./picture.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -40,9 +40,20 @@ Deno.serve(async (req) => {
     const base = URL_ + "/storage/v1/object/public/company-logos/";
     if (old && !input.force && !old.startsWith(base + id + "/ig-")) return json({ logo_url: old, reason: "has_logo" });
 
-    const page = await fetch("https://www.instagram.com/" + handle + "/", { headers: AGENT, signal: AbortSignal.timeout(10000) });
-    const link = page.ok ? findPicture(await page.text(), handle) : null;
-    if (!link) { console.log("no picture", page.status); return json({ logo_url: null, reason: "not_found" }); }
+    // The embed page first, then the normal link preview.
+    let link: string | null = null;
+    for (const [path, find] of [["embed/", findEmbedPicture], ["", findPicture]] as const) {
+      try {
+        const page = await fetch("https://www.instagram.com/" + handle + "/" + path, { headers: AGENT, signal: AbortSignal.timeout(10000) });
+        const html = await page.text();
+        link = page.ok ? find(html, handle) : null;
+        console.log(path || "profile", link ? "picture found" : "no picture", page.status, new URL(page.url).pathname.startsWith("/accounts/") ? "login page" : "", html.length);
+      } catch (e) {
+        console.log(path || "profile", "no answer", (e as Error).message);
+      }
+      if (link) break;
+    }
+    if (!link) return json({ logo_url: null, reason: "not_found" });
 
     const pic = await fetch(link, { headers: AGENT, signal: AbortSignal.timeout(10000), redirect: "error" });
     const type = (pic.headers.get("content-type") ?? "").split(";")[0];

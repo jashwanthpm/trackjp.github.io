@@ -1249,3 +1249,8 @@ test('company logo: only a real profile picture from the right account is used',
   for (const bad of ['http://scontent.cdninstagram.com/a.jpg', 'https://evil.example/a.jpg', 'https://cdninstagram.com.evil.example/a.jpg', 'https://scontent.cdninstagram.com/44884218_345707102882519_2446069589734326272_n.jpg', 'x']) assert.equal(findPicture(pg_('A (@acme)', bad), 'acme'), null, bad);
   assert.equal(cleanHandle('Acme.W'), 'acme.w'); assert.equal(cleanHandle('../x'), '');
 });
+
+test('company logo: the embed page gives the picture of the account itself, not of someone tagged in a post', async () => {
+  const { findEmbedPicture } = await import(require('url').pathToFileURL(path.join(ROOT, 'supabase/functions/instagram-logo/picture.ts')).href), at = n => 'https://scontent-iad3-1.cdninstagram.com/v/' + n + '.jpg?a=1&b="2"', page = (username, pic) => '<script>[{"isProfileEmbed":true,"contextJSON":' + JSON.stringify(JSON.stringify({ context: { username, profile_pic_url: pic, graphql_media: [{ owner: { username: 'other', profile_pic_url: at('other') } }] } })) + '}]</script>';
+  assert.equal(findEmbedPicture(page('Acme', at('own')), 'acme'), new URL(at('own')).href); assert.equal(findEmbedPicture(page('other', at('own')), 'acme'), null); assert.equal(findEmbedPicture(page('acme', 'https://evil.example/a.jpg'), 'acme'), null); assert.equal(findEmbedPicture(page('acme', null), 'acme'), null); assert.equal(findEmbedPicture('<html>"contextJSON":"{bad"</html>', 'acme'), null); assert.equal(findEmbedPicture('', 'acme'), null);
+});
