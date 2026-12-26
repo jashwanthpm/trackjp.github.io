@@ -1232,6 +1232,42 @@ test('data: accounts can look but not change, and shooters cannot open it', asyn
   const e = await pg('data.html', SHT); await until(() => /does not have access/.test(e.d.body.textContent));
 });
 
+/* ======================= Hard drives and equipment ======================= */
+const gsave = p => p.d.querySelector('.gd-form').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })), gopen = p => !!p.$('gd') && p.$('gd').classList.contains('open');
+test('data: with no shoots and no drives the page shows an example and how to start', async () => {
+  const db = crewDb(), T = db.tables; T.enterprise_events.length = 0; const p = await pg('data.html', { db }), d = p.d; await until(() => d.querySelectorAll('.gd-demo').length === 2);
+  assert.match(p.$('main').textContent, /Example.*Priya and Karthik wedding.*2 of 3 saved.*Not collected yet/s); assert.ok(p.$('main').querySelector('[inert] .sh')); assert.ok(p.$('main').querySelector('[data-page="shoots.html?new=1"]')); assert.match(p.$('drv').textContent, /Travel SSD/); assert.equal(p.$('at').style.display, 'none', 'example drives are not real choices');
+  T.enterprise_events.push(crewEv('evn', 'Next Wedding', day(5))); const u = await pg('data.html', { db }); await until(() => /Coming up:.*Next Wedding/s.test(u.$('main').textContent)); assert.deepEqual(p.errors.concat(u.errors), []);
+  const f = await pg('data.html', Object.assign({}, FIN, { db: Object.assign(crewDb()) })); await until(() => f.d.querySelector('.gd-demo')); assert.equal(f.d.querySelector('[data-newdrive]'), null, 'accounts cannot add');
+});
+test('data: add a drive, see what is on it, rename it, give it out and get it back', async () => {
+  const db = flowDb(), T = db.tables, E = T.enterprise_equipment; T.enterprise_data_records.push({ id: 'r1', workspace_id: 'w1', event_id: 'ev3', assignment_id: 'a2', who: 'Lee', place: 'disk 1', size: '500 GB', backup: 'NAS' }, { id: 'r2', workspace_id: 'w1', event_id: 'ev3', assignment_id: 'a3', who: 'Sam', place: 'Google Drive' });
+  const p = await pg('data.html', { db }), d = p.d; await until(() => d.querySelector('#drv [data-newdrive]')); p.click(d.querySelector('[data-newdrive]')); assert.ok(gopen(p)); gsave(p); assert.ok(toasts(p).some(t => /Write a name/.test(t)));
+  p.$('g-name').value = '<i>Disk 1</i>'; p.$('g-cap').value = 'big'; gsave(p); assert.ok(toasts(p).some(t => /like 2 TB/.test(t))); p.$('g-name').value = 'Disk 1'; p.click(d.querySelector('[data-fill="g-cap"][data-v="2 TB"]')); gsave(p); await until(() => !d.querySelector('#drv .gd-demo')); assert.equal(E[0].capacity_gb, 2000); assert.equal(E[0].kind, 'drive');
+  const c = () => d.querySelector('.gd-d').textContent; assert.match(c(), /1\.5 TB free/); assert.match(c(), /1 shoot/); assert.deepEqual([...d.querySelectorAll('.more [data-newdrive]')].map(b => b.dataset.newdrive), ['NAS'], 'places that are not drives are not offered');
+  p.click(d.querySelector('.more [data-newdrive="NAS"]')); assert.equal(p.$('g-name').value, 'NAS'); p.$('g-name').value = 'DISK 1'; gsave(p); await until(() => toasts(p).some(t => /already have a drive/.test(t))); p.click(d.querySelector('#gd [data-x]')); assert.ok(!gopen(p));
+  p.click(d.querySelector('[data-drive="Disk 1"]')); assert.equal(p.$('at').value, 'Disk 1'); assert.equal(d.querySelectorAll('[data-rec]').length, 1); p.click(d.querySelector('[data-drive="Disk 1"]')); assert.equal(p.$('at').value, '');
+  p.click(d.querySelector('[data-gear]')); p.$('g-name').value = 'Red disk'; p.$('g-used').value = '3 TB'; gsave(p); assert.ok(toasts(p).some(t => /more than the size/.test(t))); p.$('g-used').value = '1.9 TB'; gsave(p); await until(() => /Red disk/.test(c())); assert.equal(T.enterprise_data_records[0].place, 'Red disk'); assert.match(c(), /100 GB free/); assert.match(c(), /1 shoot/);
+  p.click(d.querySelector('[data-give]')); gsave(p); assert.ok(toasts(p).some(t => /who is taking/.test(t))); p.click(d.querySelector('[data-fill="g-who"]')); const who = p.$('g-who').value; p.$('g-due').value = day(3); gsave(p); await until(() => c().includes('With ' + who)); assert.match(c(), /back by/);
+  p.click(d.querySelector('[data-back]')); await until(() => /In the studio/.test(c())); assert.equal(T.enterprise_equipment_moves.length, 2); p.click(d.querySelector('[data-gear]')); await until(() => /Given to.*|Came back/.test((p.$('g-hist') || {}).textContent)); assert.deepEqual(p.errors, []);
+});
+test('equipment: example first, then add, sort by kind, search, stickers and delete', async () => {
+  const db = crewDb(), T = db.tables, E = T.enterprise_equipment, p = await pg('equipment.html', { db }), d = p.d; await until(() => d.querySelector('.gd-demo [data-new]')); assert.ok(p.$('bar').classList.contains('hidden')); assert.equal(d.querySelectorAll('[inert] .gd-c').length, 6);
+  p.click(d.querySelector('.gd-demo [data-new]')); const on = () => p.$('g-kind').querySelector('.on').dataset.kind; for (const [n, k] of [['Canon R5', 'camera'], ['Sigma 85mm', 'lens'], ['Samsung T7 SSD', 'drive'], ['SD card 128', 'card'], ['DJI Air 3', 'drone'], ['Godox light stand', 'support'], ['NP-FZ100', 'battery'], ['Table', 'other']]) { p.type(p.$('g-name'), n); assert.equal(on(), k, n); }
+  p.click(d.querySelector('[data-kind="bag"]')); p.type(p.$('g-name'), 'Canon <b>R5</b>'); assert.equal(on(), 'bag', 'a kind you chose stays'); p.click(d.querySelector('[data-kind="camera"]')); p.$('g-serial').value = '77'; p.$('g-place').value = 'Shelf 2'; gsave(p); await until(() => !d.querySelector('.gd-demo')); assert.equal(E[0].capacity_gb, null); assert.match(d.querySelector('[data-item]').textContent, /Canon <b>R5<\/b>.*SN 77.*Shelf 2/s);
+  E.push({ id: 'z1', workspace_id: 'w1', kind: 'drive', name: 'Disk 1', tag: 'ABC234', capacity_gb: 1000, status: 'ok' }, { id: 'z2', workspace_id: 'w1', kind: 'lens', name: 'Old lens', tag: 'ABC235', status: 'ok', holder: 'Sam', due_back: day(-2), held_since: iso(-9) });
+  const q = await pg('equipment.html', { db, search: '?tag=abc234' }); await until(() => gopen(q)); assert.equal(q.$('g-name').value, 'Disk 1', 'a scanned sticker opens the item'); assert.equal(q.d.querySelectorAll('[data-item]').length, 1); q.click(q.d.querySelector('#gd [data-x]')); q.type(q.$('q'), ''); await until(() => q.d.querySelectorAll('[data-item]').length === 3); assert.match(q.d.querySelector('[data-item]').textContent, /Old lens.*was due/s, 'late ones first');
+  q.click(q.d.querySelector('[data-tab="out"]')); assert.equal(q.d.querySelectorAll('[data-item]').length, 1); q.click(q.d.querySelector('[data-tab="all"]')); q.type(q.$('kd'), 'drive'); assert.equal(q.d.querySelectorAll('[data-item]').length, 1); q.click(q.$('csv')); assert.equal(q.blobs.length, 1);
+  q.w.eval(fs.readFileSync(path.join(ROOT, 'enterprise/assets/qrcode.js'), 'utf8')); let printed = 0; q.w.print = () => printed++; q.click(q.d.querySelector('[data-qr="z1"]')); await until(() => q.d.querySelector('.gd-pv svg')); gsave(q); assert.equal(printed, 1); assert.match(q.$('gd-print').textContent, /ABC234.*Disk 1.*Acme Weddings/s);
+  q.click(q.d.querySelector('#gd [data-x]')); q.click(q.d.querySelector('[data-gear="z1"]')); q.click(q.d.querySelector('[data-del]')); await confirmYes(q); await until(() => E.length === 2); assert.deepEqual(p.errors.concat(q.errors), []);
+  const x = await pg('equipment.html', { db, search: '?tag=NOPE22' }); await until(() => toasts(x).some(t => /another company/.test(t)));
+});
+test('equipment: accounts can look but not change, and shooters cannot open it', async () => {
+  const db = crewDb(); db.tables.enterprise_equipment.push({ id: 'z1', workspace_id: 'w1', kind: 'camera', name: 'R5', tag: 'ABC234', status: 'ok' });
+  const p = await pg('equipment.html', Object.assign({}, FIN, { db })); await until(() => p.d.querySelector('[data-item]')); assert.equal(p.d.querySelector('[data-give],[data-gear]'), null); assert.ok(p.$('add').classList.contains('hidden'));
+  const e = await pg('equipment.html', SHT); await until(() => /does not have access/.test(e.d.body.textContent));
+});
+
 /* ======================= Company logo ======================= */
 test('company logo: kept in the company’s own folder, and removed when it is no longer used', async () => {
   const db = crewDb(), w = db.tables.enterprise_workspaces[0], p = await pg('account.html', { db }), d = p.d; await until(() => p.$('lg-up')); assert.equal(p.$('lg-rm'), null); assert.equal(p.$('logo_url'), null, 'the logo link is not shown');

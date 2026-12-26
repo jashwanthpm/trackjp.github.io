@@ -10,7 +10,8 @@
   <style>
     .pg{padding:32px;max-width:1240px;margin:0 auto}@media(max-width:760px){.pg{padding:16px 14px 40px}}
     #dr{overflow:hidden}#f{display:flex;flex-direction:column;max-height:calc(100vh - 42px);max-height:calc(100dvh - 42px)}#f .fl{overflow-y:auto;flex:1;min-height:0}
-    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}.bar .e-input{flex:0 1 280px;width:auto;min-width:0}.bar .e-select{width:auto;max-width:240px}
+    .h2{font-size:15px;font-weight:800;color:#fff}#drv{margin:22px 0 30px}#drv.hidden{display:none}#drv .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.more{margin-top:12px;font-size:12.5px;color:#a3a3a3;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.up{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#a3a3a3;margin:0 2px 14px}.up b{color:#fff;font-weight:700}
+    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 18px}.bar .e-input{flex:0 1 280px;width:auto;min-width:0}.bar .e-select{width:auto;max-width:240px}
     .sh{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:14px;overflow:hidden}.sh header{display:flex;align-items:center;gap:14px;padding:14px 16px}.dt{width:46px;flex-shrink:0;text-align:center;color:#8a8a8a;font-size:11.5px;font-weight:600;line-height:1.2}.dt b{display:block;font-size:20px;color:#fff;font-weight:800}
     .sh h2{font-size:15px;font-weight:800;color:#fff;margin:0;overflow-wrap:anywhere}.sh h2 button{all:unset;cursor:pointer}.sh h2 button:hover{color:var(--gold2)}.sh h2 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}.sum{font-size:12.5px;font-weight:700;color:#8a8a8a;white-space:nowrap}.sum.ok{color:var(--ok)}.sum.wait{color:var(--gold2)}
     .r{display:grid;grid-template-columns:minmax(150px,1fr) minmax(200px,1.7fr) minmax(130px,1fr) 84px;gap:16px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13px}.r .pp{display:flex;align-items:center;gap:11px;min-width:0}.r b{color:#fff;font-weight:700;overflow-wrap:anywhere}.r small{display:block;font-size:12px;color:#8a8a8a;overflow-wrap:anywhere;margin-top:1px}
@@ -23,41 +24,65 @@
 <body class="ent">
 <div class="pg" id="pg">
   <h1 class="e-h1">Data Collection</h1><p class="e-sub mt-1">Whose photos and videos have come in after each shoot, and where they are kept.</p>
+  <section id="drv"></section>
+  <h2 class="h2" id="sh-h">Shoots</h2>
   <div class="bar"><div class="e-seg" id="tabs" role="group" aria-label="Show"></div><input id="q" class="e-input" placeholder="Search client, shooter or disk" aria-label="Search"><select id="at" class="e-select" aria-label="Where it is saved"></select><button class="e-btn hidden" id="all">Show every shoot</button></div>
   <div id="main"><div class="e-card e-skel" style="height:280px"></div></div>
 </div>
 <div id="ov" class="e-overlay"></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Where the data is saved"></aside>
-<script src="assets/ent.js?v=11"></script>
+<script src="assets/ent.js?v=12"></script><script src="assets/gear.js?v=1"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc, ctx = await ENT.init();
   if (!ENT.can(ctx.role, 'data')) { document.body.innerHTML = '<div class="e-empty" style="padding:4rem"><i class="ti ti-lock"></i>Your role does not have access to this page.</div>'; return; }
   const W = ctx.ws.id, edit = ENT.can(ctx.role, 'shootsEdit'), today = ENT.todayStr(), P = new URLSearchParams(location.search), KINDS = ['Photos', 'Videos', 'Drone', 'Audio'];
-  let shoots = [], asg = [], crew = [], clients = [], recs = [], tab = 'all', q = '', at = '', only = P.get('shoot') || '', form = null, back = null;
+  let shoots = [], asg = [], crew = [], clients = [], recs = [], drives = [], every = false, tab = 'all', q = '', at = '', only = P.get('shoot') || '', form = null, back = null;
 
   async function load() {
     const w = '?workspace_id=eq.' + W + '&select=';
     try {
-      [shoots, asg, crew, clients, recs] = (await Promise.all([ENT.sb('enterprise_events' + w + 'id,title,event_type,event_date,end_date,location,status,client_id,project_id&order=event_date.desc&limit=1000'), ENT.sb('enterprise_shoot_assignments' + w + 'id,shoot_id,crew_id,assignment_role,status,data_received_at&order=created_at.desc&limit=1000'), ENT.sb('enterprise_crew' + w + 'id,name'), ENT.sb('enterprise_clients' + w + 'id,name'), ENT.sb('enterprise_data_records' + w + '*&order=created_at.asc&limit=1000')])).map(x => x || []);
-      draw();
+      [shoots, asg, crew, clients, recs, drives] = (await Promise.all([ENT.sb('enterprise_events' + w + 'id,title,event_type,event_date,end_date,location,status,client_id,project_id&order=event_date.desc&limit=1000'), ENT.sb('enterprise_shoot_assignments' + w + 'id,shoot_id,crew_id,assignment_role,status,data_received_at&order=created_at.desc&limit=1000'), ENT.sb('enterprise_crew' + w + 'id,name,active'), ENT.sb('enterprise_clients' + w + 'id,name'), ENT.sb('enterprise_data_records' + w + '*&order=created_at.asc&limit=1000'), GEAR.load(W)])).map(x => x || []);
+      drives = drives.filter(d => d.kind === 'drive').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); draw();
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load the data list: ' + esc(e.message) + '</div>'; }
   }
   const who = a => (crew.find(c => c.id === a.crew_id) || {}).name || 'Shooter', client = s => (clients.find(c => c.id === s.client_id) || {}).name || '', of = s => recs.filter(r => r.event_id === s.id);
   const missing = s => asg.filter(a => a.shoot_id === s.id && a.status !== 'declined' && !recs.some(r => r.assignment_id === a.id));
   const waits = s => s.status !== 'delivered' && (missing(s).length > 0 || !of(s).length), same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
-  const places = () => { const m = new Map(); recs.forEach(r => [r.place, r.backup].forEach(x => { x = (x || '').trim(); if (x) { const k = x.toLowerCase(), o = m.get(k) || { name: x, n: 0 }; o.n++; m.set(k, o); } })); return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)); };
+  const places = () => { const m = new Map(drives.filter(d => d.status === 'ok').map(d => [d.name.trim().toLowerCase(), { name: d.name, n: 0 }])); recs.forEach(r => [r.place, r.backup].forEach(x => { x = (x || '').trim(); if (x) { const k = x.toLowerCase(), o = m.get(k) || { name: x, n: 0 }; o.n++; m.set(k, o); } })); return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)); };
 
+  // The drives the company owns, and what is on each.
+  function drawDrives() {
+    const lim = window.innerWidth < 640 ? 3 : 6, list = every ? drives : drives.slice(0, lim), add = edit ? '<button class="e-btn primary" data-newdrive><i class="ti ti-plus"></i> Add hard drive</button>' : '';
+    const other = edit && drives.length ? places().filter(p => !drives.some(d => same(d.name, p.name)) && !/google|dropbox|cloud|computer|online|onedrive/i.test(p.name)).slice(0, 6) : [];
+    $('drv').classList.toggle('hidden', !!only);
+    $('drv').innerHTML = '<div class="hd"><h2 class="h2">Hard drives</h2>' + (drives.length ? add : '') + '</div>' + (drives.length
+      ? '<div class="gd-grid">' + list.map(d => GEAR.driveCard(d, recs, edit, same(d.name, at))).join('') + '</div>' + (drives.length > lim ? '<div class="more"><button class="e-btn" data-every>' + (every ? 'Show fewer' : 'Show all ' + drives.length + ' drives') + '</button></div>' : '') + (other.length ? '<div class="more">Written on your shoots, not in this list: ' + other.map(p => '<button class="e-btn sm" data-newdrive="' + esc(p.name) + '"><i class="ti ti-plus"></i> ' + esc(p.name) + '</button>').join('') + '</div>' : '')
+      : GEAR.demo('<div class="gd-grid">' + GEAR.DEMO.drives.map(d => GEAR.driveCard(d, GEAR.DEMO.recs, true)).join('') + '</div>', 'database', 'Add the hard drives you have', 'You will see how full each one is, which shoots are on it and who has it now.', add));
+  }
+  // Until the first shoot day, the page shows what a shoot will look like.
+  function example() {
+    const keep = [asg, crew, clients, recs], d = ENT.addDays(today, -2), a = (id, crew_id, r) => ({ id, shoot_id: 'x', crew_id, assignment_role: r, status: 'confirmed' });
+    asg = [a('x1', 'k1', 'Candid photo'), a('x2', 'k2', 'Wedding film'), a('x3', 'k3', 'Drone')]; crew = [{ id: 'k1', name: 'Arjun Menon' }, { id: 'k2', name: 'Meera Pillai' }, { id: 'k3', name: 'Rahul Das' }]; clients = [];
+    recs = [{ id: 'r1', event_id: 'x', assignment_id: 'x1', who: 'Arjun Menon', kind: 'Photos', place: 'Disk 1', folder: '2026 / Priya wedding / Photos', backup: 'Backup disk', size: '120 GB' }, { id: 'r2', event_id: 'x', assignment_id: 'x2', who: 'Meera Pillai', kind: 'Videos, Audio', place: 'Travel SSD', folder: '2026 / Priya wedding / Film', size: '340 GB' }];
+    const h = card({ id: 'x', title: 'Priya and Karthik wedding', event_date: d, location: 'Taj, Kochi', status: 'shot' }, recs, missing({ id: 'x' })); [asg, crew, clients, recs] = keep; return h;
+  }
   function draw() {
     const base = shoots.filter(s => of(s).length || (s.status !== 'cancelled' && s.event_date <= today)), n = { all: base.length, wait: base.filter(waits).length, ok: base.filter(s => of(s).length && !missing(s).length).length }, pls = places();
     if (at && !pls.some(p => same(p.name, at))) at = '';
     $('tabs').innerHTML = [['all', 'All shoots'], ['wait', 'To collect'], ['ok', 'All saved']].map(x => '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + (n[x[0]] ? '<small>' + n[x[0]] + '</small>' : '') + '</button>').join('');
-    $('at').innerHTML = '<option value="">Every disk and place</option>' + pls.map(p => '<option' + (same(p.name, at) ? ' selected' : '') + ' value="' + esc(p.name) + '">' + esc(p.name) + ' (' + p.n + ')</option>').join(''); $('at').style.display = pls.length ? '' : 'none'; $('all').classList.toggle('hidden', !only);
+    $('at').innerHTML = '<option value="">Every disk and place</option>' + pls.map(p => '<option' + (same(p.name, at) ? ' selected' : '') + ' value="' + esc(p.name) + '">' + esc(p.name) + (p.n ? ' (' + p.n + ')' : '') + '</option>').join(''); $('at').style.display = pls.length ? '' : 'none'; $('all').classList.toggle('hidden', !only);
     const has = (...x) => x.join(' ').toLowerCase().includes(q.trim().toLowerCase()), out = [];
     base.filter(s => (!only || s.id === only) && (tab === 'all' || (tab === 'wait' ? waits(s) : of(s).length && !missing(s).length))).forEach(s => {
       const head = has(s.title, client(s), s.event_type || '', s.location || ''), R = of(s).filter(r => (!at || same(r.place, at) || same(r.backup, at)) && (head || has(r.who, r.place, r.backup || '', r.folder || '', r.kind || '', r.note || ''))), X = at ? [] : missing(s).filter(a => head || has(who(a)));
       if (R.length || X.length || (!at && head)) out.push(card(s, R, X));
     });
-    $('main').innerHTML = out.join('') || '<div class="e-card e-empty"><i class="ti ti-device-sd-card"></i>' + (q || at ? 'Nothing matches. Try another name or disk.' : tab === 'wait' ? 'Nothing to collect. Every shoot has its data written down.' : tab === 'ok' ? 'No shoot has all its data written down yet.' : 'Nothing here yet. A shoot appears on its shoot day, so you can note where its data is kept.') + '</div>';
+    drawDrives();
+    if (!base.length) {
+      const next = shoots.filter(s => s.status !== 'cancelled' && s.event_date > today).reverse(), can = ENT.can(ctx.role, 'shootsEdit');
+      $('main').innerHTML = (next.length ? '<div class="up"><span>Coming up:</span>' + next.slice(0, 3).map(s => '<span><b>' + esc(s.title) + '</b>, ' + ENT.dayShort(s.event_date) + '</span>').join('') + '</div>' : '') +
+        GEAR.demo(example(), 'camera', next.length ? 'Your shoots appear here on their shoot day' : 'Your shoots will appear here', 'Each shooter gets a line, so you can write which drive their photos and videos are on.', next.length ? '<button class="e-btn" data-page="shoots.html">See shoots</button>' : can ? '<button class="e-btn" data-page="shoots.html?new=1"><i class="ti ti-plus"></i> Add a shoot</button>' : ''); return;
+    }
+    $('main').innerHTML = out.join('') || '<div class="e-card e-empty"><i class="ti ti-device-sd-card"></i>' + (at && !q && !recs.some(r => same(r.place, at) || same(r.backup, at)) ? 'No shoot is saved on ' + esc(at) + ' yet.' : q || at ? 'Nothing matches. Try another name or disk.' : tab === 'wait' ? 'Nothing to collect. Every shoot has its data written down.' : tab === 'ok' ? 'No shoot has all its data written down yet.' : 'This shoot has nothing to collect yet.') + '</div>';
   }
   function card(s, R, X) {
     const d = new Date(s.event_date + 'T12:00:00'), t = asg.filter(a => a.shoot_id === s.id && a.status !== 'declined').length, m = missing(s).length, c = client(s), all = of(s).length;
@@ -74,7 +99,7 @@
 
   /* ---------- the form ---------- */
   function open(s, a, r) {
-    back = document.activeElement; form = { s, r, kinds: ((r && r.kind) || '').split(', ').filter(Boolean) }; const t = asg.filter(x => x.shoot_id === s.id && x.status !== 'declined'), cur = r ? r.assignment_id || '' : a ? a.id : t.length ? (missing(s)[0] || t[0]).id : '', v = k => esc((r && r[k]) || ''), pl = places().slice(0, 6), quick = f => pl.length ? '<div class="pk u">' + pl.map(p => '<button type="button" data-use="' + f + '" data-v="' + esc(p.name) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '';
+    back = document.activeElement; form = { s, r, kinds: ((r && r.kind) || '').split(', ').filter(Boolean) }; const t = asg.filter(x => x.shoot_id === s.id && x.status !== 'declined'), cur = r ? r.assignment_id || '' : a ? a.id : t.length ? (missing(s)[0] || t[0]).id : '', v = k => esc((r && r[k]) || ''), pl = places().slice(0, 8), quick = f => pl.length ? '<div class="pk u">' + pl.map(p => '<button type="button" data-use="' + f + '" data-v="' + esc(p.name) + '">' + esc(p.name) + '</button>').join('') + '</div>' : '';
     $('dr').innerHTML = '<form id="f"><div class="flex items-start justify-between gap-3 p-5 border-b border-[#1a1a1a]"><div class="min-w-0"><h2 class="text-[16px] font-extrabold text-white">Where is the data saved?</h2><p class="e-sub mt-1">' + esc(s.title) + ' · ' + ENT.dayShort(s.event_date) + '</p></div><button type="button" class="ib" data-x aria-label="Close"><i class="ti ti-x"></i></button></div><div class="fl">' +
       '<div><label class="l" for="f-who">Whose data</label>' + (t.length ? '<select id="f-who" class="e-select">' + t.map(x => '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(who(x) + (x.assignment_role ? ' (' + x.assignment_role + ')' : '')) + '</option>').join('') + '<option value=""' + (cur ? '' : ' selected') + '>Someone else</option></select>' : '') + '<input id="f-name" class="e-input' + (t.length ? ' mt-2' : '') + (cur ? ' hidden' : '') + '" maxlength="80" placeholder="Their name" aria-label="Their name" value="' + (r && !r.assignment_id ? v('who') : '') + '"></div>' +
       '<div><span class="l">What came in</span><div class="pk" id="f-kind">' + KINDS.concat(form.kinds.filter(k => !KINDS.includes(k))).map(k => '<button type="button" data-kind="' + esc(k) + '" class="' + (form.kinds.includes(k) ? 'on' : '') + '" aria-pressed="' + form.kinds.includes(k) + '">' + esc(k) + '</button>').join('') + '</div></div>' +
@@ -105,7 +130,11 @@
     catch (x) { if ($('f-ok')) $('f-ok').disabled = false; ENT.toast('Could not save: ' + x.message, 'err'); }
   });
 
-  $('main').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, S = id => shoots.find(s => s.id === id);
+  const opts = o => Object.assign({ ws: W, by: ctx.user.id, drive: true, places: drives.map(d => d.place), done: load }, o);
+  $('drv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, D = id => drives.find(x => x.id === id);
+    if ('newdrive' in d) return GEAR.edit(opts({ name: d.newdrive })); if ('every' in d) { every = !every; return drawDrives(); } if (d.gear) return GEAR.edit(opts({ item: D(d.gear) })); if (d.give) return GEAR.give({ item: D(d.give), people: crew.filter(c => c.active !== false).map(c => c.name), done: load }); if (d.back) return GEAR.got(D(d.back), load);
+    if (d.drive) { at = same(at, d.drive) ? '' : d.drive; draw(); if (at && $('sh-h').scrollIntoView) $('sh-h').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  $('main').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.page) return ENT.go(b.dataset.page); const d = b.dataset, S = id => shoots.find(s => s.id === id);
     if (d.open) return ENT.go('workflow.html?id=' + d.open); if (d.add) return open(S(d.add)); if (d.asg) { const a = asg.find(x => x.id === d.asg); return open(S(a.shoot_id), a); } if (d.edit) { const r = recs.find(x => x.id === d.edit); open(S(r.event_id), null, r); } });
   $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; draw(); } }; $('at').onchange = e => { at = e.target.value; draw(); }; $('q').oninput = ENT.debounce(e => { q = e.target.value; draw(); }, 150); $('all').onclick = () => { only = ''; draw(); };
   load();
