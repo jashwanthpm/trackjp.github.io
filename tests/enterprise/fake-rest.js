@@ -172,6 +172,7 @@ function makeDb(seed) {
   db.fetch = async (url, opts) => {
     opts = opts || {}; const u = new URL(url); const hdr = opts.headers || {}; const bearer = (hdr.Authorization || '').replace('Bearer ', '');
     if (u.pathname === '/auth/v1/user') { db.passwordSet = JSON.parse(opts.body).password; return { ok: true, status: 200, text: async () => '{}', json: async () => ({}) }; }
+    if (u.pathname === '/functions/v1/instagram-logo') { const b = JSON.parse(opts.body), w = db.tables.enterprise_workspaces.find(x => x.id === b.workspace_id); (db.igAsked = db.igAsked || []).push([w.instagram, b.force]); const l = db.igPicture || null; if (l) w.logo_url = l; const o = l ? { logo_url: l } : { logo_url: null, reason: 'not_found' }; return { ok: true, status: 200, text: async () => JSON.stringify(o), json: async () => o }; }
     if (u.pathname.startsWith('/storage/v1/object/')) { (db.files = db.files || []).push([opts.method, u.pathname.slice(19)]); return db.noFiles ? { ok: false, status: 400, text: async () => '{"message":"no"}', json: async () => ({ message: 'no' }) } : { ok: true, status: 200, text: async () => '{}', json: async () => ({}) }; }
     const body = opts.body ? JSON.parse(opts.body) : undefined; const method = opts.method || 'GET';
     const reply = (status, data) => { const t = data === undefined || data === null ? '' : JSON.stringify(data); return { ok: status < 400, status, text: async () => t, json: async () => data }; };

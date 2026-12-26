@@ -79,6 +79,12 @@
   }
   async function putLogo(ws, blob) { const n = ws + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + (blob.type === 'image/jpeg' ? '.jpg' : '.png'); await file('POST', n, blob); return LOGOS + n; }
   const dropLogo = url => String(url || '').startsWith(LOGOS) ? file('DELETE', url.slice(LOGOS.length)).catch(() => {}) : Promise.resolve();   // a leftover file does no harm
+  async function instagramLogo(ws, force) {
+    const had = user(); if (had && had.refreshToken && expSoon(had.token)) await refreshSession(had.token);
+    const send = () => fetch(SUPABASE_URL + '/functions/v1/instagram-logo', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (user() || {}).token, 'Content-Type': 'application/json' }, body: JSON.stringify({ workspace_id: ws, force: !!force }) });
+    const used = (user() || {}).token; let r = await send(); if (r.status === 401 && await refreshSession(used)) r = await send();
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new EntError(d.message || 'Request failed (' + r.status + ')', r.status); return d;
+  }
   const rpc = (name, args, o) => sb('rpc/' + name, Object.assign({ method: 'POST', body: args || {} }, o || {}));
   const q = v => encodeURIComponent(v);
   async function setPassword(password) {
@@ -187,5 +193,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  window.ENT = { putLogo, dropLogo, SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack, igHandle, budget, ROLE_NAMES, strip, stripTo };
+  window.ENT = { instagramLogo, putLogo, dropLogo, SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack, igHandle, budget, ROLE_NAMES, strip, stripTo };
 })();

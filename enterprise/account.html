@@ -16,7 +16,7 @@
     .iconin{position:relative}.iconin i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:17px}.iconin .e-input{padding-left:2.4rem}
     .savebar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:16px;border:1px solid #3c3427;background:#110f0a;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}.savebar[hidden]{display:none}
     #crop .st{position:relative;width:260px;height:260px;margin:0 auto;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;background:repeating-conic-gradient(#1b1b1b 0 25%,#121212 0 50%) 0/20px 20px}#crop .st:active{cursor:grabbing}#crop canvas{width:100%;height:100%;display:block}#crop .st:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 200px rgba(0,0,0,.55);border:2px solid var(--gold);pointer-events:none}#crop input[type=range]{width:100%;accent-color:var(--gold);height:28px}
-    .ins summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--gold2);padding:4px 0}.ins ol{margin:8px 0 4px;padding-left:18px;list-style:decimal;font-size:12.5px;color:#a3a3a3;line-height:1.7}
+    .ins summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--gold2);padding:4px 0}
     .hint{font-size:11.5px;color:#8a8a8a;margin-top:5px;line-height:1.5}
     .e-input:disabled,.e-select:disabled,.e-textarea:disabled{opacity:.7;cursor:not-allowed}
   </style>
@@ -28,7 +28,7 @@
   <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
 </div>
 <div id="ov" class="e-overlay"></div><div id="crop" class="e-modal" role="dialog" aria-modal="true" aria-label="Frame your logo" style="width:min(340px,calc(100% - 24px));padding:20px"><h2 class="text-[15px] font-bold text-white">Frame your logo</h2><p class="e-sub mt-1 mb-4">Drag to move it. Zoom until only the logo is in the circle.</p><div class="st"><canvas id="cr-c" width="480" height="480"></canvas></div><div class="flex items-center gap-3 mt-3 mb-4"><i class="ti ti-zoom-out text-[#8a8a8a]"></i><input type="range" id="cr-z" min="0" max="100" step="0.5" aria-label="Zoom"><i class="ti ti-zoom-in text-[#8a8a8a]"></i></div><div class="flex gap-2"><button type="button" class="e-btn flex-1" id="cr-x">Cancel</button><button type="button" class="e-btn primary flex-1" id="cr-ok">Save logo</button></div></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Sample invoice"><div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><h2 class="text-base font-bold text-white">Sample invoice</h2><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="flex-1 overflow-y-auto" id="dr-body"></div></aside>
-<script src="assets/ent.js?v=9"></script>
+<script src="assets/ent.js?v=10"></script>
 <script src="assets/builder.js?v=7"></script>
 <script src="assets/invoice-view.js?v=7"></script>
 <script>
@@ -42,7 +42,7 @@
   const want = new URLSearchParams(location.search).get('tab'); let tab = TABS.some(t => t[0] === want) ? want : TABS[0][0];
   const bankOf = w => Object.assign({ account_name: '', account_number: '', ifsc: '', bank: '', upi: '' }, w.bank_details || {});
   const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', instagram: ws.instagram || '', currency: ws.currency || 'INR', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
-  let v = fresh(), member = null;
+  let v = fresh(), member = null, igBusy = false;
   let rc = { rows: [], margin: 0 }, rc0 = JSON.stringify(rc), crewAvg = [];
   const rcDirty = () => JSON.stringify(rc) !== rc0, dirty = () => JSON.stringify(v) !== JSON.stringify(fresh()) || rcDirty();
 
@@ -54,9 +54,9 @@
 
   const FORM = {
     company: () => card('Company profile', 'What clients see when they open your enquiry form, quotation or invoice.',
-      '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0"><span class="e-label">Your logo</span>' + (isAdmin ? '<div class="flex flex-wrap gap-2"><button type="button" class="e-btn" id="lg-up"><i class="ti ti-photo-up"></i> ' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</button>' + (v.logo_url ? '<button type="button" class="e-btn danger" id="lg-rm">Remove</button>' : '') + '</div><input type="file" id="lg-f" accept="image/*" hidden><p class="hint">Shown on your enquiry form, quotations and invoices.</p>' : '') + '</div></div>' +
-      (isAdmin ? '<details class="ins"><summary>Use my Instagram picture</summary><ol><li>' + (ENT.igHandle(v.instagram) ? '<a class="text-[#dab77e] underline" target="_blank" rel="noopener" href="https://www.instagram.com/' + esc(ENT.igHandle(v.instagram)) + '/">Open your Instagram page</a>' : 'Open your Instagram page') + ' and take a screenshot.</li><li>Press <b class="text-white">' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</b>, choose the screenshot, then zoom until only your logo is inside the circle.</li></ol></details><details class="ins" id="lg-link"><summary>Use a picture link instead</summary><div class="mt-2">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'A public image link that starts with https://') + '</div></details>' : '') +
-      f('name', 'Company name *', 'maxlength="80"') + '<div><label class="e-label" for="instagram">Instagram</label><div class="iconin"><i class="ti ti-brand-instagram"></i><input id="instagram" data-k="instagram" class="e-input" maxlength="80" placeholder="yourstudio" value="' + esc(v.instagram) + '"' + (isAdmin ? '' : ' disabled') + '></div><p class="hint">Your username or a link. Clients get an Instagram button that opens your page.</p></div>' + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
+      '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0"><span class="e-label">Your logo</span>' + (isAdmin ? '<div class="flex flex-wrap gap-2"><button type="button" class="e-btn" id="lg-up"><i class="ti ti-photo-up"></i> ' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</button>' + (ws.instagram && 'instagram' in ws ? '<button type="button" class="e-btn" id="lg-ig"' + (igBusy ? ' disabled' : '') + '><i class="ti ti-brand-instagram"></i> ' + (igBusy ? 'Getting it...' : 'From Instagram') + '</button>' : '') + (v.logo_url ? '<button type="button" class="e-btn danger" id="lg-rm">Remove</button>' : '') + '</div><input type="file" id="lg-f" accept="image/*" hidden><p class="hint">' + (v.logo_url ? 'Shown on your enquiry form, quotations and invoices.' : 'No logo? Add your Instagram below and save. Your profile picture becomes your logo.') + '</p>' : '') + '</div></div>' +
+      (isAdmin ? '<details class="ins" id="lg-link"><summary>Use a picture link instead</summary><div class="mt-2">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'A public image link that starts with https://') + '</div></details>' : '') +
+      f('name', 'Company name *', 'maxlength="80"') + '<div><label class="e-label" for="instagram">Instagram</label><div class="iconin"><i class="ti ti-brand-instagram"></i><input id="instagram" data-k="instagram" class="e-input" maxlength="80" placeholder="yourstudio" value="' + esc(v.instagram) + '"' + (isAdmin ? '' : ' disabled') + '></div><p class="hint">Paste your link or username. Clients get an Instagram button that opens your page.</p></div>' + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
     invoice: () => card('Invoices and tax', 'Used for every new invoice. You can still change terms on a single invoice.',
       two(f('invoice_prefix', 'Invoice prefix', 'maxlength="8" style="text-transform:uppercase"', 'Your next invoice looks like <b class="text-white" id="pfx">' + esc(v.invoice_prefix) + '-0001</b>'),
         '<div><label class="e-label" for="currency">Currency</label><select id="currency" data-k="currency" class="e-select"' + (isAdmin ? '' : ' disabled') + '>' + (CUR.some(c => c[0] === v.currency) ? CUR : CUR.concat([[v.currency, v.currency]])).map(c => '<option value="' + c[0] + '"' + (c[0] === v.currency ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select><p class="hint">Amounts already saved are not converted.</p></div>') +
@@ -132,6 +132,16 @@
       ws.logo_url = url; v.logo_url = url || ''; draw(); ENT.dropLogo(old); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast(url ? 'Logo saved' : 'Logo removed', 'ok'); return true;
     } catch (x) { if (url) ENT.dropLogo(url); ENT.toast('Could not save the logo: ' + x.message, 'err'); return false; }
   }
+  // No logo yet: the Instagram profile picture becomes the logo. "seen" remembers the name already used, so a removed logo stays removed.
+  const seen = 'ent_ig_logo_' + ws.id;
+  async function fromInstagram(asked, quiet) {
+    if (!isAdmin || igBusy || !ws.instagram || (!asked && ws.logo_url && !/\/company-logos\/[^/]+\/ig-/.test(ws.logo_url))) return; igBusy = true; const h = ws.instagram, keepFocus = document.activeElement && document.activeElement.id; const b = $('lg-ig'); if (b) { b.disabled = true; b.lastChild.textContent = ' Getting it...'; }
+    let d = null, err = ''; try { d = await ENT.instagramLogo(ws.id, asked); } catch (x) { err = x.message; } igBusy = false;
+    if (d && d.logo_url) { const same = (ws.logo_url || '') === v.logo_url, fresh_ = d.logo_url !== ws.logo_url; ws.logo_url = d.logo_url; if (same) v.logo_url = d.logo_url; localStorage.setItem(seen, h); if (fresh_) { try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast('Your Instagram picture is now your logo', 'ok'); } }
+    else { sessionStorage.setItem(seen, h); if (!quiet) ENT.toast(err || 'Could not find a picture for @' + h + '. Check the name, or upload a logo.', 'err'); }
+    if (tab === 'company') { draw(); if (keepFocus && $(keepFocus)) $(keepFocus).focus(); }
+  }
+  const tryInstagram = quiet => { if (ws.instagram && localStorage.getItem(seen) !== ws.instagram && sessionStorage.getItem(seen) !== ws.instagram) return fromInstagram(false, quiet); };
   const OUT = 480; let cr = null;
   function pick(file) {
     if (!file) return; const im = new Image(), src = URL.createObjectURL(file);
@@ -175,14 +185,15 @@
     try {
       if (rates) { await ENT.sb('enterprise_pricing?on_conflict=workspace_id', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { workspace_id: ws.id, rates, margin: rc.margin } }); await loadRates(); if (!own) { draw(); return ENT.toast('Rate card saved', 'ok'); } }
       const rows = await ENT.sb('enterprise_workspaces?id=eq.' + ws.id, { method: 'PATCH', prefer: 'return=representation', body }); if (!rows || !rows.length) throw new Error('You are not allowed to change company details.');
-      Object.assign(ws, body); v = fresh(); draw(); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast('Company settings saved', 'ok');
+      Object.assign(ws, body); v = fresh(); draw(); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast('Company settings saved', 'ok'); tryInstagram();
     } catch (x) { btn.disabled = false; btn.textContent = 'Save changes'; ENT.toast('Could not save: ' + x.message, 'err'); }
   });
   document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
     if (t.id === 'undo') { v = fresh(); rc = JSON.parse(rc0); draw(); }
-    if (t.id === 'lg-up') $('lg-f').click(); if (t.id === 'lg-rm' && await ENT.confirm('Clients will see the first letters of your company name instead.', { title: 'Remove your logo?', danger: true, ok: 'Remove' })) setLogo(null);
+    if (t.id === 'lg-up') $('lg-f').click(); if (t.id === 'lg-rm' && await ENT.confirm('Clients will see the first letters of your company name instead.', { title: 'Remove your logo?', danger: true, ok: 'Remove' })) { if (ws.instagram) localStorage.setItem(seen, ws.instagram); setLogo(null); }
+    if (t.id === 'lg-ig' && (!ws.logo_url || /\/ig-/.test(ws.logo_url) || await ENT.confirm('Your Instagram profile picture will take the place of the logo you have now.', { title: 'Use your Instagram picture?', ok: 'Use it' }))) fromInstagram(true);
     if (t.id === 'cr-x') shut(); if (t.id === 'cr-ok') keep();
     if (t.id === 'sample') sample(); if (t.id === 'dr-x') close();
     if (t.dataset.margin) { rc.margin = +t.dataset.margin; draw(); }
@@ -197,7 +208,7 @@
   window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
   const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); }; $('ov').onclick = () => { close(); shut(); }; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   if (tab === 'rates') await loadRates(); else loadRates().then(() => { if (tab === 'rates') draw(); });
-  draw();
+  draw(); if (!ws.logo_url) tryInstagram(true);
   try { member = ((await ENT.sb('enterprise_workspace_members?workspace_id=eq.' + ws.id + '&user_id=eq.' + ENT.q(ctx.user.id) + '&select=id,display_name')) || [])[0] || null; if (tab === 'me') draw(); } catch (e) { /* the page works without it */ }
 })();
 </script>
