@@ -11,12 +11,12 @@
   <style>
     body{margin:0;background:#050505;color:#e8e8e8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
     .glow{position:fixed;top:-22vh;left:50%;transform:translateX(-50%);width:80vw;height:52vh;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow,#c9a96e) 16%,transparent),transparent);pointer-events:none}
-    main{position:relative;width:100%;max-width:520px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 14px 48px}
-    .gone,.load{background:rgba(10,10,10,.94);border:1px solid rgba(255,255,255,.07);border-radius:28px;padding:40px 24px;text-align:center}
-    .gone h1{font-size:20px;color:#fff;margin:14px 0 6px}.gone p{color:#8a8a8a;font-size:14px;line-height:1.6;margin:0}
+    main{position:relative;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+    .gone,.load{background:rgba(10,10,10,.94);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:32px 20px;text-align:center}
+    .gone h1{font-size:17px;color:#fff;margin:14px 0 6px}.gone p{color:#8a8a8a;font-size:13px;line-height:1.6;margin:0}
     .ico{width:56px;height:56px;margin:0 auto;border-radius:18px;background:#111;border:1px solid #262626;display:flex;align-items:center;justify-content:center;font-size:24px;color:#737373}
     .spin{width:30px;height:30px;border-radius:50%;border:3px solid #262626;border-top-color:var(--glow,#c9a96e);margin:0 auto;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-    .foot{text-align:center;font-size:10px;color:#3f3f3f;letter-spacing:.18em;text-transform:uppercase;margin-top:22px}
+    .foot{text-align:center;font-size:11px;color:#6b6b6b;margin:12px 0 0}
     [hidden]{display:none!important}
   </style>
   <style id="ef-css"></style>
@@ -29,7 +29,7 @@
     <div id="form" hidden></div>
     <p class="foot">Powered by Sakkhi</p>
   </main>
-  <script src="/enterprise/assets/form-engine.js"></script>
+  <script src="/enterprise/assets/form-engine.js?v=2"></script>
   <script>
   (function () {
     var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';

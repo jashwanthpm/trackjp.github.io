@@ -15,6 +15,8 @@
     @media(max-width:999px){.pf{order:-1}}
     .iconin{position:relative}.iconin i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:17px}.iconin .e-input{padding-left:2.4rem}
     .savebar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:16px;border:1px solid #3c3427;background:#110f0a;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}.savebar[hidden]{display:none}
+    #crop .st{position:relative;width:260px;height:260px;margin:0 auto;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;background:repeating-conic-gradient(#1b1b1b 0 25%,#121212 0 50%) 0/20px 20px}#crop .st:active{cursor:grabbing}#crop canvas{width:100%;height:100%;display:block}#crop .st:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 200px rgba(0,0,0,.55);border:2px solid var(--gold);pointer-events:none}#crop input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+    .ins summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--gold2);padding:4px 0}.ins ol{margin:8px 0 4px;padding-left:18px;list-style:decimal;font-size:12.5px;color:#a3a3a3;line-height:1.7}
     .hint{font-size:11.5px;color:#8a8a8a;margin-top:5px;line-height:1.5}
     .e-input:disabled,.e-select:disabled,.e-textarea:disabled{opacity:.7;cursor:not-allowed}
   </style>
@@ -25,8 +27,8 @@
   <div class="e-seg mb-5" id="tabs" role="tablist"></div>
   <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
 </div>
-<div id="ov" class="e-overlay"></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Sample invoice"><div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><h2 class="text-base font-bold text-white">Sample invoice</h2><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="flex-1 overflow-y-auto" id="dr-body"></div></aside>
-<script src="assets/ent.js?v=8"></script>
+<div id="ov" class="e-overlay"></div><div id="crop" class="e-modal" role="dialog" aria-modal="true" aria-label="Frame your logo" style="width:min(340px,calc(100% - 24px));padding:20px"><h2 class="text-[15px] font-bold text-white">Frame your logo</h2><p class="e-sub mt-1 mb-4">Drag to move it. Zoom until only the logo is in the circle.</p><div class="st"><canvas id="cr-c" width="480" height="480"></canvas></div><div class="flex items-center gap-3 mt-3 mb-4"><i class="ti ti-zoom-out text-[#8a8a8a]"></i><input type="range" id="cr-z" min="0" max="100" step="0.5" aria-label="Zoom"><i class="ti ti-zoom-in text-[#8a8a8a]"></i></div><div class="flex gap-2"><button type="button" class="e-btn flex-1" id="cr-x">Cancel</button><button type="button" class="e-btn primary flex-1" id="cr-ok">Save logo</button></div></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Sample invoice"><div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><h2 class="text-base font-bold text-white">Sample invoice</h2><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="flex-1 overflow-y-auto" id="dr-body"></div></aside>
+<script src="assets/ent.js?v=9"></script>
 <script src="assets/builder.js?v=7"></script>
 <script src="assets/invoice-view.js?v=7"></script>
 <script>
@@ -52,7 +54,8 @@
 
   const FORM = {
     company: () => card('Company profile', 'What clients see when they open your enquiry form, quotation or invoice.',
-      '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'Paste a public image link that starts with https://') + '</div></div>' +
+      '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0"><span class="e-label">Your logo</span>' + (isAdmin ? '<div class="flex flex-wrap gap-2"><button type="button" class="e-btn" id="lg-up"><i class="ti ti-photo-up"></i> ' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</button>' + (v.logo_url ? '<button type="button" class="e-btn danger" id="lg-rm">Remove</button>' : '') + '</div><input type="file" id="lg-f" accept="image/*" hidden><p class="hint">Shown on your enquiry form, quotations and invoices.</p>' : '') + '</div></div>' +
+      (isAdmin ? '<details class="ins"><summary>Use my Instagram picture</summary><ol><li>' + (ENT.igHandle(v.instagram) ? '<a class="text-[#dab77e] underline" target="_blank" rel="noopener" href="https://www.instagram.com/' + esc(ENT.igHandle(v.instagram)) + '/">Open your Instagram page</a>' : 'Open your Instagram page') + ' and take a screenshot.</li><li>Press <b class="text-white">' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</b>, choose the screenshot, then zoom until only your logo is inside the circle.</li></ol></details><details class="ins" id="lg-link"><summary>Use a picture link instead</summary><div class="mt-2">' + f('logo_url', 'Logo link', 'maxlength="300" placeholder="https://" inputmode="url"', 'A public image link that starts with https://') + '</div></details>' : '') +
       f('name', 'Company name *', 'maxlength="80"') + '<div><label class="e-label" for="instagram">Instagram</label><div class="iconin"><i class="ti ti-brand-instagram"></i><input id="instagram" data-k="instagram" class="e-input" maxlength="80" placeholder="yourstudio" value="' + esc(v.instagram) + '"' + (isAdmin ? '' : ' disabled') + '></div><p class="hint">Your username or a link. Clients get an Instagram button that opens your page.</p></div>' + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
     invoice: () => card('Invoices and tax', 'Used for every new invoice. You can still change terms on a single invoice.',
       two(f('invoice_prefix', 'Invoice prefix', 'maxlength="8" style="text-transform:uppercase"', 'Your next invoice looks like <b class="text-white" id="pfx">' + esc(v.invoice_prefix) + '-0001</b>'),
@@ -112,7 +115,7 @@
   });
   function check() {
     const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, logo_url: t(v.logo_url) || null, instagram: ENT.igHandle(v.instagram), currency: v.currency, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
-    const bad = (tabName, id, msg) => { if (tab !== tabName) { tab = tabName; draw(); } const el = $(id); if (el) el.focus(); ENT.toast(msg, 'err'); return null; };
+    const bad = (tabName, id, msg) => { if (tab !== tabName) { tab = tabName; draw(); } const el = $(id); if (el) { const d = el.closest('details'); if (d) d.open = true; el.focus(); } ENT.toast(msg, 'err'); return null; };
     if (o.name.length < 2) return bad('company', 'name', 'Please enter your company name');
     if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return bad('company', 'email', 'That email address does not look right');
     if (o.logo_url && !/^https:\/\//.test(o.logo_url)) return bad('company', 'logo_url', 'The logo link must start with https://');
@@ -122,6 +125,44 @@
     if (o.bank_details.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.bank_details.ifsc)) return bad('pay', 'bank.ifsc', 'IFSC should be 11 characters, like HDFC0001234');
     return o;
   }
+  /* ---------- logo: pick a picture, frame it, keep it ---------- */
+  async function setLogo(url) {
+    const old = ws.logo_url;
+    try { const rows = await ENT.sb('enterprise_workspaces?id=eq.' + ws.id, { method: 'PATCH', prefer: 'return=representation', body: { logo_url: url } }); if (!rows || !rows.length) throw new Error('You are not allowed to change company details.');
+      ws.logo_url = url; v.logo_url = url || ''; draw(); ENT.dropLogo(old); try { parent.ENT_SHELL.sync(); } catch (x) {} ENT.toast(url ? 'Logo saved' : 'Logo removed', 'ok'); return true;
+    } catch (x) { if (url) ENT.dropLogo(url); ENT.toast('Could not save the logo: ' + x.message, 'err'); return false; }
+  }
+  const OUT = 480; let cr = null;
+  function pick(file) {
+    if (!file) return; const im = new Image(), src = URL.createObjectURL(file);
+    im.onerror = () => { URL.revokeObjectURL(src); ENT.toast('That file could not be opened. Choose a JPG or PNG picture, or a screenshot.', 'err'); };
+    im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight; cr = { im, src, w, h, min: OUT / Math.max(w, h), cover: OUT / Math.min(w, h), x: OUT / 2, y: OUT / 2, s: 0, p: new Map() }; cr.s = cr.cover; cr.max = Math.max(cr.cover * 8, OUT / 120); $('cr-z').value = Math.log(cr.s / cr.min) / Math.log(cr.max / cr.min) * 100; paint(); $('ov').classList.add('open'); $('crop').classList.add('open'); $('cr-z').focus(); };
+    im.src = src;
+  }
+  // x, y: where the middle of the picture is. Any part of the picture can be brought to the middle of the circle.
+  function paint() {
+    const hw = cr.w * cr.s / 2, hh = cr.h * cr.s / 2, fit = (c, half) => Math.min(OUT / 2 + half, Math.max(OUT / 2 - half, c)); cr.x = fit(cr.x, hw); cr.y = fit(cr.y, hh);
+    const g = $('cr-c').getContext('2d'); g.clearRect(0, 0, OUT, OUT); g.imageSmoothingQuality = 'high'; g.drawImage(cr.im, cr.x - hw, cr.y - hh, hw * 2, hh * 2);
+  }
+  function zoom(s, ax, ay) { s = Math.min(cr.max, Math.max(cr.min, s)); const k = s / cr.s; cr.x = ax + (cr.x - ax) * k; cr.y = ay + (cr.y - ay) * k; cr.s = s; $('cr-z').value = Math.log(s / cr.min) / Math.log(cr.max / cr.min) * 100; paint(); }
+  const shut = () => { if (!cr) return; URL.revokeObjectURL(cr.src); cr = null; $('crop').classList.remove('open'); $('ov').classList.remove('open'); if ($('lg-f')) $('lg-f').value = ''; if ($('lg-up')) $('lg-up').focus(); };
+  async function keep() {
+    const b = $('cr-ok'), make = (c, t) => new Promise(r => c.toBlob(r, t, .9)); b.disabled = true; b.textContent = 'Saving...';
+    try {
+      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = OUT; g.beginPath(); g.arc(OUT / 2, OUT / 2, OUT / 2, 0, 7); g.clip(); g.drawImage($('cr-c'), 0, 0);   // only what is in the circle
+      let blob = await make(c, 'image/png'); if (blob.size > 1e6) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, OUT, OUT); blob = await make(c, 'image/jpeg'); }
+      if (await setLogo(await ENT.putLogo(ws.id, blob))) shut();
+    } catch (x) { ENT.toast('Could not upload the logo: ' + x.message, 'err'); } b.disabled = false; b.textContent = 'Save logo';
+  }
+  { const st = $('cr-c').parentNode, at = e => { const r = st.getBoundingClientRect(), k = OUT / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; };
+    st.addEventListener('pointerdown', e => { if (!cr) return; try { st.setPointerCapture(e.pointerId); } catch (x) {} cr.p.set(e.pointerId, at(e)); });
+    st.addEventListener('pointermove', e => { if (!cr || !cr.p.has(e.pointerId)) return; const n = at(e), o = cr.p.get(e.pointerId), other = [...cr.p].find(x => x[0] !== e.pointerId); cr.p.set(e.pointerId, n);
+      if (other) { const q = other[1], d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) || 1; zoom(cr.s * d(n, q) / d(o, q), (n.x + q.x) / 2, (n.y + q.y) / 2); } else { cr.x += n.x - o.x; cr.y += n.y - o.y; paint(); } });
+    ['pointerup', 'pointercancel'].forEach(k => st.addEventListener(k, e => { if (cr) cr.p.delete(e.pointerId); }));
+    st.addEventListener('wheel', e => { if (!cr) return; e.preventDefault(); const a = at(e); zoom(cr.s * (e.deltaY < 0 ? 1.1 : 1 / 1.1), a.x, a.y); }, { passive: false });
+    $('cr-z').addEventListener('input', e => { if (cr) zoom(cr.min * Math.pow(cr.max / cr.min, e.target.value / 100), OUT / 2, OUT / 2); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+    document.addEventListener('change', e => { if (e.target.id === 'lg-f') pick(e.target.files[0]); }); }
+
   document.addEventListener('submit', async e => {
     e.preventDefault();
     if (e.target.id === 'pw') {
@@ -141,6 +182,8 @@
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
     if (t.id === 'undo') { v = fresh(); rc = JSON.parse(rc0); draw(); }
+    if (t.id === 'lg-up') $('lg-f').click(); if (t.id === 'lg-rm' && await ENT.confirm('Clients will see the first letters of your company name instead.', { title: 'Remove your logo?', danger: true, ok: 'Remove' })) setLogo(null);
+    if (t.id === 'cr-x') shut(); if (t.id === 'cr-ok') keep();
     if (t.id === 'sample') sample(); if (t.id === 'dr-x') close();
     if (t.dataset.margin) { rc.margin = +t.dataset.margin; draw(); }
     if (t.dataset.addrate) { rc.rows.push({ name: '', cost: 0, per: t.dataset.addrate }); draw(); $('rows').lastChild.querySelector('input').focus(); }
@@ -152,7 +195,7 @@
       try { await ENT.sb('enterprise_workspace_members?id=eq.' + member.id, { method: 'PATCH', body: { display_name: n } }); member.display_name = n; draw(); ENT.toast('Name saved', 'ok'); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
   });
   window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
-  const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); }; $('ov').onclick = close; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const close = () => { $('ov').classList.remove('open'); $('dr').classList.remove('open'); }; $('ov').onclick = () => { close(); shut(); }; document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   if (tab === 'rates') await loadRates(); else loadRates().then(() => { if (tab === 'rates') draw(); });
   draw();
   try { member = ((await ENT.sb('enterprise_workspace_members?workspace_id=eq.' + ws.id + '&user_id=eq.' + ENT.q(ctx.user.id) + '&select=id,display_name')) || [])[0] || null; if (tab === 'me') draw(); } catch (e) { /* the page works without it */ }

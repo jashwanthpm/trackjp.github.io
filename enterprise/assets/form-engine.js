@@ -90,37 +90,38 @@
   const show = (f, v) => Array.isArray(v) ? v.join(', ') : f.type === 'date' && v ? new Date(v + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : f.type === 'budget' && v ? '₹' + Number(String(v).replace(/[^0-9.]/g, '')).toLocaleString('en-IN') : String(v);
 
   const CSS = `
-.ef{--ef-a:#c9a96e;--ef-b:#dab77e;color:#e8e8e8;font-family:inherit;line-height:1.5}
+.ef{--ef-a:#c9a96e;--ef-b:#dab77e;color:#e8e8e8;font-family:inherit;line-height:1.45}
 .ef *{box-sizing:border-box}
-.ef-card{background:rgba(10,10,10,.94);border:1px solid rgba(255,255,255,.07);border-radius:28px;padding:26px 22px;box-shadow:0 0 60px rgba(0,0,0,.45);overflow:hidden}
-.ef-card{background:radial-gradient(120% 45% at 50% 0,color-mix(in srgb,var(--ef-a) 13%,transparent),transparent 70%),#0a0a0a}
-.ef-brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:6px}
-.ef-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(#1a1610,#0a0a0a);border:1px solid color-mix(in srgb,var(--ef-a) 28%,transparent);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ef-a);font-weight:800}
-.ef-ig{margin-left:auto;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ef-a);border:1px solid color-mix(in srgb,var(--ef-a) 28%,transparent)}
+.ef-card{background:#0a0a0a;border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px;overflow:hidden}
+.ef-brand{display:flex;align-items:center;gap:10px}
+.ef-logo{width:36px;height:36px;border-radius:50%;background:#15120c;border:1px solid color-mix(in srgb,var(--ef-a) 30%,transparent);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ef-a);font-weight:800;font-size:14px;flex-shrink:0}
 .ef-logo img{width:100%;height:100%;object-fit:cover}
-.ef-studio{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ef-a);background:color-mix(in srgb,var(--ef-a) 10%,transparent);border:1px solid color-mix(in srgb,var(--ef-a) 22%,transparent);border-radius:999px;padding:4px 12px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ef-title{font-size:24px;font-weight:800;color:#fff;text-align:center;margin:12px 0 4px;line-height:1.2;overflow-wrap:anywhere}
-.ef-intro{font-size:13.5px;color:#8a8a8a;text-align:center;margin:0 0 4px}
-.ef-prog{display:flex;gap:6px;margin:18px 0 6px}.ef-seg{flex:1;height:4px;border-radius:4px;background:#1f1f1f;overflow:hidden;position:relative}.ef-seg>i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--ef-a),var(--ef-b));transition:transform .45s cubic-bezier(.2,.8,.2,1)}.ef-seg.on>i{transform:scaleX(1)}
-.ef-count{font-size:11px;color:#737373;font-weight:600;margin-bottom:14px;display:flex;justify-content:flex-start}.ef-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.ef-step{animation:efIn .35s cubic-bezier(.2,.8,.2,1) both}
-@keyframes efIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
-.ef-h2{font-size:18px;font-weight:800;color:#fff;margin:0}.ef-sub{font-size:13px;color:#8a8a8a;margin:2px 0 16px}
-.ef-field{margin-bottom:16px}.ef-lbl{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#737373;margin-bottom:7px}.ef-lbl b{color:var(--ef-a)}
-.ef-in{width:100%;background:#050505;border:1px solid #262626;border-radius:14px;padding:13px 14px;font-size:15px;color:#fff;outline:none;font-family:inherit;transition:border-color .15s,box-shadow .15s}
-.ef-in:focus{border-color:var(--ef-a);box-shadow:0 0 0 3px color-mix(in srgb,var(--ef-a) 15%,transparent)}.ef-in::placeholder{color:#4a4a4a}.ef-in.bad{border-color:#f87171}
-textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#737373 50%),linear-gradient(135deg,#737373 50%,transparent 50%);background-position:calc(100% - 18px) 54%,calc(100% - 13px) 54%;background-size:5px 5px;background-repeat:no-repeat}
-.ef-chips{display:flex;flex-wrap:wrap;gap:8px}.ef-chip{padding:10px 15px;border-radius:999px;border:1px solid #2a2a2a;background:transparent;color:#a3a3a3;font:600 13.5px inherit;font-family:inherit;cursor:pointer;transition:.15s}
+.ef-studio{font-size:13.5px;font-weight:700;color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ef-ig{margin-left:auto;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ef-a);flex-shrink:0}
+.ef-title{font-size:17px;font-weight:800;color:#fff;margin:14px 0 0;line-height:1.3;overflow-wrap:anywhere}
+.ef-intro{font-size:12.5px;color:#9a9a9a;margin:3px 0 0}
+.ef-prog{display:flex;gap:4px;margin:14px 0 12px}.ef-seg{flex:1;height:3px;border-radius:3px;background:#222;overflow:hidden;position:relative}.ef-seg>i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--ef-a),var(--ef-b));transition:transform .45s cubic-bezier(.2,.8,.2,1)}.ef-seg.on>i{transform:scaleX(1)}
+.ef-count,.ef-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ef-step{animation:efIn .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes efIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.ef-h2{font-size:14.5px;font-weight:700;color:#fff;margin:0}.ef-sub{font-size:12px;color:#8a8a8a;margin:1px 0 0}.ef-h2,.ef-sub{line-height:1.4}.ef-step>.ef-fs{margin-top:12px}
+.ef-field{margin-bottom:12px}.ef-lbl{display:block;font-size:12px;font-weight:600;color:#a8a8a8;margin-bottom:5px}.ef-lbl b{color:var(--ef-a)}
+.ef-in{display:block;width:100%;height:42px;background:#050505;border:1px solid #2a2a2a;border-radius:11px;padding:0 12px;font-size:14px;color:#fff;outline:none;font-family:inherit;transition:border-color .15s,box-shadow .15s;color-scheme:dark}
+.ef-in:focus{border-color:var(--ef-a);box-shadow:0 0 0 3px color-mix(in srgb,var(--ef-a) 15%,transparent)}.ef-in::placeholder{color:#5c5c5c}.ef-in.bad{border-color:#f87171}
+@supports (-webkit-touch-callout:none){.ef-in{font-size:16px;-webkit-appearance:none}}
+textarea.ef-in{height:66px;padding:9px 12px;line-height:1.4;resize:vertical}select.ef-in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#737373 50%),linear-gradient(135deg,#737373 50%,transparent 50%);background-position:calc(100% - 18px) 54%,calc(100% - 13px) 54%;background-size:5px 5px;background-repeat:no-repeat}
+.ef-chips{display:flex;flex-wrap:wrap;gap:6px}.ef-chip{min-height:34px;padding:5px 12px;border-radius:10px;border:1px solid #2a2a2a;background:transparent;color:#b5b5b5;font-weight:600;font-size:12.5px;line-height:1.3;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
 .ef-chip:hover{border-color:#4a4a4a;color:#fff}.ef-chip.on{background:var(--ef-a);border-color:var(--ef-a);color:#000}
-.ef-money{position:relative}.ef-money>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#737373;font-weight:700}.ef-money .ef-in{padding-left:30px}.ef-quick{margin-top:8px}.ef-quick .ef-chip{padding:6px 12px;font-size:12px}
-.ef-err{font-size:12.5px;color:#f87171;margin-top:6px}.ef-top{font-size:13px;color:#f87171;min-height:19px;margin:2px 0 8px}
-.ef-nav{display:flex;gap:10px;margin-top:8px}.ef-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:15px;font:800 15px inherit;font-family:inherit;border:1px solid #2a2a2a;background:transparent;color:#d4d4d4;cursor:pointer;transition:.15s}
-.ef-btn:hover{border-color:#4a4a4a;color:#fff}.ef-btn.go{background:linear-gradient(135deg,var(--ef-a),var(--ef-b));border-color:transparent;color:#000;flex:2}.ef-btn.go:hover{filter:brightness(1.07)}.ef-btn:active{transform:scale(.985)}.ef-btn:disabled{opacity:.6;cursor:wait}
-.ef-rev{border:1px solid #1d1d1d;border-radius:16px;overflow:hidden;margin-bottom:14px}.ef-row{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid #171717;font-size:13.5px}.ef-row:last-child{border:0}.ef-row dt{width:38%;color:#737373;font-size:12px;flex-shrink:0}.ef-row dd{margin:0;color:#fff;overflow-wrap:anywhere;white-space:pre-line}
-.ef-edit{margin-left:auto;background:none;border:0;color:var(--ef-a);font:700 12px inherit;font-family:inherit;cursor:pointer;flex-shrink:0}
-.ef-done{text-align:center;padding:14px 0 4px}.ef-tick{width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);display:flex;align-items:center;justify-content:center;font-size:32px;color:#4ade80}
-.ef-wa{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;padding:13px;border-radius:14px;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.06);font-weight:700;text-decoration:none;font-size:14px}
-.ef-link{background:none;border:0;color:#737373;font:12px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;margin-top:14px}
+.ef-chip:focus-visible,.ef-btn:focus-visible,.ef-edit:focus-visible,.ef-ig:focus-visible,.ef-link:focus-visible{outline:2px solid var(--ef-a);outline-offset:2px}
+.ef-money{position:relative}.ef-money>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8a8a8a;font-weight:600;font-size:14px}.ef-money .ef-in{padding-left:27px}.ef-quick{margin-top:6px;flex-wrap:nowrap}.ef-quick .ef-chip{flex:1;padding:5px 4px;font-size:12px}
+.ef-err{font-size:12px;color:#f87171;margin-top:4px}.ef-top{font-size:12.5px;color:#f87171;margin:0 0 8px}.ef-top:empty{display:none}
+.ef-nav{display:flex;gap:8px;margin-top:4px}.ef-btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:12px;font-weight:700;font-size:14px;font-family:inherit;border:1px solid #2a2a2a;background:transparent;color:#d4d4d4;cursor:pointer;transition:.15s}
+.ef-btn:hover{border-color:#4a4a4a;color:#fff}.ef-btn.go{background:linear-gradient(135deg,var(--ef-a),var(--ef-b));border-color:transparent;color:#000;flex:2.4}.ef-btn.go:hover{filter:brightness(1.07)}.ef-btn:active{transform:scale(.985)}.ef-btn:disabled{opacity:.6;cursor:wait}
+.ef-rev{border:1px solid #1f1f1f;border-radius:12px;overflow:hidden;margin:0 0 12px}.ef-row{display:flex;align-items:baseline;gap:10px;padding:7px 12px;border-bottom:1px solid #171717;font-size:12.5px}.ef-row:last-child{border:0}.ef-row dt{width:36%;color:#8a8a8a;font-size:12px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ef-row dd{margin:0;color:#fff;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ef-edit{margin-left:auto;background:none;border:0;padding:4px 0 4px 8px;color:var(--ef-a);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer;flex-shrink:0}
+.ef-done{text-align:center;padding:10px 0 2px}.ef-tick{width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);display:flex;align-items:center;justify-content:center;font-size:22px;color:#4ade80}
+.ef-wa{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;height:44px;border-radius:12px;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.06);font-weight:700;text-decoration:none;font-size:13.5px}
+.ef-link{background:none;border:0;color:#8a8a8a;font-size:12px;font-family:inherit;text-decoration:underline;cursor:pointer;margin-top:12px;padding:6px}
 .ef-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 @media (prefers-reduced-motion:reduce){.ef-step{animation:none}.ef-seg>i{transition:none}}
 `;
@@ -141,7 +142,7 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       let inp = '';
       if (f.type === 'long') inp = '<textarea class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '" maxlength="2000" placeholder="' + esc(f.ph || '') + '">' + esc(v || '') + '</textarea>';
       else if (f.type === 'date') inp = '<input class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '" type="date" min="' + today + '" value="' + esc(v || '') + '">';
-      else if (f.type === 'budget') inp = '<div class="ef-money"><span>₹</span><input class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '" inputmode="numeric" maxlength="12" placeholder="e.g. 150000" value="' + esc(v || '') + '"></div><div class="ef-chips ef-quick">' + [['50000', '₹50K'], ['100000', '₹1L'], ['200000', '₹2L'], ['500000', '₹5L']].map(q => '<button type="button" class="ef-chip" data-q="' + f.id + '" data-v="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>';
+      else if (f.type === 'budget') inp = '<div class="ef-money"><span>₹</span><input class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '" inputmode="numeric" maxlength="12" placeholder="150000" value="' + esc(v || '') + '"></div><div class="ef-chips ef-quick">' + [['50000', '₹50K'], ['100000', '₹1L'], ['200000', '₹2L'], ['500000', '₹5L']].map(q => '<button type="button" class="ef-chip" data-q="' + f.id + '" data-v="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>';
       else if (f.type === 'chips' || f.type === 'multi') inp = '<div class="ef-chips" role="' + (f.type === 'multi' ? 'group' : 'radiogroup') + '" aria-label="' + esc(f.label) + '">' + f.options.map(opt => { const on = f.type === 'multi' ? (v || []).includes(opt) : v === opt; return '<button type="button" class="ef-chip' + (on ? ' on' : '') + '" data-c="' + f.id + '" data-v="' + esc(opt) + '" aria-pressed="' + on + '">' + esc(opt) + '</button>'; }).join('') + '</div>';
       else if (f.type === 'select') inp = '<select class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '"><option value="">Choose...</option>' + f.options.map(opt => '<option value="' + esc(opt) + '"' + (v === opt ? ' selected' : '') + '>' + esc(opt) + '</option>').join('') + '</select>';
       else { const t = f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : 'text', ac = f.id === 'name' ? 'name' : f.type === 'email' ? 'email' : f.type === 'phone' ? 'tel' : 'off'; inp = '<input class="ef-in' + bad + '" id="' + id + '" data-f="' + f.id + '" type="' + t + '" ' + (f.type === 'phone' ? 'inputmode="tel" ' : '') + 'autocomplete="' + ac + '" maxlength="' + (f.type === 'phone' ? 30 : 200) + '" placeholder="' + esc(f.ph || '') + '" value="' + esc(v || '') + '">'; }
@@ -163,15 +164,15 @@ textarea.ef-in{min-height:104px;resize:vertical}select.ef-in{appearance:none;bac
       const prog = '<div class="ef-prog" aria-hidden="true">' + Array.from({ length: N + 1 }, (_, i) => '<div class="ef-seg' + (i <= idx ? ' on' : '') + '"><i></i></div>').join('') + '</div><div class="ef-count">' + (review ? '<span>Review and send</span>' : '<span class="ef-sr">Step ' + (idx + 1) + ' of ' + (N + 1) + '</span><span>' + esc(step.title) + '</span>') + '</div>';
       let body;
       if (review) {
-        body = '<div class="ef-step"><h2 class="ef-h2">Everything look right?</h2><p class="ef-sub">Check your details, then send.</p><dl class="ef-rev">' +
-          steps.map((s, si) => s.fields.filter(f => !empty(val(f))).map(f => '<div class="ef-row"><dt>' + esc(f.label) + '</dt><dd>' + esc(show(f, val(f))) + '</dd><button type="button" class="ef-edit" data-go="' + si + '">Edit</button></div>').join('')).join('') + '</dl></div>';
+        body = '<div class="ef-step"><h2 class="ef-h2">Everything look right?</h2><p class="ef-sub">Check your details, then send.</p><dl class="ef-rev ef-fs">' +
+          steps.map((s, si) => s.fields.filter(f => !empty(val(f))).map(f => '<div class="ef-row"><dt title="' + esc(f.label) + '">' + esc(f.label) + '</dt><dd>' + esc(show(f, val(f))) + '</dd><button type="button" class="ef-edit" data-go="' + si + '">Edit</button></div>').join('')).join('') + '</dl></div>';
       } else {
-        body = '<div class="ef-step"><h2 class="ef-h2">' + esc(step.title) + '</h2>' + (step.subtitle ? '<p class="ef-sub">' + esc(step.subtitle) + '</p>' : '<div style="height:12px"></div>') + step.fields.map(fieldHtml).join('') + '</div>';
+        body = '<div class="ef-step"><h2 class="ef-h2">' + esc(step.title) + '</h2>' + (step.subtitle ? '<p class="ef-sub">' + esc(step.subtitle) + '</p>' : '') + '<div class="ef-fs">' + step.fields.map(fieldHtml).join('') + '</div></div>';
       }
       const hp = '<div class="ef-hp" aria-hidden="true"><label>Website<input data-hp="1" tabindex="-1" autocomplete="off"></label></div>';
       el.innerHTML = '<div class="ef-card">' + head + prog + body + hp + '<div class="ef-top" role="alert">' + esc(top) + '</div><div class="ef-nav">' + (idx > 0 ? '<button type="button" class="ef-btn" data-back="1">Back</button>' : '') +
         '<button type="button" class="ef-btn go" data-next="1"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Sending...' : review ? 'Send enquiry' : idx === N - 1 ? 'Review' : 'Continue') + '</button></div></div>';
-      if (focus && !o.preview) { const first = el.querySelector('.ef-in.bad') || el.querySelector('.ef-in'); if (first && !review) first.focus({ preventScroll: true }); }
+      if (focus && !o.preview) { const first = el.querySelector('.ef-in.bad') || el.querySelector('.ef-field:first-child .ef-in'); const w = doc.defaultView, touch = w && w.matchMedia && w.matchMedia('(hover:none)').matches; if (first && !review && (!touch || first.classList.contains('bad'))) first.focus({ preventScroll: !touch }); }
       notifyStep();
     }
     function waLink(phone, name) { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d ? 'https://wa.me/' + d + '?text=' + encodeURIComponent('Hi ' + (name || '') + ', I just sent an enquiry through your form.') : ''; }

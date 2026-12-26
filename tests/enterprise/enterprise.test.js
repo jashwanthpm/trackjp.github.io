@@ -348,7 +348,7 @@ const CUSTOM = { accent: 'emerald', steps: [
     { id: 'q_svc', type: 'multi', label: 'Which services?', visible: true, options: ['Photo', 'Video', 'Drone'] }, { id: 'q_note', type: 'long', label: 'Special <b>request</b>', visible: true }] }] };
 async function client(over, urlPath, o = {}) {
   const db = o.db || makeDb(seed()); db.tables.enterprise_inquiry_forms = [formRow(over)];
-  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js"></script>', () => '<script>' + EF_JS + '</script>');
+  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js?v=2"></script>', () => '<script>' + EF_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in' + (urlPath === undefined ? '/enquiry/acme-weddings' : urlPath), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; w.Element.prototype.scrollIntoView = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {}; } });
   opened.push(dom); const w = dom.window, d = w.document;
@@ -456,7 +456,7 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 const FS_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js?v=2"></script>', () => '<script>' + FS_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
@@ -1224,4 +1224,13 @@ test('data: each shooter’s data gets a place, which marks it received', async 
 test('data: accounts can look but not change, and shooters cannot open it', async () => {
   const p = await pg('data.html', FIN); await until(() => p.d.querySelector('[data-shoot]')); assert.equal(p.d.querySelector('[data-asg],[data-add]'), null);
   const e = await pg('data.html', SHT); await until(() => /does not have access/.test(e.d.body.textContent));
+});
+
+/* ======================= Company logo ======================= */
+test('company logo: kept in the company’s own folder, and removed when it is no longer used', async () => {
+  const db = crewDb(), w = db.tables.enterprise_workspaces[0], p = await pg('account.html', { db }), d = p.d; await until(() => p.$('lg-up')); assert.equal(p.$('lg-rm'), null); assert.equal(p.$('lg-link').open, false, 'the link box is tucked away');
+  const url = await p.w.ENT.putLogo('w1', new p.w.Blob(['x'], { type: 'image/png' })); assert.match(url, /^https:\/\/[a-z]+\.supabase\.co\/storage\/v1\/object\/public\/company-logos\/w1\/[a-z0-9]+\.png$/); assert.deepEqual(db.files[0], ['POST', 'company-logos/' + url.split('company-logos/')[1]]);
+  w.logo_url = url; const q = await pg('account.html', { db }); await until(() => q.$('lg-rm')); q.click(q.$('lg-rm')); await confirmYes(q); await until(() => w.logo_url === null); await until(() => db.files.some(f => f[0] === 'DELETE' && url.endsWith(f[1]))); await until(() => !q.$('lg-rm'));
+  await q.w.ENT.dropLogo('https://elsewhere.example/a.png'); assert.equal(db.files.length, 2, 'pictures kept elsewhere are left alone'); db.noFiles = true; await assert.rejects(p.w.ENT.putLogo('w1', new p.w.Blob(['x'], { type: 'image/png' }))); assert.deepEqual(q.errors, []);
+  const f = await pg('account.html', FIN); await until(() => f.$('name')); assert.equal(f.$('lg-up'), null, 'only owners and admins change the logo');
 });

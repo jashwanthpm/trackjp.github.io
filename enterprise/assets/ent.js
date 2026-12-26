@@ -69,6 +69,16 @@
     if (!r.ok) throw new EntError((data && (data.message || data.error || data.hint)) || ('Request failed (' + r.status + ')'), r.status);
     return data;
   }
+  // Company logos: small pictures kept in our own storage, as <company>/<random name>.
+  const LOGOS = SUPABASE_URL + '/storage/v1/object/public/company-logos/';
+  async function file(method, path, blob) {
+    const had = user(); if (had && had.refreshToken && expSoon(had.token)) await refreshSession(had.token);
+    const send = () => { const h = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (user() || {}).token }; if (blob) { h['Content-Type'] = blob.type; h['Cache-Control'] = 'max-age=31536000'; } return fetch(SUPABASE_URL + '/storage/v1/object/company-logos/' + path, { method, headers: h, body: blob }); };
+    const used = (user() || {}).token; let r = await send(); if (r.status === 401 && await refreshSession(used)) r = await send();
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new EntError(d.message || 'Request failed (' + r.status + ')', r.status); }
+  }
+  async function putLogo(ws, blob) { const n = ws + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + (blob.type === 'image/jpeg' ? '.jpg' : '.png'); await file('POST', n, blob); return LOGOS + n; }
+  const dropLogo = url => String(url || '').startsWith(LOGOS) ? file('DELETE', url.slice(LOGOS.length)).catch(() => {}) : Promise.resolve();   // a leftover file does no harm
   const rpc = (name, args, o) => sb('rpc/' + name, Object.assign({ method: 'POST', body: args || {} }, o || {}));
   const q = v => encodeURIComponent(v);
   async function setPassword(password) {
@@ -177,5 +187,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  window.ENT = { SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack, igHandle, budget, ROLE_NAMES, strip, stripTo };
+  window.ENT = { putLogo, dropLogo, SUPABASE_URL, SUPABASE_KEY, user, sb, rpc, q, can, init, loadContext, createWorkspace, esc, money, day, dayShort, initials, span, todayStr, ago, digits, waLink, debounce, toast, confirm: confirmBox, csv, EntError, PERMS, setPassword, refreshSession, expiredBox, addDays, mapLink, go, callSheet, stack, igHandle, budget, ROLE_NAMES, strip, stripTo };
 })();

@@ -172,6 +172,7 @@ function makeDb(seed) {
   db.fetch = async (url, opts) => {
     opts = opts || {}; const u = new URL(url); const hdr = opts.headers || {}; const bearer = (hdr.Authorization || '').replace('Bearer ', '');
     if (u.pathname === '/auth/v1/user') { db.passwordSet = JSON.parse(opts.body).password; return { ok: true, status: 200, text: async () => '{}', json: async () => ({}) }; }
+    if (u.pathname.startsWith('/storage/v1/object/')) { (db.files = db.files || []).push([opts.method, u.pathname.slice(19)]); return db.noFiles ? { ok: false, status: 400, text: async () => '{"message":"no"}', json: async () => ({ message: 'no' }) } : { ok: true, status: 200, text: async () => '{}', json: async () => ({}) }; }
     const body = opts.body ? JSON.parse(opts.body) : undefined; const method = opts.method || 'GET';
     const reply = (status, data) => { const t = data === undefined || data === null ? '' : JSON.stringify(data); return { ok: status < 400, status, text: async () => t, json: async () => data }; };
     db.calls.push({ method, path: u.pathname.replace('/rest/v1/', '') + u.search, body });
