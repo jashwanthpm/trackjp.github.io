@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+  <title>Whose equipment is this?</title>
+  <link rel="icon" type="image/png" href="/sakkhi%20300px.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" id="ct-font">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
+  <style>
+    :root{--g:var(--a,#c9a96e);--g2:var(--b,#dab77e);--l:var(--c-line,#1f1f1f)}*{box-sizing:border-box;margin:0;padding:0;overflow-wrap:anywhere}
+    body{background:radial-gradient(120% 420px at 50% 0,color-mix(in srgb,var(--g) 12%,transparent),transparent 70%),var(--c-bg,#050505);color:var(--c-tx,#a3a3a3);font:15px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh}
+    main{max-width:440px;min-height:100vh;margin:0 auto;padding:44px 20px 32px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+    .logo{width:84px;height:84px;border-radius:24px;object-fit:cover;border:1px solid color-mix(in srgb,var(--g) 35%,transparent);margin:0 auto 18px;display:block}
+    h1{font-family:var(--c-head,inherit);letter-spacing:var(--c-ls,0);color:var(--c-hi,#fff);font-size:calc(42px*var(--c-hk,.8));line-height:1.1;font-weight:var(--c-hw,800);margin:2px 0 26px}h1 em{font-style:var(--c-em,normal);color:var(--g)}b{color:var(--c-hi,#fff);font-weight:700}
+    .it{display:flex;align-items:center;gap:15px;text-align:left;border:1px solid var(--l);background:var(--c-card,#0a0a0a);border-radius:20px;padding:16px}.it i{width:52px;height:52px;border-radius:15px;background:var(--c-in,#121212);color:var(--g);font-size:25px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.it b{display:block;font-size:17px;line-height:1.3}.it span{font-size:13.5px;color:var(--c-mu,#8a8a8a)}
+    .say{margin:24px 0 14px}.lost{border:1px solid color-mix(in srgb,var(--c-bad,#f87171) 45%,transparent);color:var(--c-bad,#f87171);font-weight:700;border-radius:14px;padding:11px 14px;margin-bottom:12px}
+    .btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border-radius:15px;font-weight:700;text-decoration:none;margin-top:10px;border:1px solid var(--l);color:var(--c-hi,#fff);background:var(--c-card,#0a0a0a);padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;width:100%}.btn i{font-size:20px}.btn.p{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--c-on,#0a0a0a);border-color:transparent}.btn:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+    .in{margin-top:26px;padding-top:18px;border-top:1px solid var(--l);font-size:13.5px}.in a{color:var(--g2);font-weight:700}
+  </style>
+</head>
+<body><main id="out" aria-live="polite"><p>Looking up this sticker...</p></main>
+<script src="/enterprise/assets/client-theme.js?v=2"></script>
+<script>
+(function () {
+  var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
+  var out = document.getElementById('out'), t = (new URLSearchParams(location.search).get('t') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  var e = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var KIND = { camera: ['Camera', 'camera'], lens: ['Lens', 'aperture'], video: ['Video camera', 'video'], light: ['Light', 'bulb'], mic: ['Microphone', 'microphone'], headphones: ['Headphones', 'headphones'], drone: ['Drone', 'drone'], support: ['Tripod or gimbal', 'viewfinder'], battery: ['Battery', 'battery-charging'], cable: ['Cable or charger', 'plug'], drive: ['Hard drive', 'database'], card: ['Memory card', 'device-sd-card'], reader: ['Card reader', 'usb'], laptop: ['Laptop', 'device-laptop'], monitor: ['Monitor', 'device-desktop'], phone: ['Phone', 'device-mobile'], bag: ['Bag', 'backpack'], other: ['Equipment', 'box'] };
+  function gone(h, p, again) { out.innerHTML = '<h1>' + h + '</h1><p>' + p + '</p>' + (again ? '<button class="btn" onclick="location.reload()">Try again</button>' : ''); }
+  function draw(d) {
+    if (!d) return gone('Sticker not found', 'This number is not in use. The sticker may have been replaced.');
+    var s = d.studio || {}, i = d.item, k = i ? KIND[i.kind] || KIND.other : null, n = String(s.phone || '').replace(/\D/g, ''), ig = /^[\w.]{1,30}$/.test(s.instagram || '') ? s.instagram : '', me = false; if (n.length === 10) n = '91' + n;
+    try { me = !!(localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser')); } catch (x) { /* private window */ }
+    document.title = 'This belongs to ' + s.name; CT.apply(out, s, true); document.body.style.background = '';
+    var say = 'Hi, I found your ' + (i ? i.name : 'equipment') + ' (sticker ' + d.code + ').';
+    out.innerHTML = '<div>' + (/^https:\/\//.test(s.logo || '') ? '<img class="logo" src="' + e(s.logo) + '" alt="">' : '') + '<p>This belongs to</p><h1>' + CT.emph(s.name) + '</h1>' + (i && i.lost ? '<p class="lost">This was reported lost. Please help it get home.</p>' : '') +
+      '<div class="it"><i class="ti ti-' + (k ? k[1] : 'qrcode') + '" aria-hidden="true"></i><div><b>' + e(i ? i.name : 'New sticker') + '</b><span>' + (k ? k[0] : 'Not put on any equipment yet') + ' · No. ' + e(d.code) + '</span></div></div>' +
+      (n || ig ? '<p class="say">Did you find it? Please tell ' + e(s.name) + '. Thank you!</p>' + (n ? '<a class="btn p" href="tel:+' + n + '"><i class="ti ti-phone"></i>Call</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + n + '?text=' + encodeURIComponent(say) + '"><i class="ti ti-brand-whatsapp"></i>WhatsApp</a>' : '') + (ig ? '<a class="btn" target="_blank" rel="noopener" href="https://www.instagram.com/' + ig + '/"><i class="ti ti-brand-instagram"></i>Instagram</a>' : '') : '<p class="say">Did you find it? Please return it to ' + e(s.name) + '. Thank you!</p>') +
+      (me ? '<p class="in">Do you work here? <a href="/enterprise/#equipment.html?tag=' + e(d.code) + '">' + (i ? 'Open it in Equipment' : 'Say what this sticker is on') + '</a></p>' : '') + '</div>';
+  }
+  if (t.length !== 6) return gone('Sticker not found', 'The link is not complete. Please scan the sticker again.');
+  fetch(URL_ + '/rest/v1/rpc/enterprise_equipment_public', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: t }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(draw).catch(function () { gone('Could not look it up', 'Check your internet connection and try again.', true); });
+})();
+</script>
+</body>
+</html>

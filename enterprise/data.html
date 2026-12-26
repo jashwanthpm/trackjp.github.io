@@ -30,7 +30,7 @@
   <div id="main"><div class="e-card e-skel" style="height:280px"></div></div>
 </div>
 <div id="ov" class="e-overlay"></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Where the data is saved"></aside>
-<script src="assets/ent.js?v=12"></script><script src="assets/gear.js?v=1"></script>
+<script src="assets/ent.js?v=12"></script><script src="assets/gear.js?v=2"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc, ctx = await ENT.init();
@@ -41,7 +41,7 @@
   async function load() {
     const w = '?workspace_id=eq.' + W + '&select=';
     try {
-      [shoots, asg, crew, clients, recs, drives] = (await Promise.all([ENT.sb('enterprise_events' + w + 'id,title,event_type,event_date,end_date,location,status,client_id,project_id&order=event_date.desc&limit=1000'), ENT.sb('enterprise_shoot_assignments' + w + 'id,shoot_id,crew_id,assignment_role,status,data_received_at&order=created_at.desc&limit=1000'), ENT.sb('enterprise_crew' + w + 'id,name,active'), ENT.sb('enterprise_clients' + w + 'id,name'), ENT.sb('enterprise_data_records' + w + '*&order=created_at.asc&limit=1000'), GEAR.load(W)])).map(x => x || []);
+      [shoots, asg, crew, clients, recs, drives] = (await Promise.all([ENT.sb('enterprise_events' + w + 'id,title,event_type,event_date,end_date,location,status,client_id,project_id&order=event_date.desc&limit=1000'), ENT.sb('enterprise_shoot_assignments' + w + 'id,shoot_id,crew_id,assignment_role,status,data_received_at&order=created_at.desc&limit=1000'), ENT.sb('enterprise_crew' + w + 'id,name'), ENT.sb('enterprise_clients' + w + 'id,name'), ENT.sb('enterprise_data_records' + w + '*&order=created_at.asc&limit=1000'), GEAR.load(W)])).map(x => x || []);
       drives = drives.filter(d => d.kind === 'drive').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); draw();
     } catch (e) { $('main').innerHTML = '<div class="e-card e-empty"><i class="ti ti-alert-triangle"></i>Could not load the data list: ' + esc(e.message) + '</div>'; }
   }
@@ -131,8 +131,8 @@
   });
 
   const opts = o => Object.assign({ ws: W, by: ctx.user.id, drive: true, places: drives.map(d => d.place), done: load }, o);
-  $('drv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, D = id => drives.find(x => x.id === id);
-    if ('newdrive' in d) return GEAR.edit(opts({ name: d.newdrive })); if ('every' in d) { every = !every; return drawDrives(); } if (d.gear) return GEAR.edit(opts({ item: D(d.gear) })); if (d.give) return GEAR.give({ item: D(d.give), people: crew.filter(c => c.active !== false).map(c => c.name), done: load }); if (d.back) return GEAR.got(D(d.back), load);
+  $('drv').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, D = id => drives.find(x => x.id === id);
+    if ('newdrive' in d) return GEAR.edit(opts({ name: d.newdrive })); if ('every' in d) { every = !every; return drawDrives(); } if (d.gear) return GEAR.edit(opts({ item: D(d.gear) })); if (d.give) return GEAR.assign({ item: D(d.give), people: await GEAR.people(W), done: load }); if (d.back) return GEAR.got(D(d.back), load);
     if (d.drive) { at = same(at, d.drive) ? '' : d.drive; draw(); if (at && $('sh-h').scrollIntoView) $('sh-h').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   $('main').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.page) return ENT.go(b.dataset.page); const d = b.dataset, S = id => shoots.find(s => s.id === id);
     if (d.open) return ENT.go('workflow.html?id=' + d.open); if (d.add) return open(S(d.add)); if (d.asg) { const a = asg.find(x => x.id === d.asg); return open(S(a.shoot_id), a); } if (d.edit) { const r = recs.find(x => x.id === d.edit); open(S(r.event_id), null, r); } });
