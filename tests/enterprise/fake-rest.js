@@ -47,7 +47,7 @@ function makeDb(seed) {
       row.status = row.total > 0 && paid >= row.total ? 'paid' : paid > 0 ? 'part_paid' : 'issued'; if (!row.issued_at) row.issued_at = new Date().toISOString(); }
   }
   // Every quotation, invoice and shoot belongs to a job (tested for real in db/test-workflow.sql).
-  const T = n => db.tables[n] = db.tables[n] || []; T('enterprise_data_records');
+  const T = n => db.tables[n] = db.tables[n] || []; T('enterprise_data_records'); T('enterprise_packages');
   ['enterprise_pricing', 'enterprise_projects', 'enterprise_workflow_stages'].forEach(T);
   const RANKS = ['enquiry', 'lead', 'quote', 'invoice', 'approval', 'crew', 'data', 'work', 'done'];
   if (db.tables.enterprise_workspaces) db.tables.enterprise_workspaces.forEach(w => ['Enquiry', 'Lead', 'Quotation', 'Invoice', 'Client approval', 'Shoot & team', 'Data collection', 'Deliverables', 'Done'].forEach((name, i) => T('enterprise_workflow_stages').push({ id: w.id + '-s' + i, workspace_id: w.id, name, sort_order: i + 1, key: RANKS[i], client_visible: i > 1 })));
@@ -152,21 +152,23 @@ function makeDb(seed) {
       if (db.tables.enterprise_inquiry_forms.some(f => (f.slug || '').toLowerCase() === s && f.id !== a.p_form_id)) return { ok: false, reason: 'taken' }; return { ok: true, slug: s }; },
     enterprise_get_public_form: a => { const k = String(a.p_token || '').trim(); const f = db.tables.enterprise_inquiry_forms.find(x => x.is_active && (x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase())); if (!f) return null;
       const w = db.tables.enterprise_workspaces.find(x => x.id === f.workspace_id);
-      return { studio: w.name, phone: w.phone, logo: w.logo_url, slug: f.slug, title: f.title, intro: f.intro, event_types: f.event_types, ask_date: f.ask_date, ask_location: f.ask_location, ask_budget: f.ask_budget, success_message: f.success_message, config: f.config || null }; },
+      return { studio: w.name, phone: w.phone, logo: w.logo_url, style: w.client_style, color: w.client_color, slug: f.slug, title: f.title, intro: f.intro, event_types: f.event_types, ask_date: f.ask_date, ask_location: f.ask_location, ask_budget: f.ask_budget, success_message: f.success_message, config: f.config || null }; },
+    enterprise_get_packages: a => { const k = String(a.p_token || '').trim(), f = db.tables.enterprise_inquiry_forms.find(x => x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase()); if (!f) return null; const w = db.tables.enterprise_workspaces.find(x => x.id === f.workspace_id), g = f.packages_page || {}, prices = g.show_prices !== false;
+      return { slug: f.slug || f.token, enquire: f.is_active, title: g.title || '', intro: g.intro || '', show_prices: prices, studio: { name: w.name, logo: w.logo_url, phone: w.phone, currency: w.currency, instagram: w.instagram, style: w.client_style, color: w.client_color }, packages: T('enterprise_packages').filter(p => p.workspace_id === w.id && p.visible).sort((x, y) => x.sort_order - y.sort_order).map(p => ({ ...p, price: prices ? p.price : 0 })) }; },
     enterprise_submit_inquiry: a => { const k = String(a.p_token || '').trim(); const f = db.tables.enterprise_inquiry_forms.find(x => x.is_active && (x.token === k || (x.slug || '').toLowerCase() === k.toLowerCase())); const p = Object.assign({}, a.p_payload || {});
       const bad = m => { throw new Error(m); };
       if (!f) bad('This form is not accepting enquiries right now.'); if (p.website) return { ok: true, message: f.success_message };
       const cfg = f.config, flds = cfg ? cfg.steps.flatMap(s => s.fields) : [];
       flds.forEach(x => { if (x.visible === false && ['phone', 'email', 'event_type', 'event_date', 'location', 'budget', 'message'].includes(x.id)) p[x.id] = ''; });
       if (!String(p.name || '').trim()) bad('Please enter your name.'); if (!String(p.email || '').trim() && !String(p.phone || '').replace(/\D/g, '')) bad('Please enter a phone number or an email address.');
-      const answers = {};
+      const answers = {}, pk = T('enterprise_packages').find(x => x.id === p.package_id && x.workspace_id === f.workspace_id && x.visible), bc = flds.find(x => x.id === 'budget'); if (bc && p.budget_choice && (bc.options || []).includes(p.budget_choice)) answers[bc.label] = p.budget_choice;
       flds.forEach(x => { if (x.visible === false) return;
         if (/^q_/.test(x.id)) { const raw = (p.answers || {})[x.id]; const val = Array.isArray(raw) ? raw.join(', ') : String(raw == null ? '' : raw).trim();
           if (x.type === 'multi' && Array.isArray(raw) && raw.some(o => !x.options.includes(o))) bad('Please pick from the listed options for: ' + x.label);
           if ((x.type === 'chips' || x.type === 'select') && val && !x.options.includes(val)) bad('Please pick from the listed options for: ' + x.label);
           if (!val && x.required) bad('Please answer: ' + x.label); if (val) answers[x.label] = val;
-        } else if (x.required && ['phone', 'email', 'event_type', 'event_date', 'location', 'budget', 'message'].includes(x.id) && !String(p[x.id] || '').trim()) bad('Please fill in: ' + x.label); });
-      db.tables.enterprise_leads.push({ id: id(), workspace_id: f.workspace_id, contact_name: p.name, contact_phone: p.phone || null, contact_email: (p.email || '').toLowerCase() || null, event_type: p.event_type || null, event_date: p.event_date || null, location: p.location || null, budget: Number(String(p.budget || '').replace(/[^0-9.]/g, '')) || 0, status: 'new', source: 'Enquiry form', form_id: f.id, created_at: new Date().toISOString(), message: p.message || null, answers });
+        } else if (x.required && ['phone', 'email', 'event_type', 'event_date', 'location', 'budget', 'message'].includes(x.id) && !String(p[x.id] || '').trim() && !(x.id === 'budget' && answers[x.label])) bad('Please fill in: ' + x.label); });
+      db.tables.enterprise_leads.push({ id: id(), workspace_id: f.workspace_id, contact_name: p.name, contact_phone: p.phone || null, contact_email: (p.email || '').toLowerCase() || null, event_type: p.event_type || null, event_date: p.event_date || null, location: p.location || null, budget: Number(String(p.budget || '').replace(/[^0-9.]/g, '')) || 0, status: 'new', source: 'Enquiry form', form_id: f.id, created_at: new Date().toISOString(), message: p.message || null, answers: pk ? { Package: pk.name, ...answers } : answers, package_id: pk ? pk.id : null });
       return { ok: true, message: f.success_message }; }
   };
   db.fetch = async (url, opts) => {

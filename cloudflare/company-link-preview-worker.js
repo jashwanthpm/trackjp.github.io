@@ -1,7 +1,8 @@
 // Cloudflare Worker: attach per-company social previews to the existing GitHub Pages
 // booking and ledger pages. Configure SUPABASE_URL and SUPABASE_ANON_KEY as Worker secrets.
-// Routes: sakkhi.co.in/booking*, sakkhi.co.in/ledger* and sakkhi.co.in/enquiry/* (also add www routes if used).
+// Routes: sakkhi.co.in/booking*, sakkhi.co.in/ledger*, sakkhi.co.in/enquiry/* and sakkhi.co.in/packages/* (also add www routes if used).
 // /enquiry/<company> is each company's own enquiry link: the page is the static /enquiry/ form, served with a 200 and the company's name in the link preview.
+// /packages/<company> works the same way for the company's packages.
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName = value => String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 100);
 const REF_RE = /^[a-zA-Z0-9_.\-~]{3,128}$/;
@@ -22,9 +23,9 @@ async function studioName(env, kind, ref) {
   return cleanName(kind === 'booking' ? (data.studio || data.bizName || data.name) : (data.companyName || data.profile?.bizName));
 }
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,38}[A-Za-z0-9]$/;
-async function enquiryInfo(env, key) {
+async function companyInfo(env, kind, key) {
   if (!SLUG_RE.test(key) || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
-  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/enterprise_get_public_form', {
+  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + (kind === 'packages' ? 'enterprise_get_packages' : 'enterprise_get_public_form'), {
     method: 'POST',
     headers: {'content-type':'application/json', apikey:env.SUPABASE_ANON_KEY, authorization:'Bearer ' + env.SUPABASE_ANON_KEY},
     body: JSON.stringify({p_token:key}),
@@ -32,21 +33,24 @@ async function enquiryInfo(env, key) {
   });
   if (!response.ok) return null;
   const data = await response.json();
-  return data && typeof data === 'object' ? {studio: cleanName(data.studio), title: cleanName(data.title), logo: /^https:\/\//.test(data.logo || '') ? String(data.logo).slice(0, 300) : ''} : null;
+  if (!data || typeof data !== 'object') return null;
+  const s = kind === 'packages' ? data.studio || {} : {name: data.studio, logo: data.logo};
+  return {studio: cleanName(s.name), logo: /^https:\/\//.test(s.logo || '') ? String(s.logo).slice(0, 300) : ''};
 }
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const enquiry = url.pathname.match(/^\/enquiry\/([^\/.]+)\/?$/);
-    if (enquiry && request.method === 'GET' && !/^index\.html?$/i.test(enquiry[1])) {
+    const enquiry = url.pathname.match(/^\/(enquiry|packages)\/([^\/.]+)\/?$/);
+    if (enquiry && request.method === 'GET' && !/^index\.html?$/i.test(enquiry[2])) {
+      const packs = enquiry[1] === 'packages';
       // The company's own link. Serve the static form page (it reads the company name from the address) with a proper preview.
-      const page = await fetch(new Request(url.origin + '/enquiry/', {headers: request.headers}));
+      const page = await fetch(new Request(url.origin + '/' + enquiry[1] + '/', {headers: request.headers}));
       if (!page.ok) return page;
       let info = null;
-      try { info = await enquiryInfo(env, decodeURIComponent(enquiry[1])); } catch (_) { /* keep the plain page */ }
+      try { info = await companyInfo(env, enquiry[1], decodeURIComponent(enquiry[2])); } catch (_) { /* keep the plain page */ }
       const studio = info && info.studio;
-      const title = studio ? 'Enquire with ' + studio : 'Send an enquiry';
-      const description = studio ? 'Tell ' + studio + ' about your event in a few quick steps.' : 'Tell the studio about your event in a few quick steps.';
+      const title = packs ? (studio ? 'Packages by ' + studio : 'Photography packages') : studio ? 'Enquire with ' + studio : 'Send an enquiry';
+      const description = packs ? 'See the packages and choose the one you like.' : studio ? 'Tell ' + studio + ' about your event in a few quick steps.' : 'Tell the studio about your event in a few quick steps.';
       const meta = ['<title>' + escapeHtml(title) + '</title>', '<meta name="description" content="' + escapeHtml(description) + '">', '<meta property="og:type" content="website">',
         '<meta property="og:title" content="' + escapeHtml(title) + '">', '<meta property="og:description" content="' + escapeHtml(description) + '">', '<meta property="og:url" content="' + escapeHtml(url.href) + '">']
         .concat(info && info.logo ? ['<meta property="og:image" content="' + escapeHtml(info.logo) + '">'] : [])

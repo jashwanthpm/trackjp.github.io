@@ -7,16 +7,17 @@
   <meta name="robots" content="noindex">
   <title>Send an enquiry</title>
   <link rel="icon" type="image/png" href="/sakkhi%20300px.png">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link id="ct-font" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body{margin:0;background:#0a0908;color:#efe9df;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
-    .glow{position:fixed;top:-22vh;left:50%;transform:translateX(-50%);width:80vw;height:52vh;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow,#c9a96e) 16%,transparent),transparent);pointer-events:none}
+    .glow{position:fixed;top:0;left:0;right:0;height:42vh;background:radial-gradient(75% 100% at 50% 0,color-mix(in srgb,var(--glow,#c9a96e) 16%,transparent),transparent);pointer-events:none}
     main{position:relative;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
     .gone,.load{background:rgba(10,10,10,.94);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:32px 20px;text-align:center}
     .gone h1{font-size:17px;color:#fff;margin:14px 0 6px}.gone p{color:#8a8a8a;font-size:13px;line-height:1.6;margin:0}
     .ico{width:56px;height:56px;margin:0 auto;border-radius:18px;background:#111;border:1px solid #262626;display:flex;align-items:center;justify-content:center;font-size:24px;color:#737373}
+    [data-look=light] .glow{display:none}
     .spin{width:30px;height:30px;border-radius:50%;border:3px solid #262626;border-top-color:var(--glow,#c9a96e);margin:0 auto;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-    .foot{text-align:center;font-size:11px;color:#6b6b6b;margin:12px 0 0}
+    .foot{text-align:center;font-size:11px;color:var(--c-mu,#6b6b6b);margin:12px 0 0}
     [hidden]{display:none!important}
   </style>
   <style id="ef-css"></style>
@@ -29,7 +30,8 @@
     <div id="form" hidden></div>
     <p class="foot">Powered by Sakkhi</p>
   </main>
-  <script src="/enterprise/assets/form-engine.js?v=4"></script>
+  <script src="/enterprise/assets/client-theme.js?v=1"></script>
+  <script src="/enterprise/assets/form-engine.js?v=5"></script>
   <script>
   (function () {
     var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
@@ -52,14 +54,17 @@
     if (!/^[A-Za-z0-9-]{3,64}$/.test(key)) return gone();
     call('enterprise_get_public_form', { p_token: key }).then(function (info) {
       if (!info) return gone();
-      var cfg = EF.normalize(info.config, info), accent = EF.ACCENTS[cfg.accent] || EF.ACCENTS.gold;
-      document.documentElement.style.setProperty('--glow', accent.a);
+      var cfg = EF.normalize(info.config, info), theme = { style: info.style, color: info.color || cfg.accent };
+      document.documentElement.style.setProperty('--glow', CT.apply($('form'), theme, true).a);
       document.title = 'Enquiry · ' + info.studio;
+      var want = new URLSearchParams(location.search).get('package') || '';
+      return (/^[0-9a-f-]{36}$/.test(want) ? call('enterprise_get_packages', { p_token: key }).catch(function () { return null; }) : Promise.resolve(null)).then(function (pk) {
       $('load').hidden = true; $('form').hidden = false;
       EF.mount($('form'), {
+        theme: { style: theme.style || 'elegant', color: theme.color }, pkg: ((pk && pk.packages) || []).filter(function (x) { return x.id === want; })[0] || null,
         config: cfg, legacy: info, studio: { name: info.studio, logo: info.logo, phone: info.phone, instagram: info.instagram }, title: info.title, intro: info.intro, success: info.success_message, storageKey: key.toLowerCase(),
         onSubmit: function (payload) { return call('enterprise_submit_inquiry', { p_token: key, p_payload: payload }); }
-      });
+      }); });
     }).catch(gone);
   })();
   </script>

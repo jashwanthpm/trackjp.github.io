@@ -299,7 +299,8 @@ test('leads: the to-do list says who comes first and what to do next', async () 
 
 /* ======================= Form engine (the step-by-step form) ======================= */
 const EF = require(path.join(ROOT, 'enterprise/assets/form-engine.js'));
-const EF_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
+const EF_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8'), CT_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/client-theme.js'), 'utf8');
+const theme = html => html.replace(/<script src="\/enterprise\/assets\/client-theme\.js[^"]*"><\/script>/, () => '<script>' + CT_JS + '</script>');
 test('form engine: the standard form follows the older settings', () => {
   const d = EF.defaultConfig({ event_types: ['A', 'B'], ask_budget: false, ask_date: false });
   assert.deepEqual(d.steps.map(s => s.fields.map(f => f.id)), [['name', 'phone', 'email'], ['event_type', 'event_date', 'location'], ['budget', 'message']]);
@@ -349,7 +350,7 @@ const CUSTOM = { accent: 'emerald', steps: [
     { id: 'q_svc', type: 'multi', label: 'Which services?', visible: true, options: ['Photo', 'Video', 'Drone'] }, { id: 'q_note', type: 'long', label: 'Special <b>request</b>', visible: true }] }] };
 async function client(over, urlPath, o = {}) {
   const db = o.db || makeDb(seed()); db.tables.enterprise_inquiry_forms = [formRow(over)];
-  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js?v=4"></script>', () => '<script>' + EF_JS + '</script>');
+  const html = theme(fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8')).replace('<script src="/enterprise/assets/form-engine.js?v=5"></script>', () => '<script>' + EF_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in' + (urlPath === undefined ? '/enquiry/acme-weddings' : urlPath), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; w.Element.prototype.scrollIntoView = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {}; } });
   opened.push(dom); const w = dom.window, d = w.document;
@@ -429,6 +430,7 @@ test('404 page: a company link shows the enquiry form without changing the addre
   assert.deepEqual(await route('/enquiry/jashwan-jp'), ['/enquiry/', 'open', 'write:<html><body>ENQUIRY PAGE</body></html>', 'close']);
   assert.equal((await route('/enquiry/Jashwan-JP/'))[0], '/enquiry/'); assert.equal((await route('/enquiry/a1b'))[0], '/enquiry/'); assert.deepEqual(await route('/enquiry/a1'), [], 'two characters is too short for a link name');
 });
+test('404 page: a packages link shows the packages page', async () => { assert.equal((await route('/packages/jashwan-jp'))[0], '/packages/'); for (const p of ['/packages/', '/packages/a', '/packages/a/b']) assert.deepEqual(await route(p), [], p); });
 test('404 page: every other missing page is left alone', async () => {
   for (const p of ['/nothing-here', '/enquiry/', '/enquiry', '/enquiry/a', '/enquiry/-bad-', '/enquiry/two/parts', '/enquiry/' + 'a'.repeat(41), '/booking/x']) assert.deepEqual(await route(p), [], p);
 });
@@ -449,6 +451,8 @@ test('cloudflare: the company link gets a proper page and link preview', async (
     assert.ok(!html.includes('content="old"') && !html.includes('Jashwan <JP>'), 'old tags replaced; company name escaped'); assert.equal(r.headers.get('x-robots-tag'), 'noindex'); assert.ok(html.includes('FORM'));
     const ins = await (await worker.fetch(new Request('https://sakkhi.co.in/enquiry/insecure'), env)).text(); assert.ok(ins.includes('Enquire with Plain Co') && !ins.includes('og:image'), 'an insecure logo link is never used');
     for (const slug of ['unknown', 'boom']) { const x = await worker.fetch(new Request('https://sakkhi.co.in/enquiry/' + slug), env); assert.equal(x.status, 200, slug); assert.ok((await x.text()).includes('<title>Send an enquiry</title>'), 'plain page when the company is not found or the lookup fails'); }
+    const was = globalThis.fetch; globalThis.fetch = async (i, o) => String(i.url || i).includes('rpc/enterprise_get_packages') ? new Response(JSON.stringify({ studio: { name: 'Jashwan', logo: 'https://cdn.example/l.png' } })) : was(i, o);
+    const pk = await (await worker.fetch(new Request('https://sakkhi.co.in/packages/jashwan-jp'), env)).text(); assert.ok(seen.includes('https://sakkhi.co.in/packages/') && pk.includes('<title>Packages by Jashwan</title>') && pk.includes('https://cdn.example/l.png')); globalThis.fetch = was;
     seen.length = 0; const odd = await worker.fetch(new Request('https://sakkhi.co.in/enquiry/a'), env); assert.ok(!seen.some(u => u.includes('rpc')), 'invalid link names never reach the database'); assert.ok(odd);
     const post = await worker.fetch(new Request('https://sakkhi.co.in/enquiry/jashwan-jp', { method: 'POST', body: '{}' }), env); assert.ok(post, 'other methods pass straight through');
   } finally { globalThis.fetch = original; }
@@ -458,7 +462,7 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 const FS_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js?v=4"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = theme(fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8')).replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js?v=5"></script>', () => '<script>' + FS_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
@@ -490,7 +494,7 @@ test('studio: the link can be edited, with a live check that it is free', async 
 test('studio: heading, colour and messages update the preview; changes can be discarded', async () => {
   const s = await studio(); await sReady(s);
   s.type(s.$('f-title'), 'Book your date'); s.type(s.$('f-intro'), 'We reply within a day.'); await until(() => s.preview() === 'Book your date'); assert.match(s.q('#pv .ef-intro').textContent, /within a day/); assert.ok(!s.$('save').disabled); assert.ok(!s.$('dirty').classList.contains('hidden'));
-  s.click(s.q('[data-accent="rose"]')); await until(() => s.$('pv').style.getPropertyValue('--ef-a') === '#e0788f'); assert.ok(s.q('[data-accent="rose"]').classList.contains('on'));
+  assert.equal(s.q('[data-accent]'), null, 'the colour is set once, in Company Settings'); assert.ok(s.$('look'));
   s.click(s.$('discard')); await until(() => s.q('.e-modal.open [data-r="1"]')); s.click(s.q('.e-modal.open [data-r="1"]')); await until(() => s.$('f-title') && s.$('f-title').value === 'Tell us about your event'); assert.ok(s.$('save').disabled); assert.equal(s.$('pv').style.getPropertyValue('--ef-a'), '#c9a96e');
   s.type(s.$('f-title'), 'x'); const ev = new s.w.Event('beforeunload', { cancelable: true }); s.w.dispatchEvent(ev); assert.ok(ev.defaultPrevented, 'leaving with unsaved changes asks first');
 });
@@ -522,10 +526,10 @@ test('studio: add and edit your own questions and steps', async () => {
 });
 test('studio: publishing saves the link, layout and messages together', async () => {
   const s = await studio(); await sReady(s);
-  s.type(s.$('slug'), 'jashwan-jp'); await until(() => /Available/.test(s.$('slugmsg').textContent), 2500); s.type(s.$('f-title'), 'Book Jashwan'); s.type(s.$('f-ok'), 'We will call you soon!'); s.click(s.q('[data-accent="violet"]'));
+  s.type(s.$('slug'), 'jashwan-jp'); await until(() => /Available/.test(s.$('slugmsg').textContent), 2500); s.type(s.$('f-title'), 'Book Jashwan'); s.type(s.$('f-ok'), 'We will call you soon!');
   s.type(s.q('[data-add="1"]'), 'multi'); const r = s.rows(1)[s.rows(1).length - 1]; s.type(r.querySelector('[data-ff="label"]'), 'Services'); s.type(r.querySelector('[data-ff="options"]'), 'Photo\nVideo'); s.check(s.qa('[data-fi]').find(x => x.querySelector('[data-ff="label"]').value === 'Your budget').querySelector('[data-ff="visible"]'), false);
   assert.ok(!s.$('save').disabled); s.click(s.$('save')); await until(() => s.form().slug === 'jashwan-jp' && s.form().config); await until(() => s.toasts().some(t => /Form published/.test(t)));
-  const f = s.form(); assert.equal(f.title, 'Book Jashwan'); assert.equal(f.success_message, 'We will call you soon!'); assert.equal(f.config.accent, 'violet'); assert.equal(f.is_active, true);
+  const f = s.form(); assert.equal(f.title, 'Book Jashwan'); assert.equal(f.success_message, 'We will call you soon!'); assert.equal(f.is_active, true);
   const fields = f.config.steps.flatMap(x => x.fields); assert.ok(fields.some(x => x.label === 'Services' && x.type === 'multi' && x.options.join() === 'Photo,Video' && /^q_[a-z0-9]+$/.test(x.id))); assert.equal(fields.find(x => x.id === 'budget').visible, false);
   assert.equal(f.ask_budget, false, 'the older settings stay in step'); assert.equal(f.ask_date, true); assert.deepEqual(f.event_types, ['Wedding', 'Birthday']);
   assert.ok(s.$('save').disabled && s.$('dirty').classList.contains('hidden'), 'saved: nothing pending'); assert.equal(s.$('slug').value, 'jashwan-jp'); assert.match(s.$('open').href, /\/enquiry\/jashwan-jp$/); assert.equal(s.$('slugmsg').textContent, 'This is your live link');
@@ -783,7 +787,7 @@ test('public invoice: a client sees the package, payments and balance', async ()
 });
 test('public invoice: UPI pay button on phones; print=1 opens the print dialog; paid invoices have none', async () => {
   const ua = 'Mozilla/5.0 (Linux; Android 14) Mobile'; const p = await pub('a1a1a1a1a1a1a1a1a1a1a1a1', { ua, search: '?t=a1a1a1a1a1a1a1a1a1a1a1a1&print=1' }); await until(() => !p.$('out').hidden);
-  assert.equal(p.$('upi').style.display, 'block'); assert.match(p.$('upi').href, /^upi:\/\/pay\?pa=acme%40upi&pn=Acme%20Weddings&am=30000\.00&cu=INR&tn=Invoice%20INV-001$/);
+  assert.equal(p.$('upi').style.display, 'flex'); assert.match(p.$('upi').href, /^upi:\/\/pay\?pa=acme%40upi&pn=Acme%20Weddings&am=30000\.00&cu=INR&tn=Invoice%20INV-001$/);
   await until(() => p.w.__printed === 1, 2500);
   const paid = await pub('b2b2b2b2b2b2b2b2b2b2b2b2', { ua }); await until(() => !paid.$('out').hidden); assert.equal(paid.$('upi'), null); assert.match(paid.d.body.textContent, /Fully paid/);
 });
@@ -990,7 +994,7 @@ test('master calendar: shows each shoot with its team and what is still needed',
 
 test('quotation: fills from the enquiry, counts the crew, and keeps versions', async () => {
   const p = await pg('quote.html', { search: '?lead=l1' }), { d, db } = p, Qs = () => db.tables.enterprise_quotes; await until(() => d.querySelector('[data-c="0|Candid photo|1"]'));
-  assert.equal(d.querySelectorAll('.sec').length, 5, 'one page: no tabs'); assert.equal(d.querySelector('[data-p="name"]').value, 'Priya Nair');
+  assert.equal(d.querySelectorAll('.sec').length, 6, 'one page: no tabs'); assert.equal(d.querySelector('[data-p="name"]').value, 'Priya Nair');
   for (let n = 0; n < 4; n++) p.click(d.querySelector('[data-c="0|Candid photo|1"]'));
   assert.equal(d.querySelector('[data-people="0"]').textContent, '4'); assert.match(p.$('paper').textContent, /Candid photo4/);
   p.type(d.querySelector('[data-p="events.0.venue"]'), 'Taj Kochi'); await until(() => /Taj Kochi/.test(p.$('paper').textContent)); assert.match(d.querySelector('[data-open="0"]').textContent, /Taj Kochi/);
@@ -1168,7 +1172,7 @@ test('workflow: clients are added, edited and reordered on the board', async () 
   db.broken = /enterprise_projects/; key(d.querySelector('[data-job="' + M.id + '"]'), 'ArrowRight', { altKey: true }); await until(() => toasts(p).some(t => /Could not save/.test(t))); assert.ok(col('w1-s2').includes('Tara · Wedding'), 'goes back when it could not be saved'); assert.deepEqual(p.errors, []);
 });
 async function track(db, token) {
-  const html = fs.readFileSync(path.join(ROOT, 'track/index.html'), 'utf8'), errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(e.message));
+  const html = theme(fs.readFileSync(path.join(ROOT, 'track/index.html'), 'utf8')), errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(e.message));
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/track/?t=' + token, runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; } }); opened.push(dom); return { d: dom.window.document, w: dom.window, errors };
 }
 test('tracking link: the client sees events, team, payments and delivery, and can approve', async () => {
@@ -1266,4 +1270,58 @@ test('enquiry form: each company writes its own budget choices', async () => {
   const s = await studio(); await sReady(s); const box = () => s.q('[aria-label="Budget choices"]'); assert.equal(box().value, EF.DEFAULT_BUDGETS.join('\n')); s.type(box(), 'Up to ₹3 lakh\nAbove ₹3 lakh'); s.check(s.q('[data-ff="own"]'), false); s.click(s.$('save')); await until(() => s.form().config);
   const saved = s.form().config.steps[2].fields[0]; assert.deepEqual(saved.options, ['Up to ₹3 lakh', 'Above ₹3 lakh']); assert.equal(saved.own, false); assert.equal(s.form().config.steps[0].fields[1].required, true, 'the mobile number is required to begin with');
   s.click(s.q('#pvchips [data-pv="2"]')); await until(() => s.qa('#pv [data-c="budget"]').map(x => x.dataset.v).join() === saved.options.join()); assert.equal(s.q('#pv [data-own]'), null, 'typing is switched off');
+});
+
+/* ----- Packages and the client look ----- */
+const PID = n => '00000000-0000-4000-8000-00000000000' + n;
+const packDb = () => { const db = crewDb(), W = db.tables.enterprise_workspaces[0]; Object.assign(W, { client_style: 'elegant', client_color: 'gold' }); db.tables.enterprise_inquiry_forms = [formRow({ workspace_id: W.id, slug: 'acme-weddings', packages_page: {} })];
+  const mk = (n, o) => ({ id: PID(n), workspace_id: W.id, name: 'P' + n, category: null, tagline: null, price: 0, includes: '', events: [], cover_url: null, popular: false, visible: true, sort_order: n, created_by: 'u-owner', ...o });
+  db.tables.enterprise_packages = [mk(1, { name: 'Classic <b>', category: 'Wedding', price: 80000, includes: '300 photos\nAlbum', popular: true, events: [{ name: 'Haldi', hours: 3, crew: { 'Candid photo': 1 } }, { name: 'Wedding', hours: 10, crew: { 'Candid photo': 2 } }] }), mk(2, { name: 'Mini', category: 'Birthday', price: 20000, includes: '50 photos', events: [{ name: '', hours: 4, crew: { Assistant: 1 } }] }), mk(3, { name: 'Secret', visible: false, price: 5 })]; return db; };
+async function packPage(db, url) {
+  const html = theme(fs.readFileSync(path.join(ROOT, 'packages/index.html'), 'utf8')).replace(/<script src="\/enterprise\/assets\/package-view\.js[^"]*"><\/script>/, () => '<script>' + fs.readFileSync(path.join(ROOT, 'enterprise/assets/package-view.js'), 'utf8') + '</script>');
+  const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message); });
+  const dom = new JSDOM(html, { url: 'https://sakkhi.co.in' + url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; w.scrollTo = () => {}; } }); opened.push(dom); const d = dom.window.document;
+  return { d, w: dom.window, errors, click: el => el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })), names: () => [...d.querySelectorAll('.pk .p h2')].map(x => x.textContent) };
+}
+test('client look: every style and colour is complete, and anything unknown falls back', async () => {
+  const CT = require(path.join(ROOT, 'enterprise/assets/client-theme.js')), keys = Object.keys(CT.STYLES.elegant.v).sort();
+  Object.values(CT.STYLES).forEach(s => assert.deepEqual(Object.keys(s.v).sort(), keys));
+  for (const t of [null, {}, { style: 'x', color: 'constructor' }, { style: '__proto__' }]) { const p = CT.pick(t); assert.equal(p.style, 'elegant'); assert.equal(p.a, '#c9a96e'); }
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  for (const style of Object.keys(CT.STYLES)) for (const color of Object.keys(CT.COLORS)) { const p = CT.pick({ style, color }); for (const [a, b] of [[p.a, p.v.card], [p.a, p.v.in], [p.v.on, p.a], [p.v.on, p.b], [p.v.mu, p.v.card], [p.v.tx, p.v.card], [p.v.bad, p.v.card], [p.v.ok, p.v.in]]) assert.ok(ratio(a, b) >= 4.5, style + ' ' + color + ' ' + a + ' on ' + b + ' is ' + ratio(a, b).toFixed(2)); }
+  assert.equal(CT.emph('Tell <us> now'), 'Tell &lt;us&gt; <em>now</em>');
+});
+test('packages link: clients see what is on offer, filter it, and choose one', async () => {
+  const db = packDb(), p = await packPage(db, '/packages/acme-weddings'); await until(() => p.names().length); assert.deepEqual(p.names(), ['Classic <b>', 'Mini'], 'hidden ones are left out, names are text'); const t = p.d.getElementById('out').textContent;
+  for (const s of ['₹80,000', '300 photos', 'Haldi', '3 hours · 1 Candid photo', 'Most chosen']) assert.ok(t.includes(s), s); assert.equal(p.d.querySelector('.p .cta').getAttribute('href'), '/enquiry/acme-weddings?package=' + PID(1));
+  p.click(p.d.querySelector('[data-cat="Birthday"]')); assert.deepEqual(p.names(), ['Mini']); assert.deepEqual(p.errors, []);
+  const one = await packPage(db, '/packages/acme-weddings?p=' + PID(2)); await until(() => one.names().length); assert.deepEqual(one.names(), ['Mini']); one.click(one.d.querySelector('[data-all]')); assert.equal(one.names().length, 2);
+  db.tables.enterprise_inquiry_forms[0].packages_page = { title: 'Pick yours', show_prices: false }; db.tables.enterprise_inquiry_forms[0].is_active = false; db.tables.enterprise_workspaces[0].client_style = 'light'; const q = await packPage(db, '/packages/?c=acme-weddings'); await until(() => q.names().length); assert.match(q.d.querySelector('#out h1').textContent, /Pick yours/); assert.doesNotMatch(q.d.body.textContent, /80,000/); assert.match(q.d.querySelector('.p .cta').href, /^https:\/\/wa\.me\//, 'with the enquiry form paused, they write on WhatsApp'); assert.equal(q.d.documentElement.dataset.look, 'light');
+  const bad = await packPage(db, '/packages/nobody'); await until(() => !bad.d.getElementById('gone').hidden);
+});
+test('packages: choosing one goes into the enquiry, and from there into the quotation', async () => {
+  const db = packDb(), c = await client({ slug: 'acme-weddings' }, '/enquiry/acme-weddings?package=' + PID(1), { db }); await ready(c); assert.match(c.q('.ef-pkg').textContent, /Classic <b>/);
+  c.type(c.$('ef-name'), 'Lena'); c.type(c.$('ef-phone'), '9876543210'); c.next(); c.next(); c.next(); assert.match(c.q('.ef-rev').textContent, /PackageClassic/); c.next(); await until(() => c.q('.ef-done')); const l = db.tables.enterprise_leads.find(x => x.contact_name === 'Lena'); assert.equal(l.package_id, PID(1)); assert.equal(l.answers.Package, 'Classic <b>'); l.event_type = 'Wedding'; l.event_date = '2099-01-05';
+  const x = await client({ slug: 'acme-weddings' }, '/enquiry/acme-weddings?package=' + PID(3), { db: packDb() }); await ready(x); assert.equal(x.q('.ef-pkg'), null, 'a hidden package is ignored');
+  const p = await pg('quote.html', { db, search: '?lead=' + l.id }), v = k => p.d.querySelector('[data-p="' + k + '"]').value; await until(() => p.$('paper') && /80,000/.test(p.$('paper').textContent)); assert.equal(v('price'), '80000'); assert.equal(v('deliverables'), '300 photos\nAlbum'); assert.match(p.$('paper').textContent, /5 Jan 2099 · 10 hours/); assert.match(p.$('paper').textContent, /Haldi/); assert.equal(p.d.querySelectorAll('.ev').length, 2);
+  p.click(p.d.querySelector('[data-pk="' + PID(2) + '"]')); await until(() => v('price') === '20000'); assert.equal(v('deliverables'), '50 photos'); assert.equal(p.d.querySelectorAll('.ev').length, 1, 'the event the first package added is gone'); assert.match(p.$('paper').textContent, /Wedding.*4 hours/); assert.match(p.$('paper').textContent, /Mini/);
+  p.type(p.d.querySelector('[data-p="deliverables"]'), 'My own list'); p.click(p.d.querySelector('[data-pk="' + PID(1) + '"]')); await confirmNo(p); assert.equal(v('deliverables'), 'My own list', 'typed text is not lost without asking');
+  p.click(p.d.querySelector('[data-save="1"]')); await until(() => db.tables.enterprise_quotes.some(q => q.lead_id === l.id)); const q = db.tables.enterprise_quotes.find(q => q.lead_id === l.id); assert.equal(q.data.pkg.name, 'Mini'); assert.equal(q.total, 20000); assert.deepEqual(p.errors, []);
+});
+test('packages page: make, change, hide, order, copy and delete', async () => {
+  const db = packDb(); db.tables.enterprise_packages = []; const p = await pg('packages.html', { db }), { d } = p, T = () => db.tables.enterprise_packages, q = s => d.querySelector(s); await until(() => q('[data-start="wedding"]'));
+  p.click(q('[data-start="wedding"]')); assert.match(p.$('pv').textContent, /Signature Wedding/); p.type(q('[data-p="price"]'), '90000'); assert.match(p.$('pv').textContent, /90,000/); p.click(q('[data-open="0"]')); p.click(q('[data-c="0|Assistant|1"]')); p.click(q('[data-inc="Teaser reel"]')); assert.match(q('[data-p="includes"]').value, /Online gallery\nTeaser reel$/); p.click(q('[data-kind="Engagement"]'));
+  p.click(q('[data-save]')); await until(() => T().length === 1 && q('.pc')); assert.equal(T()[0].price, 90000); assert.equal(T()[0].category, 'Engagement'); assert.equal(T()[0].events[0].crew.Assistant, 1); assert.equal(q('a.url').href, 'https://sakkhi.co.in/packages/acme-weddings');
+  p.click(q('[data-edit]')); p.click(q('[data-dup]')); p.type(q('[data-p="name"]'), 'Second'); p.click(q('[data-save]')); await until(() => T().length === 2 && q('.pc')); assert.notEqual(T()[0].id, T()[1].id);
+  p.click(q('[data-up="1"]:not([data-keep])')); await until(() => T().find(x => x.name === 'Second').sort_order === 1); await until(() => /Second/.test(q('.pc').textContent));
+  const c = q('[data-vis]'); c.checked = false; c.dispatchEvent(new p.w.Event('change', { bubbles: true })); await until(() => T().find(x => x.name === 'Second').visible === false && q('.pc.off'));
+  p.click(q('[data-words]')); p.type(p.$('w-title'), 'Our stories'); p.$('w-price').checked = false; p.$('words').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })); await until(() => db.tables.enterprise_inquiry_forms[0].packages_page.title === 'Our stories'); assert.equal(db.tables.enterprise_inquiry_forms[0].packages_page.show_prices, false);
+  await until(() => p.$('words').hidden); p.click(q('[data-edit]')); p.type(q('[data-p="name"]'), ''); p.click(q('[data-save]')); assert.equal(T().length, 2); p.type(q('[data-p="name"]'), 'Second'); p.click(q('[data-del0]')); await confirmYes(p); await until(() => T().length === 1); assert.deepEqual(p.errors, []);
+  const f = await pg('packages.html', { db, user: 'u-fin', token: 'fin' }); await until(() => f.d.querySelector('.pc')); assert.equal(f.d.querySelector('[data-new],[data-vis]'), null, 'accounts can look and share, not change');
+});
+test('company settings: one look for every client page', async () => {
+  const db = packDb(), p = await pg('account.html', { db, search: '?tab=look' }), q = s => p.d.querySelector(s); await until(() => q('[data-style="light"]')); assert.match(p.$('lkp').textContent, /Tell us about your event/);
+  p.click(q('[data-style="light"]')); p.click(q('[data-color="rose"]')); assert.equal(p.$('lkp').dataset.look, 'light');
+  for (const [k, re] of [['quote', /Anita Rao/], ['bill', /Payments received/], ['pack', /Signature/]]) { p.click(q('[data-show="' + k + '"]')); assert.match(p.$('lkp').textContent, re); assert.equal(p.$('lkp').style.getPropertyValue('--a'), '#a8365a'); }
+  p.$('form').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })); await until(() => db.tables.enterprise_workspaces[0].client_style === 'light'); assert.equal(db.tables.enterprise_workspaces[0].client_color, 'rose'); assert.deepEqual(p.errors, []);
 });

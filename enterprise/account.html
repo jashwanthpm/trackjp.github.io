@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Company Settings</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" id="ct-font">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="assets/ent.css?v=7"><link rel="stylesheet" href="assets/editor.css?v=7">
   <style>
@@ -16,31 +16,39 @@
     .iconin{position:relative}.iconin i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:17px}.iconin .e-input{padding-left:2.4rem}
     .savebar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:16px;border:1px solid #3c3427;background:#110f0a;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}.savebar[hidden]{display:none}
     #crop .st{position:relative;width:260px;height:260px;margin:0 auto;border-radius:16px;overflow:hidden;touch-action:none;cursor:grab;background:repeating-conic-gradient(#1b1b1b 0 25%,#121212 0 50%) 0/20px 20px}#crop .st:active{cursor:grabbing}#crop canvas{width:100%;height:100%;display:block}#crop .st:after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 200px rgba(0,0,0,.55);border:2px solid var(--gold);pointer-events:none}#crop input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+    .lk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:560px){.lk{grid-template-columns:minmax(0,1fr)}}.lk button{text-align:left;background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:8px 8px 12px;cursor:pointer;color:var(--muted);font-family:inherit}.lk button:hover{border-color:#454545}.lk .on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.lk .sm{display:flex;flex-direction:column;justify-content:space-between;height:112px;border:1px solid;border-radius:12px;padding:16px;margin-bottom:10px}.lk .bt{width:64%;height:12px;border-radius:5px}.lk b{display:block;color:#fff;font-size:14px;padding:0 6px}.lk small{display:block;font-size:12px;padding:0 6px}
+    .cl{display:flex;flex-wrap:wrap;gap:8px}.cl button{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 16px 0 10px;border-radius:99px;border:1px solid var(--line2);background:var(--bg);color:#d4d4d4;font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}.cl i{width:22px;height:22px;border-radius:50%}.cl .on{border-color:var(--gold);color:#fff;background:#14110b}.lk button:focus-visible,.cl button:focus-visible,.seg2 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.lk button:disabled,.cl button:disabled{cursor:default}
+    .seg2{display:flex;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:14px;margin-bottom:10px}.seg2 button{flex:1;min-height:34px;border:0;border-radius:10px;background:none;color:#a3a3a3;font:600 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}.seg2 .on{background:#1d1810;color:var(--gold2)}.fr{border:1px solid var(--line2);border-radius:20px;overflow:auto;max-height:min(620px,calc(100vh - 150px));padding:10px}.fr>div{zoom:.86}@media(min-width:1000px){.cols.wide{grid-template-columns:minmax(0,1fr) 400px}}
     .hint{font-size:11.5px;color:#8a8a8a;margin-top:5px;line-height:1.5}
     .e-input:disabled,.e-select:disabled,.e-textarea:disabled{opacity:.7;cursor:not-allowed}
   </style>
 </head>
 <body class="ent">
 <div class="px-4 sm:px-8 py-7 max-w-[1400px] mx-auto">
-  <div class="mb-5"><h1 class="e-h1">Company Settings</h1><p class="e-sub mt-1" id="sub">These details appear on your enquiry form, quotations and invoices.</p></div>
+  <div class="mb-5"><h1 class="e-h1">Company Settings</h1><p class="e-sub mt-1" id="sub">These details appear on everything your clients open.</p></div>
   <div class="e-seg mb-5" id="tabs" role="tablist"></div>
   <div id="main"><div class="e-card e-skel" style="height:320px"></div></div>
 </div>
 <div id="ov" class="e-overlay"></div><div id="crop" class="e-modal" role="dialog" aria-modal="true" aria-label="Frame your logo" style="width:min(340px,calc(100% - 24px));padding:20px"><h2 class="text-[15px] font-bold text-white">Frame your logo</h2><p class="e-sub mt-1 mb-4">Drag to move it. Zoom until only the logo is in the circle.</p><div class="st"><canvas id="cr-c" width="480" height="480"></canvas></div><div class="flex items-center gap-3 mt-3 mb-4"><i class="ti ti-zoom-out text-[#8a8a8a]"></i><input type="range" id="cr-z" min="0" max="100" step="0.5" aria-label="Zoom"><i class="ti ti-zoom-in text-[#8a8a8a]"></i></div><div class="flex gap-2"><button type="button" class="e-btn flex-1" id="cr-x">Cancel</button><button type="button" class="e-btn primary flex-1" id="cr-ok">Save logo</button></div></div><aside id="dr" class="e-drawer" role="dialog" aria-modal="true" aria-label="Sample invoice"><div class="flex items-center justify-between px-5 py-4 border-b border-[#1a1a1a]"><h2 class="text-base font-bold text-white">Sample invoice</h2><button id="dr-x" class="e-btn sm" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="flex-1 overflow-y-auto" id="dr-body"></div></aside>
-<script src="assets/ent.js?v=10"></script>
-<script src="assets/builder.js?v=7"></script>
-<script src="assets/invoice-view.js?v=7"></script>
+<script src="assets/ent.js?v=11"></script>
+<script src="assets/builder.js?v=8"></script>
+<script src="assets/client-theme.js?v=1"></script>
+<script src="assets/form-engine.js?v=5"></script>
+<script src="assets/quote-view.js?v=8"></script>
+<script src="assets/invoice.js?v=7"></script>
+<script src="assets/invoice-view.js?v=8"></script>
+<script src="assets/package-view.js?v=1"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
   let ctx;
   try { ctx = await ENT.init(); } catch (e) { $('main').innerHTML = '<div class="e-card e-empty" role="alert"><i class="ti ti-cloud-off"></i>Could not load your settings: ' + esc(e.message) + '<div class="mt-4"><button class="e-btn primary" onclick="location.reload()">Try again</button></div></div>'; return; }
   const ws = ctx.ws, isAdmin = ['owner', 'admin'].includes(ctx.role), canSee = ENT.can(ctx.role, 'invoices'), canRate = ['owner', 'admin', 'manager'].includes(ctx.role);
-  const TABS = [['company', 'Company', 'ti-building-store', canSee], ['invoice', 'Invoices & tax', 'ti-file-invoice', canSee], ['pay', 'Getting paid', 'ti-wallet', canSee], ['rates', 'Rate card & profit', 'ti-calculator', canSee], ['me', 'My account', 'ti-user-circle', true]].filter(t => t[3]);
+  const TABS = [['company', 'Company', 'ti-building-store', canSee], ['look', 'Look and theme', 'ti-palette', canSee && 'client_style' in ws], ['invoice', 'Invoices & tax', 'ti-file-invoice', canSee], ['pay', 'Getting paid', 'ti-wallet', canSee], ['rates', 'Rate card & profit', 'ti-calculator', canSee], ['me', 'My account', 'ti-user-circle', true]].filter(t => t[3]);
   const CUR = [['INR', 'Indian rupee (₹)'], ['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'British pound (£)'], ['AED', 'UAE dirham (AED)'], ['SGD', 'Singapore dollar (S$)'], ['AUD', 'Australian dollar (A$)'], ['CAD', 'Canadian dollar (C$)']];
   const want = new URLSearchParams(location.search).get('tab'); let tab = TABS.some(t => t[0] === want) ? want : TABS[0][0];
   const bankOf = w => Object.assign({ account_name: '', account_number: '', ifsc: '', bank: '', upi: '' }, w.bank_details || {});
-  const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', instagram: ws.instagram || '', currency: ws.currency || 'INR', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
+  const fresh = () => ({ name: ws.name || '', phone: ws.phone || '', email: ws.email || '', address: ws.address || '', logo_url: ws.logo_url || '', instagram: ws.instagram || '', currency: ws.currency || 'INR', client_style: ws.client_style || 'elegant', client_color: ws.client_color || 'gold', gstin: ws.gstin || '', invoice_prefix: ws.invoice_prefix || 'INV', invoice_terms: ws.invoice_terms || '', bank: bankOf(ws) });
   let v = fresh(), member = null, igBusy = false;
   let rc = { rows: [], margin: 0 }, rc0 = JSON.stringify(rc), crewAvg = [];
   const rcDirty = () => JSON.stringify(rc) !== rc0, dirty = () => JSON.stringify(v) !== JSON.stringify(fresh()) || rcDirty();
@@ -52,6 +60,9 @@
   const logoHtml = () => /^https:\/\//.test(v.logo_url) ? '<img src="' + esc(v.logo_url) + '" alt="Your logo" onerror="this.parentNode.textContent=\'?\'">' : esc(ENT.initials(v.name));
 
   const FORM = {
+    look: () => card('One look for your clients', 'Used on your enquiry form, packages, quotations, invoices and tracking page. Everything changes together, also links you already sent.',
+      '<div><span class="e-label">Style</span><div class="lk" role="radiogroup" aria-label="Style">' + Object.entries(CT.STYLES).map(([k, s]) => { const p = CT.pick({ style: k, color: v.client_color }), on = v.client_style === k; return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-style="' + k + '"' + (isAdmin ? '' : ' disabled') + '><span class="sm" style="background:' + p.v.card + ';border-color:' + p.v.line + '"><span style="font-family:' + p.v.head.replace(/"/g, '') + ';font-weight:' + p.v.hw + ';font-size:' + Math.round(30 * p.v.hk) + 'px;color:' + p.v.hi + ';line-height:1.05">Your <i style="font-style:' + p.v.em + ';color:' + p.a + '">story</i></span><span class="bt" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ')"></span></span><b>' + s.name + '</b><small>' + s.note + '</small></button>'; }).join('') + '</div></div>' +
+      '<div><span class="e-label">Colour</span><div class="cl" role="radiogroup" aria-label="Colour">' + Object.entries(CT.COLORS).map(([k, c]) => { const on = v.client_color === k; return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-color="' + k + '"' + (isAdmin ? '' : ' disabled') + '><i style="background:' + c.a + '"></i>' + c.name + '</button>'; }).join('') + '</div></div>'),
     company: () => card('Company profile', 'What clients see when they open your enquiry form, quotation or invoice.',
       '<div class="flex items-center gap-4"><div class="logo" id="logo">' + logoHtml() + '</div><div class="flex-1 min-w-0"><span class="e-label">Your logo</span>' + (isAdmin ? '<div class="flex flex-wrap gap-2"><button type="button" class="e-btn" id="lg-up"><i class="ti ti-photo-up"></i> ' + (v.logo_url ? 'Change logo' : 'Upload logo') + '</button>' + (ws.instagram && 'instagram' in ws ? '<button type="button" class="e-btn" id="lg-ig"' + (igBusy ? ' disabled' : '') + '><i class="ti ti-brand-instagram"></i> ' + (igBusy ? 'Getting it...' : 'From Instagram') + '</button>' : '') + (v.logo_url ? '<button type="button" class="e-btn danger" id="lg-rm">Remove</button>' : '') + '</div><input type="file" id="lg-f" accept="image/*" hidden><p class="hint">' + (v.logo_url ? 'Shown on your enquiry form, quotations and invoices.' : 'No logo? Add your Instagram below and save. Your profile picture becomes your logo.') + '</p>' : '') + '</div></div>' +
       f('name', 'Company name *', 'maxlength="80"') + '<div><label class="e-label" for="instagram">Instagram</label><div class="iconin"><i class="ti ti-brand-instagram"></i><input id="instagram" data-k="instagram" class="e-input" maxlength="80" placeholder="yourstudio" value="' + esc(v.instagram) + '"' + (isAdmin ? '' : ' disabled') + '></div><p class="hint">Paste your link or username. Clients get an Instagram button that opens your page.</p></div>' + two(f('phone', 'Phone / WhatsApp', 'maxlength="30" inputmode="tel" placeholder="+91"'), f('email', 'Business email', 'maxlength="160" type="email" placeholder="studio@example.com"')) + area('address', 'Address', 400, '', 'Shown on your invoices')),
@@ -85,13 +96,24 @@
   const lines = rows => { const l = rows.filter(r => r[1]); return l.length ? l.map(r => '<div class="ln"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>').join('') : '<p class="e-sub">Fill in the details and they show here.</p>'; };
   // Only the part being edited, small. The full page is one click away.
   function preview() {
-    if (!$('pv')) return; const ig = ENT.igHandle(v.instagram), ph = ENT.digits(v.phone);
+    if (!$('pv')) return; if (tab === 'look') return lookPreview(); const ig = ENT.igHandle(v.instagram), ph = ENT.digits(v.phone);
     $('pv').innerHTML = tab === 'company' ? '<div class="logo">' + logoHtml() + '</div><b style="font-size:16px">' + esc(v.name || 'Your company') + '</b>' + (v.address ? '<p class="e-sub mt-1">' + esc(v.address) + '</p>' : '') + '<div class="soc">' + (ig ? '<a target="_blank" rel="noopener" href="https://instagram.com/' + esc(ig) + '" aria-label="Open @' + esc(ig) + ' on Instagram" title="@' + esc(ig) + '"><i class="ti ti-brand-instagram"></i></a>' : '') + (ph ? '<a target="_blank" rel="noopener" href="' + esc(ENT.waLink(v.phone, '')) + '" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>' : '') + (v.email ? '<a href="mailto:' + esc(v.email) + '" aria-label="Email"><i class="ti ti-mail"></i></a>' : '') + '</div>'
       : tab === 'invoice' ? lines([['Next number', (v.invoice_prefix || 'INV') + '-0001'], ['Amounts look like', ENT.money(100000, v.currency)], ['GSTIN', v.gstin], ['Terms', v.invoice_terms]]) : lines([['UPI', v.bank.upi], ['Account name', v.bank.account_name], ['Account number', v.bank.account_number], ['IFSC', v.bank.ifsc], ['Bank', v.bank.bank]]);
   }
+  // The real client pages with sample details, so a style is judged on what clients will see.
+  let shown = 'form';
+  const studioNow = () => ({ name: v.name || 'Your company', phone: v.phone, logo: v.logo_url, currency: v.currency, instagram: ENT.igHandle(v.instagram) || null, style: v.client_style, color: v.client_color });
+  function lookPreview() {
+    const s = studioNow(), box = $('pv'), day = ENT.addDays(ENT.todayStr(), 60), ev = [{ name: 'Reception', date: day, venue: 'City hall', hours: 6, crew: { 'Candid photo': 1, 'Traditional video': 1 } }], inc = '300 edited photographs\nHighlight film\nPhoto album';
+    box.className = 'lkpv'; box.innerHTML = '<div class="seg2">' + [['form', 'Enquiry'], ['pack', 'Packages'], ['quote', 'Quotation'], ['bill', 'Invoice']].map(x => '<button type="button" data-show="' + x[0] + '" class="' + (shown === x[0] ? 'on' : '') + '" aria-pressed="' + (shown === x[0]) + '">' + x[1] + '</button>').join('') + '</div><div class="fr" inert style="background:' + CT.pick(s).v.bg + '"><div id="lkp"></div></div>'; const el = $('lkp'); el.className = 'ef'; if (!$('ef-css')) { const c = document.createElement('style'); c.id = 'ef-css'; c.textContent = EF.CSS; document.head.append(c); }
+    if (shown === 'form') EF.mount(el, { config: null, theme: s, studio: s, title: 'Tell us about your event', intro: 'A few details and we will get back to you.', preview: true });
+    else if (shown === 'pack') PV.render(el, { studio: s, title: 'Our packages', packages: [{ id: 'x', name: 'Signature', tagline: 'Our most loved coverage', price: 80000, includes: inc, events: [{ name: 'Full day', hours: 10, crew: { 'Candid photo': 2 } }], popular: true }] }, { preview: true });
+    else if (shown === 'quote') QV.render(el, { name: 'Anita Rao', greeting: 'Thank you for choosing us', date: ENT.todayStr(), price: 80000, advance: 30, events: ev, deliverables: inc }, s);
+    else IV.render(el, { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: ENT.todayStr(), due_date: day, total: 80000, amount_paid: 24000, items: [], events: ev, schedule: [] }, studio: s, client: { name: 'Anita Rao' }, payments: [{ amount: 24000, paid_at: ENT.todayStr(), method: 'UPI' }] });
+  }
   function sample() {
     const today = ENT.todayStr(); $('dr-body').innerHTML = '<div id="full"></div>';
-    IV.render($('full'), { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: today, due_date: ENT.addDays(today, 15), items: [{ description: 'Wedding photography', qty: 1, rate: 100000 }], discount: 0, tax: 0, tax_rate: 0, total: 100000, amount_paid: 50000, terms: v.invoice_terms, events: [], schedule: [] }, studio: { name: v.name || 'Your company', phone: v.phone, email: v.email, address: v.address, gstin: v.gstin, logo: v.logo_url, currency: v.currency, bank: v.bank, instagram: ENT.igHandle(v.instagram) || null }, client: { name: 'Sample client' }, payments: [{ amount: 50000, paid_at: today, method: 'UPI' }] });
+    IV.render($('full'), { invoice: { invoice_number: (v.invoice_prefix || 'INV') + '-0001', status: 'part_paid', issued_at: today, due_date: ENT.addDays(today, 15), items: [{ description: 'Wedding photography', qty: 1, rate: 100000 }], discount: 0, tax: 0, tax_rate: 0, total: 100000, amount_paid: 50000, terms: v.invoice_terms, events: [], schedule: [] }, studio: { name: v.name || 'Your company', phone: v.phone, email: v.email, address: v.address, gstin: v.gstin, logo: v.logo_url, currency: v.currency, bank: v.bank, instagram: ENT.igHandle(v.instagram) || null, style: v.client_style, color: v.client_color }, client: { name: 'Sample client' }, payments: [{ amount: 50000, paid_at: today, method: 'UPI' }] });
     $('ov').classList.add('open'); $('dr').classList.add('open');
   }
   function draw() {
@@ -99,7 +121,7 @@
     const sel = $('tabs').querySelector('.on'); if (sel) $('tabs').scrollLeft = sel.offsetLeft - 60;
     if (tab === 'me') { $('main').innerHTML = me(); return; }
     $('main').innerHTML = (isAdmin || tab === 'rates' ? '' : '<div class="e-card p-4 mb-4 text-[12.5px] flex gap-3 items-center"><i class="ti ti-lock text-[#c9a96e] text-lg"></i>Only owners and admins can change company details. You can view them here.</div>') +
-      '<div class="cols"><form id="form" novalidate>' + FORM[tab]() + (isAdmin || (canRate && tab === 'rates') ? '<div class="savebar" id="bar" hidden><span class="flex-1 text-[12.5px] font-semibold text-white">You have unsaved changes</span><button type="button" class="e-btn" id="undo">Discard</button><button class="e-btn primary" id="save">Save changes</button></div>' : '') + '</form>' + (tab === 'rates' ? '<aside class="side pf">' + FORM.margin() + '</aside>' : '<aside class="side"><div class="flex justify-between items-center mb-2"><span class="e-label" style="margin:0">What your client sees</span><button type="button" class="linkish" id="sample">Full sample</button></div><div class="mini" id="pv"></div></aside>') + '</div>';
+      '<div class="cols' + (tab === 'look' ? ' wide' : '') + '"><form id="form" novalidate>' + FORM[tab]() + (isAdmin || (canRate && tab === 'rates') ? '<div class="savebar" id="bar" hidden><span class="flex-1 text-[12.5px] font-semibold text-white">You have unsaved changes</span><button type="button" class="e-btn" id="undo">Discard</button><button class="e-btn primary" id="save">Save changes</button></div>' : '') + '</form>' + (tab === 'rates' ? '<aside class="side pf">' + FORM.margin() + '</aside>' : '<aside class="side"><div class="flex justify-between items-center mb-2"><span class="e-label" style="margin:0">What your client sees</span>' + (tab === 'look' ? '' : '<button type="button" class="linkish" id="sample">Full sample</button>') + '</div><div class="mini" id="pv"></div></aside>') + '</div>';
     preview(); bar();
   }
   function bar() { if ($('bar')) $('bar').hidden = !dirty(); }
@@ -112,11 +134,11 @@
     if ($('logo')) $('logo').innerHTML = logoHtml(); if ($('pfx')) $('pfx').textContent = (v.invoice_prefix.replace(/[^A-Z0-9]/g, '') || 'INV') + '-0001'; preview(); bar();
   });
   function check() {
-    const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, instagram: ENT.igHandle(v.instagram), currency: v.currency, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
+    const t = s => String(s || '').trim(), o = { name: t(v.name), phone: t(v.phone) || null, email: t(v.email).toLowerCase() || null, address: t(v.address) || null, instagram: ENT.igHandle(v.instagram), currency: v.currency, client_style: v.client_style, client_color: v.client_color, gstin: t(v.gstin).toUpperCase() || null, invoice_prefix: v.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'INV', invoice_terms: t(v.invoice_terms) || null, bank_details: Object.assign({}, ws.bank_details, { account_name: t(v.bank.account_name), account_number: t(v.bank.account_number), ifsc: t(v.bank.ifsc).toUpperCase(), bank: t(v.bank.bank), upi: t(v.bank.upi) }) };
     const bad = (tabName, id, msg) => { if (tab !== tabName) { tab = tabName; draw(); } const el = $(id); if (el) { const d = el.closest('details'); if (d) d.open = true; el.focus(); } ENT.toast(msg, 'err'); return null; };
     if (o.name.length < 2) return bad('company', 'name', 'Please enter your company name');
     if (o.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return bad('company', 'email', 'That email address does not look right');
-    if (o.instagram === null) return bad('company', 'instagram', 'Type your Instagram username, like acme.weddings'); o.instagram = o.instagram || null; if (!('instagram' in ws)) delete o.instagram;
+    if (o.instagram === null) return bad('company', 'instagram', 'Type your Instagram username, like acme.weddings'); o.instagram = o.instagram || null; if (!('instagram' in ws)) delete o.instagram; if (!('client_style' in ws)) { delete o.client_style; delete o.client_color; }
     if (o.gstin && !/^[0-9A-Z]{15}$/.test(o.gstin)) return bad('invoice', 'gstin', 'GSTIN should be 15 letters and digits');
     if (o.bank_details.upi && !/^[\w.\-]{2,256}@[\w.\-]{2,64}$/.test(o.bank_details.upi)) return bad('pay', 'bank.upi', 'UPI ID should look like name@bank');
     if (o.bank_details.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(o.bank_details.ifsc)) return bad('pay', 'bank.ifsc', 'IFSC should be 11 characters, like HDFC0001234');
@@ -188,6 +210,8 @@
   document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
+    if (t.dataset.show) { shown = t.dataset.show; preview(); const b = document.querySelector('[data-show="' + shown + '"]'); if (b) b.focus(); }
+    if (t.dataset.style || t.dataset.color) { const k = t.dataset.style ? 'style' : 'color'; v['client_' + k] = t.dataset[k]; draw(); const b = document.querySelector('[data-' + k + '="' + v['client_' + k] + '"]'); if (b) b.focus({ preventScroll: true }); }
     if (t.id === 'undo') { v = fresh(); rc = JSON.parse(rc0); draw(); }
     if (t.id === 'lg-up') $('lg-f').click(); if (t.id === 'lg-rm' && await ENT.confirm('Clients will see the first letters of your company name instead.', { title: 'Remove your logo?', danger: true, ok: 'Remove' })) { if (ws.instagram) localStorage.setItem(seen, ws.instagram); setLogo(null); }
     if (t.id === 'lg-ig' && (!ws.logo_url || /\/ig-/.test(ws.logo_url) || await ENT.confirm('Your Instagram profile picture will take the place of the logo you have now.', { title: 'Use your Instagram picture?', ok: 'Use it' }))) fromInstagram(true);

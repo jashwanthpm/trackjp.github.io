@@ -39,10 +39,11 @@
 <div id="mov" class="e-overlay" style="z-index:70"></div>
 <div id="md" class="e-modal" style="z-index:71"></div>
 
-<script src="assets/ent.js?v=10"></script>
-<script src="assets/builder.js?v=7"></script>
+<script src="assets/ent.js?v=11"></script>
+<script src="assets/builder.js?v=8"></script>
 <script src="assets/invoice.js?v=7"></script>
-<script src="assets/invoice-view.js?v=7"></script>
+<script src="assets/client-theme.js?v=1"></script>
+<script src="assets/invoice-view.js?v=8"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -56,7 +57,7 @@
   const refreshShell = () => { try { parent.ENT_SHELL.refresh(); } catch (e) {} };
   const status = i => INV.effectiveStatus(i), bal = i => INV.balance(i), clientOf = id => clients.find(c => c.id === id);
   const link = i => location.origin + '/invoice/?t=' + i.share_token;
-  const studio = () => ({ name: ctx.ws.name, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, gstin: ctx.ws.gstin, logo: ctx.ws.logo_url, currency: cur, instagram: ctx.ws.instagram, bank: ctx.ws.bank_details || {} });
+  const studio = () => ({ name: ctx.ws.name, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, gstin: ctx.ws.gstin, logo: ctx.ws.logo_url, currency: cur, instagram: ctx.ws.instagram, style: ctx.ws.client_style, color: ctx.ws.client_color, bank: ctx.ws.bank_details || {} });
   const dateIn = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const niceErr = m => /duplicate key|unique/i.test(m) ? 'That invoice number is already used. Leave it blank to get the next one.' : m;
 
@@ -253,7 +254,7 @@
     if (!cid) { const m = clients.find(c => same.length === 10 && ENT.digits(c.phone).slice(-10) === same); cid = m && m.id; }
     if (!cid) try { const r = await ENT.sb('enterprise_clients', { method: 'POST', prefer: 'return=representation', body: { workspace_id: W, name, phone: phone || null, email: (ld || {}).contact_email || null, created_by: me } }); clients.push(r[0]); clients.sort((a, b) => a.name.localeCompare(b.name)); cid = r[0].id; } catch (x) { return ENT.toast('Could not add the client: ' + x.message, 'err'); }
     if (!edit) return; edit.client_id = cid; edit.lead = ld || null; dirty = true;
-    if (k === 'q') { Object.assign(edit, { quote_id: src.id, theme: d.theme || 'gold', terms: d.terms || edit.terms, discount: +d.discount || 0, auto: false, events: copy(d.events || []).map(e => Object.assign(EB.newEvent(), e)), items: [{ description: ((src.title || 'Photography package') + ' (complete package)').slice(0, 200), qty: 1, rate: +d.price || 0 }], schedule: +d.advance > 0 && +d.advance < 100 ? [{ label: 'Advance to confirm', percent: +d.advance, due: '' }, { label: 'Balance', percent: 100 - d.advance, due: '' }] : [] }); evOpen = -1; }
+    if (k === 'q') { Object.assign(edit, { quote_id: src.id, theme: d.theme || 'gold', terms: d.terms || edit.terms, discount: +d.discount || 0, auto: false, events: copy(d.events || []).map(e => Object.assign(EB.newEvent(), e)), items: [{ description: ((d.pkg && d.pkg.name ? d.pkg.name + ': ' : '') + (src.title || 'Photography package') + ' (complete package)').slice(0, 200), qty: 1, rate: +d.price || 0 }], schedule: +d.advance > 0 && +d.advance < 100 ? [{ label: 'Advance to confirm', percent: +d.advance, due: '' }, { label: 'Balance', percent: 100 - d.advance, due: '' }] : [] }); evOpen = -1; }
     else { edit.events = [EB.newEvent(ld.event_type, ld.event_date, ld.location)]; evOpen = 0; }
     drawEdit(); ENT.toast('Filled in for ' + name, 'ok');
   }
@@ -268,7 +269,7 @@
     events: () => '<header><h3>Events</h3><p>When the client pays, every dated event is booked in Shoots by itself.</p></header>' + EB.eventsHtml(edit.events, evOpen),
     items: () => '<header><h3>What you charge for</h3></header><div id="pbox"></div><div class="itrow ithead"><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span><span></span></div><div id="e-items"></div><div class="chips"><button class="chip dash" id="e-addrow" type="button">+ Add a line</button>' + EB.extras().map(r => '<button class="chip dash" type="button" data-extra="' + esc(r.name) + '">+ ' + esc(r.name) + '</button>').join('') + '</div><div class="g2">' + F('e-disc', 'Discount (' + cur + ')', '<input id="e-disc" type="number" min="0" step="0.01" class="e-input" value="' + (Number(edit.discount) || '') + '">') + F('e-tax', 'GST', '<select id="e-tax" class="e-select">' + [...new Set([0, 5, 12, 18, 28, Number(edit.tax_rate) || 0])].sort((a, b) => a - b).map(r => '<option value="' + r + '" ' + (Number(edit.tax_rate) === r ? 'selected' : '') + '>' + (r ? r + '%' : 'No GST') + '</option>').join('') + '</select>') + '</div><div class="sums" id="e-tot"></div>',
     plan: () => '<header><h3>Payment plan</h3><p>Shown to the client, and ticked off as money comes in.</p></header><div class="chips">' + [['One payment', []], ['50 / 50', [50, 50]], ['30 / 70', [30, 70]], ['30 / 40 / 30', [30, 40, 30]]].map(x => '<button type="button" class="chip' + (String(edit.schedule.map(p => +p.percent)) === String(x[1]) ? ' on' : '') + '" data-plan="' + x[1].join('-') + '">' + x[0] + '</button>').join('') + '</div><div id="e-plan">' + edit.schedule.map((p, k) => '<div class="plan"><input class="e-input" maxlength="60" aria-label="Payment name" data-pl="' + k + '|label" value="' + esc(p.label) + '"><input class="e-input" type="number" min="0" max="100" aria-label="Percent" data-pl="' + k + '|percent" value="' + esc(p.percent) + '"><input class="e-input" type="date" aria-label="Due date" data-pl="' + k + '|due" value="' + esc(p.due) + '"><span class="amt" data-amt="' + k + '"></span><button type="button" class="iconbtn" data-plrm="' + k + '" aria-label="Remove payment"><i class="ti ti-x"></i></button></div>').join('') + '</div>' + (edit.schedule.length ? '<div class="chips"><button type="button" class="chip dash" data-pladd="1">+ Add a payment</button><span class="e-sub" id="e-plsum" style="align-self:center"></span></div>' : ''),
-    notes: () => '<header><h3>Terms and look</h3></header>' + F('e-terms', 'Terms', '<textarea id="e-terms" class="e-textarea" maxlength="1500">' + esc(edit.terms) + '</textarea>') + F('e-notes', 'Note to the client <em>optional</em>', '<textarea id="e-notes" class="e-textarea" maxlength="1000">' + esc(edit.notes) + '</textarea>') + '<div class="fld"><span>Colour</span></div><div class="chips" style="gap:12px">' + Object.entries(IV.THEMES).map(([k, t]) => '<button type="button" class="swatch' + (edit.theme === k ? ' on' : '') + '" data-theme="' + k + '" aria-label="' + k + '" title="' + k + '" style="background:linear-gradient(135deg,' + t[0] + ',' + t[1] + ');color:' + t[0] + '"></button>').join('') + '</div>'
+    notes: () => '<header><h3>Terms and look</h3></header>' + F('e-terms', 'Terms', '<textarea id="e-terms" class="e-textarea" maxlength="1500">' + esc(edit.terms) + '</textarea>') + F('e-notes', 'Note to the client <em>optional</em>', '<textarea id="e-notes" class="e-textarea" maxlength="1000">' + esc(edit.notes) + '</textarea>') + '<p class="e-sub" style="margin:4px 0 12px">Style and colour are the same on everything your clients open. ' + (['owner', 'admin'].includes(ctx.role) ? '<button type="button" class="linkish" data-look="1">Change the look</button>' : '') + '</p>'
   };
   const SYNC = { client: 'client', events: 'events', items: 'items', plan: 'plan', notes: 'pay' };
   function drawEdit() {
@@ -323,7 +324,7 @@
     if (d.plan != null) { dirty = true; const n = d.plan ? d.plan.split('-') : []; edit.schedule = n.map((p, i) => ({ label: i === 0 ? 'Advance to confirm' : i === n.length - 1 ? 'Balance' : 'On the event day', percent: +p, due: '' })); sec('plan'); pvEdit(); }
     if (d.pladd) { dirty = true; if (edit.schedule.length >= 12) return ENT.toast('Up to 12 payments fit here', 'err'); const left = 100 - edit.schedule.reduce((a, p) => a + (+p.percent || 0), 0); edit.schedule.push({ label: 'Payment ' + (edit.schedule.length + 1), percent: Math.max(0, left), due: '' }); sec('plan'); pvEdit(); }
     if (d.plrm != null) { dirty = true; edit.schedule.splice(+d.plrm, 1); sec('plan'); pvEdit(); }
-    if (d.theme) { dirty = true; keepEdit(); edit.theme = d.theme; sec('notes'); pvEdit(); }
+    if (d.look) ENT.go('account.html?tab=look');
     if (d.rates) return go('account.html?tab=rates');
     if (d.msave) { const i = [...document.querySelectorAll('[data-mcost]')].find(x => x.dataset.mcost === d.msave), c = +i.value; if (!(c > 0)) return ENT.toast('Enter what this usually costs you', 'err'); try { await EB.savePrice(d.msave, c); ENT.toast('Saved to your rate card', 'ok'); reprice(); } catch (x) { ENT.toast('Could not save: ' + x.message, 'err'); } }
     if (t.id === 'e-newc') clientModal();

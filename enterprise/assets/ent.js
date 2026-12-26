@@ -77,7 +77,7 @@
     const used = (user() || {}).token; let r = await send(); if (r.status === 401 && await refreshSession(used)) r = await send();
     if (!r.ok) { const d = await r.json().catch(() => ({})); throw new EntError(d.message || 'Request failed (' + r.status + ')', r.status); }
   }
-  async function putLogo(ws, blob) { const n = ws + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + (blob.type === 'image/jpeg' ? '.jpg' : '.png'); await file('POST', n, blob); return LOGOS + n; }
+  async function putLogo(ws, blob, kind) { const n = ws + '/' + (kind || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + (blob.type === 'image/jpeg' ? '.jpg' : '.png'); await file('POST', n, blob); return LOGOS + n; }
   const dropLogo = url => String(url || '').startsWith(LOGOS) ? file('DELETE', url.slice(LOGOS.length)).catch(() => {}) : Promise.resolve();   // a leftover file does no harm
   async function instagramLogo(ws, force) {
     const had = user(); if (had && had.refreshToken && expSoon(had.token)) await refreshSession(had.token);
@@ -96,7 +96,7 @@
   // ---- roles ----
   const LEAD = ['owner', 'admin', 'manager'], MONEY = ['owner', 'admin', 'manager', 'finance'];
   const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', manager: 'Manager', finance: 'Accounts', editor: 'Editor', shooter: 'Shooter', crew: 'Crew' };
-  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, workflow: MONEY, data: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
+  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, packages: MONEY, packagesEdit: LEAD, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, workflow: MONEY, data: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
   const can = (role, what) => (PERMS[what] || []).indexOf(role) !== -1;
 
   // ---- workspace bootstrap (the shell computes it once; pages in the frame reuse it) ----
@@ -106,7 +106,7 @@
     const base = 'enterprise_workspace_members?user_id=eq.' + q(u.id) + '&status=eq.active&select=workspace_id,role,display_name,';
     let rows, needsMigration = false; const cols = 'id,name,slug,phone,email,address,gstin,logo_url,currency,invoice_prefix,invoice_terms,bank_details', old = e => e.status === 400 && /column|schema cache|does not exist/i.test(e.message);
     try {
-      rows = await sb(base + 'enterprise_workspaces(' + cols + ',instagram)&order=created_at.asc').catch(e => { if (!old(e)) throw e; return sb(base + 'enterprise_workspaces(' + cols + ')&order=created_at.asc'); });
+      for (const more of [',instagram,client_style,client_color', ',instagram', '']) { try { rows = await sb(base + 'enterprise_workspaces(' + cols + more + ')&order=created_at.asc'); break; } catch (e) { if (!old(e) || !more) throw e; } }
     } catch (e) {
       // The pages were uploaded before the one-time database update was run: the new company columns do not exist yet.
       if (old(e)) {

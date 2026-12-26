@@ -15,7 +15,8 @@
   <div class="msg" id="gone" style="display:none"><h1>This invoice isn't available</h1><p>The link may be incomplete or no longer valid. Please ask the studio to send it again.</p></div>
   <div class="msg" id="load"><p>Loading...</p></div>
   <script src="../enterprise/assets/invoice.js"></script>
-  <script src="../enterprise/assets/invoice-view.js?v=7"></script>
+  <script src="../enterprise/assets/client-theme.js?v=1"></script>
+  <script src="../enterprise/assets/invoice-view.js?v=8"></script>
   <script>
   (function () {
     var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
@@ -28,7 +29,7 @@
       .then(function (d) {
         if (!d || !d.invoice) return gone();
         document.title = 'Invoice ' + d.invoice.number + ' \u00b7 ' + ((d.studio || {}).name || '');
-        IV.render($('out'), d); $('inv-css').textContent = INV.CSS; $('paper').innerHTML = INV.render(d);
+        IV.render($('out'), d); CT.apply($('out'), d.studio, true); $('inv-css').textContent = INV.CSS; $('paper').innerHTML = INV.render(d);
         $('load').style.display = 'none'; $('out').hidden = false;
         if (p.get('print') === '1') setTimeout(function () { window.print(); }, 400);
       })

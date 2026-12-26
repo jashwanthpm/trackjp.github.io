@@ -7,19 +7,21 @@
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.bar .e-input{max-width:300px}
 .qrow{display:grid;grid-template-columns:minmax(0,1.6fr) 110px 120px 110px auto;gap:14px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}.qrow:hover{background:#0c0c0c}.qrow .nm{min-width:0;cursor:pointer;background:none;border:0;text-align:left;padding:0;color:#fff;font-weight:700;font-size:13.5px}.qrow .nm small{display:block;color:var(--muted);font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qrow .tt{font-weight:800;color:#fff;font-size:13.5px}.qrow .act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.qrow.old{background:#070707;padding-left:34px}.qrow.old .nm{font-weight:600;color:#b5b5b5}
 @media(max-width:900px){.qrow{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.qrow .dt{display:none}.qrow .tt{text-align:right}.qrow .act{grid-column:1/-1;justify-content:flex-start}.qrow .st{order:3}}
+.pkrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:12px}.pk1{text-align:left;border:1px solid var(--line2);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;color:var(--muted);font-size:12.5px;min-width:0}.pk1 b{display:block;color:#fff;font-size:13.5px;overflow-wrap:anywhere}.pk1:hover{border-color:#454545}.pk1.on{border-color:var(--gold);background:#14110b}.pk1.on b:after{content:' ✓';color:var(--gold)}.pk1:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .stsel{width:auto;padding:.45rem .7rem;font-size:12px;font-weight:700}
 </style></head><body class="ent"><div id="edit"></div>
-<script src="assets/ent.js?v=10"></script>
-<script src="assets/builder.js?v=7"></script>
-<script src="assets/quote-view.js?v=7"></script>
+<script src="assets/ent.js?v=11"></script>
+<script src="assets/builder.js?v=8"></script>
+<script src="assets/client-theme.js?v=1"></script>
+<script src="assets/quote-view.js?v=8"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id), esc = ENT.esc;
   const GREET = [[/wedding|marriage/i, 'Congratulations on your upcoming wedding'], [/engage|ring|roka/i, 'Congratulations on your engagement'], [/birth/i, 'Wishing you a very happy birthday'], [/portrait|portfolio|headshot/i, 'Thank you for choosing us for your portrait session'], [/maternity|baby|newborn|shower/i, 'Congratulations on your little one'], [/corporate|product|brand/i, 'Thank you for considering us for your project']];
   const greetFor = n => (GREET.find(g => g[0].test(n || '')) || [0, 'Thank you for choosing us'])[1];
   const newEvent = EB.newEvent, INC = ['Edited photographs', 'Highlight film', 'Full length film', 'Photo album', 'Teaser reel', 'Online gallery'];
-  let ctx, leads = [], quotes = [], cur = null, lead = null, Q, fs = '', ft = '', open = 0, older = {}, dirty = false;
-  const blank = () => ({ name: lead ? lead.contact_name || '' : '', greeting: greetFor(lead && lead.event_type), phone: lead ? lead.contact_phone || '' : '', date: ENT.todayStr(), valid: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), theme: 'gold', album: '', gear: '', extras: {}, auto: true, bank: Object.entries(ctx.ws.bank_details || {}).filter(x => x[1]).map(x => x[0].replace(/_/g, ' ') + ': ' + x[1]).join('\n'), thanks: 'Thank you for thinking of us. We would love to tell your story.', events: [newEvent(lead && lead.event_type, lead && lead.event_date, lead && lead.location)], deliverables: 'Edited photographs\nHighlight film\nFull length film\nPhoto album', price: '', discount: '', advance: 30, terms: 'Quotation valid for 15 days.\nThe date is confirmed once the advance is paid.' });
+  let ctx, packs = [], filled = null, leads = [], quotes = [], cur = null, lead = null, Q, fs = '', ft = '', open = 0, older = {}, dirty = false;
+  const blank = () => ({ name: lead ? lead.contact_name || '' : '', greeting: greetFor(lead && lead.event_type), phone: lead ? lead.contact_phone || '' : '', date: ENT.todayStr(), valid: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), album: '', gear: '', extras: {}, auto: true, bank: Object.entries(ctx.ws.bank_details || {}).filter(x => x[1]).map(x => x[0].replace(/_/g, ' ') + ': ' + x[1]).join('\n'), thanks: 'Thank you for thinking of us. We would love to tell your story.', events: [newEvent(lead && lead.event_type, lead && lead.event_date, lead && lead.location)], deliverables: 'Edited photographs\nHighlight film\nFull length film\nPhoto album', price: '', discount: '', advance: 30, terms: 'Quotation valid for 15 days.\nThe date is confirmed once the advance is paid.' });
   const money = n => ENT.money(n, ctx.ws.currency);
   const total = () => Math.max(0, (+Q.price || 0) - (+Q.discount || 0));
   const fld = (path, label, type, val, ph) => '<label class="fld"><span>' + label + '</span><input class="e-input" type="' + (type || 'text') + '"' + (type === 'number' ? ' min="0"' : '') + ' data-p="' + path + '" value="' + esc(val) + '" placeholder="' + (ph || '') + '"></label>';
@@ -28,10 +30,11 @@
   const SEC = {
     client: () => '<header><h3>Client</h3><p>Pick an enquiry to fill this in, or type it.</p></header><label class="fld"><span>From enquiry</span><select class="e-select" id="pick"><option value="">No enquiry</option>' + leads.map(l => '<option value="' + l.id + '"' + (lead && l.id === lead.id ? ' selected' : '') + '>' + esc((l.contact_name || 'Unnamed') + (l.event_type ? ' (' + l.event_type + ')' : '')) + '</option>').join('') + '</select></label>' + (lead && lead.message ? '<p class="e-sub" style="margin:-4px 0 12px">They asked: “' + esc(lead.message) + '”</p>' : '') +
       '<div class="g2 fold">' + fld('name', 'Client name', '', Q.name) + fld('phone', 'WhatsApp number', 'tel', Q.phone) + '</div>' + fld('greeting', 'Greeting under their name', '', Q.greeting) + '<div class="chips">' + [...new Set(Q.events.map(e => greetFor(e.name)).concat('Thank you for choosing us'))].filter(g => g !== Q.greeting).slice(0, 4).map(g => '<button type="button" class="chip dash" data-greet="' + esc(g) + '">' + esc(g) + '</button>').join('') + '</div><div class="g2">' + fld('date', 'Quotation date', 'date', Q.date) + fld('valid', 'Valid until', 'date', Q.valid) + '</div>',
+    pick: () => '<header><h3>Start from a package</h3><p>' + (packs.length ? 'One tap fills in the price, the team and what they get.' : 'Make your packages once, then pick one here.') + '</p></header>' + (packs.length ? '<div class="pkrow">' + packs.map(p => { const on = !!Q.pkg && Q.pkg.id === p.id; return '<button type="button" class="pk1' + (on ? ' on' : '') + '" data-pk="' + p.id + '" aria-pressed="' + on + '"><b>' + esc(p.name) + '</b>' + (+p.price > 0 ? money(p.price) : 'Price on request') + (p.category ? ' · ' + esc(p.category) : '') + '</button>'; }).join('') + '</div>' : ENT.can(ctx.role, 'packagesEdit') ? '<button type="button" class="e-btn sm" data-packs="1" style="margin-bottom:12px">Make a package</button>' : ''),
     events: () => '<header><h3>Events</h3><p>One card for each function.</p></header>' + EB.eventsHtml(Q.events, open),
     package: () => '<header><h3>What they get</h3><p>One line for each thing you deliver.</p></header><div class="chips">' + INC.concat(EB.extras().map(r => r.name)).filter((x, i, a) => a.indexOf(x) === i && !list().includes(x)).map(x => '<button type="button" class="chip dash" data-inc="' + esc(x) + '">+ ' + esc(x) + '</button>').join('') + '</div>' + area('deliverables', 'Included', Q.deliverables) + '<div class="g2 fold">' + area('album', 'Album details <em>optional</em>', Q.album, '2 albums, 30 sheets each') + area('gear', 'Equipment <em>optional</em>', Q.gear) + '</div>',
     price: () => '<header><h3>Price</h3></header><div id="pbox"></div><div class="g3">' + fld('price', 'Package price', 'number', Q.price) + fld('discount', 'Discount', 'number', Q.discount) + fld('advance', 'Advance %', 'number', Q.advance) + '</div><div class="chips">' + [25, 30, 50, 100].map(n => '<button type="button" class="chip' + (+Q.advance === n ? ' on' : '') + '" data-adv="' + n + '">' + n + '% advance</button>').join('') + '</div>',
-    pay: () => '<header><h3>Payment details and terms</h3></header>' + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms, one per line', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '<div class="fld"><span>Colour</span></div><div class="chips" style="gap:12px">' + Object.entries(QV.THEMES).map(([k, t]) => '<button type="button" class="swatch' + (Q.theme === k ? ' on' : '') + '" data-theme="' + k + '" aria-label="' + k + '" title="' + k + '" style="background:linear-gradient(135deg,' + t[0] + ',' + t[1] + ');color:' + t[0] + '"></button>').join('') + '</div>'
+    pay: () => '<header><h3>Payment details and terms</h3></header>' + area('bank', 'Bank details and UPI', Q.bank) + area('terms', 'Terms, one per line', Q.terms) + area('thanks', 'Thank you note', Q.thanks) + '<p class="e-sub" style="margin:4px 0 12px">Style and colour are the same on everything your clients open. ' + (['owner', 'admin'].includes(ctx.role) ? '<button type="button" class="linkish" data-look="1">Change the look</button>' : '') + '</p>'
   };
   const draw = k => { const el = document.querySelector('[data-sec="' + k + '"]'); if (el) el.innerHTML = SEC[k](); if (k === 'price') box(); };
   function box() { const el = $('pbox'); if (el) el.innerHTML = EB.priceBox(Q.events, Q.extras, Q.auto, ENT.can(ctx.role, 'forms')); }
@@ -45,7 +48,7 @@
     Object.keys(SEC).forEach(draw); reprice(); title(); EB.follow(document.querySelector('.ed-form'), $('pbx'));
   }
   const title = () => { const t = $('ttl'); if (t) t.textContent = Q.name || 'New quotation'; };
-  const studio = () => ({ name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, currency: ctx.ws.currency, instagram: ctx.ws.instagram });
+  const studio = () => ({ name: ctx.ws.name, logo: ctx.ws.logo_url, phone: ctx.ws.phone, email: ctx.ws.email, address: ctx.ws.address, currency: ctx.ws.currency, instagram: ctx.ws.instagram, style: ctx.ws.client_style, color: ctx.ws.client_color });
   const paper = () => QV.render($('paper'), Q, studio());
   const STAT = [['draft', 'Draft'], ['sent', 'Sent'], ['viewed', 'Viewed'], ['approved', 'Accepted'], ['rejected', 'Declined']];
   const SL = { draft: ['Draft', '#8a8a8a'], sent: ['Sent', '#60a5fa'], viewed: ['Viewed', '#a78bfa'], approved: ['Accepted', '#4ade80'], rejected: ['Declined', '#f87171'], revised: ['Revised', '#8a8a8a'], converted: ['Invoiced', '#c9a96e'], expired: ['Expired', '#8a8a8a'] };
@@ -58,7 +61,7 @@
   const leave = async () => !dirty || await ENT.confirm('Your last changes are not saved yet.', { title: 'Leave without saving?', ok: 'Leave', danger: true });
   const fail = x => ENT.toast(/schema cache|enterprise_quotes|column/i.test(x.message) ? 'Run the quotation database update first' : x.message, 'err');
   function openQuote(c) { cur = c; lead = leads.find(l => l.id === c.lead_id) || null; Q = Object.assign(blank(), { auto: false }, JSON.parse(JSON.stringify(c.data || {}))); Q.events = (Q.events || []).map(e => Object.assign(newEvent(), e)); if (!Q.events.length) Q.events.push(newEvent()); Q.extras = Q.extras || {}; Q.deliverables = Q.deliverables || ''; open = 0; dirty = false; form(); top0(); }
-  function newQuote(leadId) { cur = null; lead = leads.find(l => l.id === leadId) || null; Q = blank(); open = 0; dirty = false; form(); top0(); }
+  function newQuote(leadId) { cur = null; lead = leads.find(l => l.id === leadId) || null; Q = blank(); filled = null; open = 0; dirty = false; const p = lead && packs.find(x => x.id === lead.package_id); if (p) usePackage(p, false); form(); top0(); }
   function listView() {
     cur = null; dirty = false; const by = {}; quotes.forEach(c => (by[c.thread_id] = by[c.thread_id] || []).push(c));
     const n = k => quotes.filter(c => c.status === k).length, all = Object.values(by);
@@ -101,14 +104,27 @@
       const d = c.data || {}; let clientId = c.client_id;
       if (!clientId) { const r = await ENT.sb('enterprise_clients', { method: 'POST', prefer: 'return=representation', body: { workspace_id: ctx.ws.id, name: d.name, phone: d.phone || null, created_by: ctx.user.id } }); clientId = r[0].id; await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { client_id: clientId } }); c.client_id = clientId; if (c.lead_id) await ENT.sb('enterprise_leads?id=eq.' + c.lead_id, { method: 'PATCH', body: { client_id: clientId } }); }
       const num = await ENT.rpc('enterprise_next_invoice_number', { p_workspace_id: ctx.ws.id });
-      const r = await ENT.sb('enterprise_invoices', { method: 'POST', prefer: 'return=representation', body: { workspace_id: ctx.ws.id, client_id: clientId, quote_id: c.id, invoice_number: num, status: 'draft', due_date: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), items: [{ description: (c.title || 'Photography package') + ' (complete package)', qty: 1, rate: +d.price || 0 }], events: d.events || [], theme: d.theme || 'gold', schedule: +d.advance > 0 && +d.advance < 100 ? [{ label: 'Advance to confirm', percent: +d.advance, due: '' }, { label: 'Balance', percent: 100 - d.advance, due: '' }] : [], discount: +d.discount || 0, tax_rate: 0, terms: d.terms || null, created_by: ctx.user.id } });
+      const r = await ENT.sb('enterprise_invoices', { method: 'POST', prefer: 'return=representation', body: { workspace_id: ctx.ws.id, client_id: clientId, quote_id: c.id, invoice_number: num, status: 'draft', due_date: new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10), items: [{ description: ((d.pkg && d.pkg.name ? d.pkg.name + ': ' : '') + (c.title || 'Photography package') + ' (complete package)').slice(0, 200), qty: 1, rate: +d.price || 0 }], events: d.events || [], schedule: +d.advance > 0 && +d.advance < 100 ? [{ label: 'Advance to confirm', percent: +d.advance, due: '' }, { label: 'Balance', percent: 100 - d.advance, due: '' }] : [], discount: +d.discount || 0, tax_rate: 0, terms: d.terms || null, created_by: ctx.user.id } });
       await ENT.sb('enterprise_quotes?id=eq.' + c.id, { method: 'PATCH', body: { status: 'converted' } }); c.status = 'converted'; if (c.lead_id) ENT.sb('enterprise_leads?id=eq.' + c.lead_id, { method: 'PATCH', body: { status: 'won' } }).catch(() => {}); go('invoices.html?id=' + r[0].id);
     } catch (x) { ENT.toast(/invoice_number|share_token|quote_id|schema cache|function/i.test(x.message) ? 'Run the invoicing database update first' : x.message, 'err'); }
+  }
+  // Fills the quotation from a package. Dates and venues already typed stay; events the last package added and nobody touched go.
+  async function usePackage(p, ask) {
+    if (ask && Q.deliverables.trim() && Q.deliverables !== blank().deliverables && Q.deliverables !== filled && !await ENT.confirm('The list of what they get and the price are replaced with the ones in this package. Dates and venues stay.', { title: 'Use ' + p.name + '?', ok: 'Use package' })) return;
+    Q.pkg = { id: p.id, name: p.name }; if (p.includes) Q.deliverables = p.includes; filled = Q.deliverables; if (+p.price > 0) { Q.price = +p.price; Q.auto = false; }
+    const evs = p.events || [], same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    if (evs.length) {
+      Q.events = Q.events.filter(e => !(e.fromPkg && !e.date && !e.venue));
+      const put = (e, v) => Object.assign(e, { name: e.name || v.name || '', hours: v.hours || '', photos: v.photos || '', crew: Object.assign({}, v.crew), notes: v.notes || e.notes || '' }), used = new Set();
+      const only = evs.length === 1 && Q.events.length === 1;
+      evs.forEach(v => { const e = Q.events.find(x => !used.has(x) && (only || same(x.name, v.name) || !x.name)); if (e) used.add(put(e, v)); else { const n = Object.assign(put(newEvent(), v), { fromPkg: true }); used.add(n); Q.events.push(n); } });
+    }
+    open = 0; if (ask) { dirty = true; ['pick', 'events', 'package', 'price'].forEach(draw); reprice(); }
   }
   function pickLead(id) {
     lead = leads.find(l => l.id === id) || null;
     if (lead) { Object.assign(Q, { name: lead.contact_name || Q.name, phone: lead.contact_phone || Q.phone, greeting: greetFor(lead.event_type) }); const e = Q.events[0]; if (Q.events.length === 1 && !e.date && !e.venue) Object.assign(e, { name: e.name || lead.event_type || '', date: lead.event_date || '', venue: lead.location || '' }); }
-    draw('client'); draw('events'); title(); reprice();
+    const p = lead && !Q.pkg && packs.find(x => x.id === lead.package_id); if (p) usePackage(p, true); draw('client'); draw('events'); title(); reprice();
   }
   const tick = {};
   edit.addEventListener('input', e => {
@@ -136,7 +152,8 @@
     else if (d.revise) { try { if (dirty) await save(); openQuote(await revise(cur)); ENT.toast('New version made. Edit it and send', 'ok'); } catch (x) { fail(x); } }
     else if (d.invoice) { try { if (dirty) await save(); makeInvoice(cur); } catch (x) { fail(x); } }
     else if (d.greet) { Q.greeting = d.greet; dirty = true; draw('client'); paper(); }
-    else if (d.theme) { Q.theme = d.theme; dirty = true; draw('pay'); paper(); }
+    else if (d.look) go('account.html?tab=look'); else if (d.packs) go('packages.html?new=1');
+    else if (d.pk) { const p = packs.find(x => x.id === d.pk); if (Q.pkg && Q.pkg.id === p.id) { Q.pkg = null; dirty = true; draw('pick'); paper(); } else usePackage(p, true); }
     else if (d.adv) { Q.advance = +d.adv; dirty = true; draw('price'); paper(); }
     else if (d.v) { const on = $('wrap').classList.toggle('ed-prev'); t.querySelector('span').textContent = on ? 'Back to editing' : 'Preview'; top0(); }
     else if (d.inc) { Q.deliverables = (Q.deliverables ? Q.deliverables + '\n' : '') + d.inc; if (EB.extras().some(r => r.name === d.inc)) Q.extras[d.inc] = 1; dirty = true; draw('package'); reprice(); }
@@ -150,9 +167,9 @@
   window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
   try {
     ctx = await ENT.init(); if (!ENT.can(ctx.role, 'leads')) throw new Error('Your role does not have access to quotations.');
-    [leads, quotes] = await Promise.all([ENT.sb('enterprise_leads?workspace_id=eq.' + ctx.ws.id + '&select=*&order=created_at.desc&limit=500'), ENT.sb('enterprise_quotes?workspace_id=eq.' + ctx.ws.id + '&data=not.is.null&select=*&order=updated_at.desc&limit=500'), EB.load(ctx.ws)]);
+    [leads, quotes] = await Promise.all([ENT.sb('enterprise_leads?workspace_id=eq.' + ctx.ws.id + '&select=*&order=created_at.desc&limit=500'), ENT.sb('enterprise_quotes?workspace_id=eq.' + ctx.ws.id + '&data=not.is.null&select=*&order=updated_at.desc&limit=500'), EB.load(ctx.ws), ENT.sb('enterprise_packages?workspace_id=eq.' + ctx.ws.id + '&select=*&order=sort_order.asc,created_at.asc').then(r => { packs = r || []; }).catch(() => {})]);
     const sp = new URLSearchParams(location.search), one = sp.get('id') && quotes.find(c => c.id === sp.get('id')), lid = sp.get('lead'), mine = lid ? quotes.filter(c => c.lead_id === lid).sort((a, b) => b.version - a.version || b.updated_at.localeCompare(a.updated_at))[0] : null;
-    if (one) openQuote(one); else if (mine) openQuote(mine); else if (lid) newQuote(lid); else if (sp.get('new')) newQuote(null); else listView();
+    if (one) openQuote(one); else if (mine) openQuote(mine); else if (lid) newQuote(lid); else if (sp.get('new')) { newQuote(null); const p = packs.find(x => x.id === sp.get('package')); if (p) usePackage(p, true); } else listView();
   } catch (x) { edit.innerHTML = '<div class="pg"><div class="e-card e-empty" role="alert">' + esc(x.message) + '</div></div>'; }
 })();
 </script></body></html>
