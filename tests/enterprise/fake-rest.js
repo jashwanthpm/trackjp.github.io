@@ -47,7 +47,7 @@ function makeDb(seed) {
       row.status = row.total > 0 && paid >= row.total ? 'paid' : paid > 0 ? 'part_paid' : 'issued'; if (!row.issued_at) row.issued_at = new Date().toISOString(); }
   }
   // Every quotation, invoice and shoot belongs to a job (tested for real in db/test-workflow.sql).
-  const T = n => db.tables[n] = db.tables[n] || [];
+  const T = n => db.tables[n] = db.tables[n] || []; T('enterprise_data_records');
   ['enterprise_pricing', 'enterprise_projects', 'enterprise_workflow_stages'].forEach(T);
   const RANKS = ['enquiry', 'lead', 'quote', 'invoice', 'approval', 'crew', 'data', 'work', 'done'];
   if (db.tables.enterprise_workspaces) db.tables.enterprise_workspaces.forEach(w => ['Enquiry', 'Lead', 'Quotation', 'Invoice', 'Client approval', 'Shoot & team', 'Data collection', 'Deliverables', 'Done'].forEach((name, i) => T('enterprise_workflow_stages').push({ id: w.id + '-s' + i, workspace_id: w.id, name, sort_order: i + 1, key: RANKS[i], client_visible: i > 1 })));
@@ -207,6 +207,7 @@ function makeDb(seed) {
       if (path === 'enterprise_pipeline_stages') { if (db.oldTypes && add.some(r => !['photo', 'video', 'film', 'album', 'general'].includes(r.pipeline_type))) return reply(400, { message: 'new row for relation "enterprise_pipeline_stages" violates check constraint "enterprise_pipeline_stages_pipeline_type_check"' });
         if (add.some(r => table.some(x => x.pipeline_type === r.pipeline_type && x.name === r.name))) return reply(409, { message: 'duplicate key value violates unique constraint' }); }
       table.push(...add); return reply(201, (opts.headers.Prefer || '').includes('representation') ? JSON.parse(JSON.stringify(add)) : null); }
+    if (method === 'POST' && path === 'enterprise_data_records' && body.assignment_id) { const a = db.tables.enterprise_shoot_assignments.find(x => x.id === body.assignment_id); a.data_received_at = a.data_received_at || new Date().toISOString(); }
     if (method === 'POST') { const row = { id: id(), created_at: new Date().toISOString(), ...body }; if (path === 'enterprise_leads') project(row.workspace_id, { title: [row.contact_name, row.event_type].filter(Boolean).join(' · ') || 'New job', lead_id: row.id }); if (path === 'enterprise_inquiry_forms') { Object.assign(row, { token: 'a1b2c3d4e5f6a1b2c3', is_active: true, title: 'Tell us about your event', intro: 'Share a few details.', event_types: ['Wedding', 'Birthday'], ask_date: true, ask_location: true, ask_budget: true, success_message: 'Thank you!', slug: null, config: null }, body); try { assignSlug(row); configCheck(row.config); } catch (e) { return reply(e.status || 400, { message: e.message }); } }
       if (path === 'enterprise_quotes') joinJob(path, row); if (path === 'enterprise_leads') project(row.workspace_id, { lead_id: row.id, title: [row.contact_name, row.event_type].filter(Boolean).join(' · ') });
       table.push(row); return reply(201, (opts.headers.Prefer || '').includes('representation') ? [row] : null); }

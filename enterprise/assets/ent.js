@@ -80,7 +80,7 @@
   // ---- roles ----
   const LEAD = ['owner', 'admin', 'manager'], MONEY = ['owner', 'admin', 'manager', 'finance'];
   const ROLE_NAMES = { owner: 'Owner', admin: 'Admin', manager: 'Manager', finance: 'Accounts', editor: 'Editor', shooter: 'Shooter', crew: 'Crew' };
-  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, workflow: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
+  const PERMS = { leads: MONEY, forms: LEAD, invoices: MONEY, clients: MONEY, team: LEAD, settings: LEAD, dashboard: MONEY, shoots: MONEY, shootsEdit: LEAD, crew: MONEY, crewEdit: LEAD, payouts: MONEY, calendar: MONEY, workflow: MONEY, data: MONEY, pipelines: LEAD.concat('editor'), myshoots: ['shooter', 'crew', 'editor'] };
   const can = (role, what) => (PERMS[what] || []).indexOf(role) !== -1;
 
   // ---- workspace bootstrap (the shell computes it once; pages in the frame reuse it) ----

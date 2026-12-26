@@ -1207,3 +1207,21 @@ for (const file of ['app/index.html', 'deep_analysis/index.html']) test('session
   const b = make({ id: 'u', token: 'fresh', refreshToken: 'r9' }, good); assert.equal(await b.run(), true); assert.deepEqual(b.calls, []); assert.equal(b.me.token, 'fresh', 'picks up what another tab renewed');
   assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, bad(400)).run(), false); assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, bad(503)).run(), null, 'a busy server does not sign anyone out'); assert.equal(await make({ id: 'u', token: 'old', refreshToken: 'r1' }, () => { throw new Error('offline'); }).run(), null);
 });
+
+/* ======================= Data Collection ======================= */
+test('data: each shooter’s data gets a place, which marks it received', async () => {
+  const db = flowDb(), T = db.tables, R = T.enterprise_data_records, p = await pg('data.html', { db }), d = p.d, sh = () => d.querySelector('[data-shoot="ev3"]'); await until(sh); assert.equal(d.querySelector('[data-shoot="ev1"]'), null, 'a shoot still to come is not listed'); assert.match(sh().textContent, /0 of 2 saved/);
+  const save = () => p.$('f').dispatchEvent(new p.w.Event('submit', { bubbles: true, cancelable: true })), open = s => { p.click(d.querySelector(s)); assert.ok(p.$('dr').classList.contains('open')); };
+  open('[data-asg="a2"]'); assert.equal(p.$('f-who').value, 'a2'); save(); assert.ok(toasts(p).some(t => /where it is saved/.test(t))); assert.equal(R.length, 0);
+  p.$('f-place').value = '<b>Disk 3</b>'; p.$('f-backup').value = '<B>disk 3</B>'; save(); assert.ok(toasts(p).some(t => /different place/.test(t))); p.$('f-backup').value = 'Disk 5'; p.$('f-folder').value = 'https://drive.example/a'; p.click(d.querySelector('[data-kind="Photos"]')); p.click(d.querySelector('[data-kind="Drone"]')); save();
+  await until(() => /1 of 2 saved/.test(sh().textContent)); assert.equal(R[0].kind, 'Photos, Drone'); assert.equal(R[0].assignment_id, 'a2'); assert.ok(T.enterprise_shoot_assignments.find(a => a.id === 'a2').data_received_at); assert.match(sh().textContent, /<b>Disk 3<\/b>/); assert.equal(sh().querySelector('.pl a').href, 'https://drive.example/a');
+  open('[data-asg="a3"]'); p.click(d.querySelector('[data-use="f-place"][data-v="Disk 5"]')); assert.equal(p.$('f-place').value, 'Disk 5'); save(); await until(() => /All saved/.test(sh().textContent)); assert.match(sh().textContent, /No second copy/);
+  open('[data-add="ev3"]'); p.type(p.$('f-who'), ''); p.$('f-place').value = 'NAS'; save(); assert.ok(toasts(p).some(t => /whose data/.test(t))); p.$('f-name').value = 'Rented drone'; save(); await until(() => R.length === 3); assert.equal(R[2].assignment_id, null); await until(() => /Rented drone/.test(sh().textContent));
+  p.type(p.$('at'), 'NAS'); assert.equal(sh().querySelectorAll('[data-rec]').length, 1); p.type(p.$('at'), 'Disk 5'); assert.equal(sh().querySelectorAll('[data-rec]').length, 2); p.type(p.$('at'), '');
+  open('[data-edit="' + R[0].id + '"]'); assert.equal(p.$('f-place').value, '<b>Disk 3</b>'); p.click(d.querySelector('[data-del]')); await confirmYes(p); await until(() => R.length === 2); await until(() => T.enterprise_shoot_assignments.find(a => a.id === 'a2').data_received_at === null); assert.deepEqual(p.errors, []);
+  const w = await pg('workflow.html', { db, search: '?id=' + db.job.id }); await until(() => /saved in Disk 5/.test(w.$('job').textContent)); assert.ok(w.d.querySelector('[data-go="data.html?shoot=ev3"]'));
+});
+test('data: accounts can look but not change, and shooters cannot open it', async () => {
+  const p = await pg('data.html', FIN); await until(() => p.d.querySelector('[data-shoot]')); assert.equal(p.d.querySelector('[data-asg],[data-add]'), null);
+  const e = await pg('data.html', SHT); await until(() => /does not have access/.test(e.d.body.textContent));
+});
