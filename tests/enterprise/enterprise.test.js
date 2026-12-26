@@ -324,9 +324,10 @@ test('form engine: any layout is made safe and complete', () => {
 });
 test('form engine: answers are checked before a client can continue', () => {
   const d = EF.defaultConfig(), [s1, s2, s3] = d.steps, today = '2026-11-27';
-  assert.deepEqual(EF.validateStep(s1, {}, today), { phone: 'Add a phone number or an email so the studio can reply.', name: 'Please enter your name.' }, 'name, and a way to reply');
+  assert.deepEqual(EF.validateStep(s1, {}, today), { phone: 'Please enter your mobile number.', name: 'Please enter your name.' }, 'name and mobile number');
+  const loose = Object.assign({}, s1, { fields: s1.fields.map(f => f.id === 'phone' ? Object.assign({}, f, { required: false }) : f) }); assert.equal(EF.validateStep(loose, { name: 'A' }, today).phone, 'Add a phone number or an email so the studio can reply.', 'optional mobile: still a way to reply');
   assert.equal(EF.validateStep(s1, { name: 'A', phone: '123' }, today).phone, 'That phone number looks too short.'); assert.equal(EF.validateStep(s1, { name: 'A', phone: '1'.repeat(16) }, today).phone, 'That phone number looks too long.');
-  assert.deepEqual(EF.validateStep(s1, { name: 'A', email: 'a@b.co' }, today), {}, 'an email alone is enough'); assert.deepEqual(EF.validateStep(s1, { name: 'A', phone: '+91 98765 43210' }, today), {});
+  assert.deepEqual(EF.validateStep(loose, { name: 'A', email: 'a@b.co' }, today), {}, 'an email alone is enough when the company made the mobile number optional'); assert.deepEqual(EF.validateStep(s1, { name: 'A', phone: '+91 98765 43210' }, today), {});
   assert.equal(EF.validateStep(s1, { name: 'A', email: 'nope' }, today).email, 'That email address does not look right.');
   assert.equal(EF.validateStep(s2, { event_date: '2026-11-01' }, today).event_date, 'Please choose a date from today onwards.'); assert.equal(EF.validateStep(s2, { event_date: 'soon' }, today).event_date, 'Please choose a valid date.'); assert.deepEqual(EF.validateStep(s2, { event_date: '2026-11-27', event_type: 'Wedding' }, today), {});
   assert.equal(EF.validateStep(s2, { event_type: 'Hacking' }, today).event_type, 'Please pick one of the options.'); assert.equal(EF.validateStep(s3, { budget: 'lots' }, today).budget, 'Enter the budget as a number.'); assert.deepEqual(EF.validateStep(s3, { budget: '₹1,50,000' }, today), {});
@@ -348,7 +349,7 @@ const CUSTOM = { accent: 'emerald', steps: [
     { id: 'q_svc', type: 'multi', label: 'Which services?', visible: true, options: ['Photo', 'Video', 'Drone'] }, { id: 'q_note', type: 'long', label: 'Special <b>request</b>', visible: true }] }] };
 async function client(over, urlPath, o = {}) {
   const db = o.db || makeDb(seed()); db.tables.enterprise_inquiry_forms = [formRow(over)];
-  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js?v=2"></script>', () => '<script>' + EF_JS + '</script>');
+  const html = fs.readFileSync(path.join(ROOT, 'enquiry/index.html'), 'utf8').replace('<script src="/enterprise/assets/form-engine.js?v=3"></script>', () => '<script>' + EF_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 140)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in' + (urlPath === undefined ? '/enquiry/acme-weddings' : urlPath), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.fetch = db.fetch; w.Element.prototype.scrollIntoView = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {}; } });
   opened.push(dom); const w = dom.window, d = w.document;
@@ -371,26 +372,27 @@ test('client form: step by step, with checks at every step, a review, and a than
   const c = await client({}, undefined); await ready(c);
   assert.equal(c.qa('.ef-seg').length, 4); assert.equal(c.qa('.ef-seg.on').length, 1); assert.equal(c.title(), 'About you');
   c.next(); assert.match(c.q('.ef-top').textContent, /highlighted/); assert.match(c.q('.ef-err').textContent, /enter your name/); assert.equal(c.title(), 'About you', 'cannot move on');
-  c.type(c.$('ef-name'), 'Anita Rao'); c.next(); assert.match(c.q('.ef-err').textContent, /phone number or an email/);
+  c.type(c.$('ef-name'), 'Anita Rao'); c.next(); assert.match(c.q('.ef-err').textContent, /enter your mobile number/);
   c.type(c.$('ef-phone'), '123'); c.next(); assert.match(c.q('.ef-err').textContent, /too short/); c.type(c.$('ef-phone'), '98765 43210'); c.type(c.$('ef-email'), 'bad'); c.next(); assert.match(c.q('.ef-err').textContent, /email address/); c.type(c.$('ef-email'), '');
   c.next(); assert.equal(c.title(), 'Your event'); assert.match(c.count(), /Step 2 of 4/); assert.equal(c.qa('.ef-seg.on').length, 2);
   c.chip('event_type', 'Birthday'); assert.equal(c.q('[data-c="event_type"][data-v="Birthday"]').getAttribute('aria-pressed'), 'true'); c.chip('event_type', 'Wedding'); assert.equal(c.qa('.ef-chip.on').length, 1, 'single choice');
-  c.type(c.$('ef-event_date'), '2020-01-01'); c.next(); assert.match(c.q('.ef-err').textContent, /today onwards/); c.type(c.$('ef-event_date'), '2099-02-14'); c.type(c.$('ef-location'), 'Kochi');
+  const yr = new Date().getFullYear() + 1; c.click(c.$('ef-event_date')); assert.ok(c.q('.ef-cal')); assert.ok(c.q('[data-mv="-1"]').disabled, 'no going into the past'); c.click(c.q('.mid')); c.click(c.q('[data-mv="1"]')); c.click(c.q('[data-mon="1"]')); assert.match(c.q('.mid').textContent, new RegExp('February ' + yr)); c.click(c.q('[data-day="' + yr + '-02-14"]')); assert.equal(c.q('.ef-cal'), null, 'choosing a day closes the calendar'); assert.match(c.$('ef-event_date').textContent, new RegExp('14 February ' + yr));
+  c.click(c.$('ef-event_date')); assert.ok(c.q('[data-day="' + yr + '-02-14"]').classList.contains('sel')); c.click(c.q('[data-clear]')); assert.match(c.$('ef-event_date').textContent, /Tap to choose/); c.click(c.$('ef-event_date')); const past = c.qa('[data-day]').filter(x => x.dataset.day < EF.todayStr()); assert.ok(past.every(x => x.disabled)); c.click(c.q('[data-close]')); c.click(c.$('ef-event_date')); c.click(c.q('.mid')); c.click(c.q('[data-mv="1"]')); c.click(c.q('[data-mon="1"]')); c.click(c.q('[data-day="' + yr + '-02-14"]')); c.type(c.$('ef-location'), 'Kochi');
   c.back(); assert.equal(c.$('ef-name').value, 'Anita Rao', 'going back keeps what was typed'); c.next(); assert.equal(c.$('ef-location').value, 'Kochi'); c.next();
-  assert.equal(c.title(), 'Final details'); c.click(c.q('[data-q="budget"][data-v="200000"]')); assert.equal(c.$('ef-budget').value, '200000'); c.type(c.$('ef-message'), 'Two days, outdoors'); c.next();
+  assert.equal(c.title(), 'Final details'); c.click(c.q('[data-own="budget"]')); c.type(c.$('ef-budget'), '250000'); c.click(c.q('[data-own="budget"]')); assert.equal(c.$('ef-budget'), null); c.chip('budget', '₹1 to 2 lakh'); assert.equal(c.q('[data-c="budget"].on').dataset.v, '₹1 to 2 lakh'); c.type(c.$('ef-message'), 'Two days, outdoors'); c.next();
   assert.equal(c.title(), 'Everything look right?'); assert.match(c.count(), /Review and send/); const rev = c.q('.ef-rev').textContent;
-  for (const s of ['Anita Rao', '98765 43210', 'Wedding', '14 February 2099', 'Kochi', '₹2,00,000', 'Two days, outdoors']) assert.ok(rev.includes(s), 'review shows ' + s);
+  for (const s of ['Anita Rao', '98765 43210', 'Wedding', '14 February ' + yr, 'Kochi', '₹1 to 2 lakh', 'Two days, outdoors']) assert.ok(rev.includes(s), 'review shows ' + s);
   c.click(c.q('[data-go="1"]')); assert.equal(c.title(), 'Your event', 'Edit jumps to that step'); c.next(); c.next(); assert.equal(c.title(), 'Everything look right?');
   c.next(); await until(() => c.q('.ef-done'));
   const lead = c.db.tables.enterprise_leads.find(l => l.contact_name === 'Anita Rao');
-  assert.equal(lead.event_type, 'Wedding'); assert.equal(lead.budget, 200000); assert.equal(lead.location, 'Kochi'); assert.equal(lead.event_date, '2099-02-14'); assert.equal(lead.source, 'Enquiry form');
+  assert.equal(lead.event_type, 'Wedding'); assert.equal(lead.budget, 100000); assert.equal(lead.location, 'Kochi'); assert.equal(lead.event_date, yr + '-02-14'); assert.equal(lead.source, 'Enquiry form');
   assert.equal(c.q('.ef-intro').textContent, 'Thanks, we will call you!'); assert.match(c.q('.ef-wa').href, /^https:\/\/wa\.me\/919876543210\?text=/); assert.deepEqual(c.errors, []);
   c.click(c.q('[data-again]')); await until(() => c.$('ef-name') && c.$('ef-name').value === ''); assert.equal(c.title(), 'About you');
 });
 test('client form: a company\'s own questions, colour and rules', async () => {
   const c = await client({ config: CUSTOM, slug: 'acme-weddings' }); await ready(c);
   assert.equal(c.$('form').style.getPropertyValue('--ef-a'), '#34d399', 'the company colour is used'); assert.match(c.count(), /Step 1 of 3/); assert.equal(c.qa('.ef-field').length, 3);
-  c.type(c.$('ef-name'), 'Anu'); c.type(c.$('ef-email'), 'anu@x.com'); c.next(); assert.match(c.q('.ef-err').textContent, /fill this in/, 'the company made the phone number required');
+  c.type(c.$('ef-name'), 'Anu'); c.type(c.$('ef-email'), 'anu@x.com'); c.next(); assert.match(c.q('.ef-err').textContent, /enter your mobile number/, 'the company made the phone number required');
   c.type(c.$('ef-phone'), '98765 43210'); c.next(); assert.equal(c.title(), 'The day'); assert.equal(c.q('#ef-event_date'), null, 'a switched-off question is not shown');
   assert.ok(c.d.body.innerHTML.includes('Special &lt;b&gt;request&lt;/b&gt;') && !c.d.body.innerHTML.includes('Special <b>request'), 'question text is escaped');
   c.next(); assert.equal(c.qa('.ef-err').length, 2, 'both required questions flagged'); c.chip('event_type', 'Wedding'); c.chip('q_guests', '50-150');
@@ -401,9 +403,9 @@ test('client form: a company\'s own questions, colour and rules', async () => {
 });
 test('client form: bots get nothing, server messages are shown, and a half-filled form is remembered', async () => {
   const c = await client({}, undefined); await ready(c);
-  c.type(c.$('ef-name'), 'Bot'); c.type(c.$('ef-email'), 'bot@spam.com'); c.next(); c.next(); c.next(); c.type(c.q('[data-hp]'), 'http://spam'); c.next(); await until(() => c.q('.ef-done'));
+  c.type(c.$('ef-name'), 'Bot'); c.type(c.$('ef-email'), 'bot@spam.com'); c.type(c.$('ef-phone'), '9876543210'); c.next(); c.next(); c.next(); c.type(c.q('[data-hp]'), 'http://spam'); c.next(); await until(() => c.q('.ef-done'));
   assert.equal(c.db.tables.enterprise_leads.filter(l => l.contact_name === 'Bot').length, 0, 'the hidden field catches bots');
-  const p = await client({}, undefined); await ready(p); p.type(p.$('ef-name'), 'Late Visitor'); p.type(p.$('ef-email'), 'late@x.com'); p.next(); p.next(); p.next(); p.db.tables.enterprise_inquiry_forms[0].is_active = false; p.next();
+  const p = await client({}, undefined); await ready(p); p.type(p.$('ef-name'), 'Late Visitor'); p.type(p.$('ef-email'), 'late@x.com'); p.type(p.$('ef-phone'), '9876543210'); p.next(); p.next(); p.next(); p.db.tables.enterprise_inquiry_forms[0].is_active = false; p.next();
   await until(() => /not accepting enquiries/.test(p.q('.ef-top').textContent)); assert.ok(!p.q('[data-next]').disabled, 'can try again'); assert.equal(p.title(), 'Everything look right?', 'stays on the review');
   const dom = new JSDOM('<div id="a"></div><div id="b"></div>', { url: 'https://sakkhi.co.in/enquiry/x', runScripts: 'outside-only' }); dom.window.eval(EF_JS); const W = dom.window, opts = { config: null, studio: { name: 'S' }, storageKey: 'acme' };
   W.EF.mount(W.document.getElementById('a'), opts); const inp = W.document.querySelector('#a #ef-name'); inp.value = 'Remember Me'; inp.dispatchEvent(new W.Event('input', { bubbles: true }));
@@ -456,7 +458,7 @@ test('cloudflare: the company link gets a proper page and link preview', async (
 const FS_JS = fs.readFileSync(path.join(ROOT, 'enterprise/assets/form-engine.js'), 'utf8');
 async function studio(o = {}) {
   const db = o.db || makeDb(seed()); db.tokenOk.add(o.token || 'good'); db.userOf = Object.assign(db.userOf || {}, { [o.token || 'good']: o.user || 'u-owner' });
-  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js?v=2"></script>', () => '<script>' + FS_JS + '</script>');
+  let html = fs.readFileSync(path.join(ROOT, 'enterprise/forms.html'), 'utf8').replace(/<script src="\/enterprise\/assets\/ent\.js[^"]*"><\/script>/, () => '<script>' + ENT_JS + '</script>').replace('<script src="/enterprise/assets/form-engine.js?v=3"></script>', () => '<script>' + FS_JS + '</script>');
   const errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message.slice(0, 160)); });
   const dom = new JSDOM(html, { url: 'https://sakkhi.co.in/enterprise/forms.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.tailwind = {}; w.fetch = db.fetch; w.localStorage.setItem('currentUser', JSON.stringify({ id: o.user || 'u-owner', name: 'Olivia Owner', email: 'o@acme.com', token: o.token || 'good', refreshToken: 'r1' }));
@@ -495,11 +497,11 @@ test('studio: heading, colour and messages update the preview; changes can be di
 test('studio: questions can be hidden, required, renamed, reordered and moved', async () => {
   const s = await studio(); await sReady(s);
   const rowOf = label => s.qa('[data-fi]').find(r => r.querySelector('[data-ff="label"]').value === label);
-  assert.deepEqual(s.labels(0), ['Your name', 'Phone / WhatsApp', 'Email']); assert.equal(rowOf('Your name').querySelector('[data-ff="visible"]'), null, 'the name question cannot be hidden'); assert.match(rowOf('Your name').textContent, /Always shown and required/);
-  s.check(rowOf('Phone / WhatsApp').querySelector('[data-ff="required"]'), true); assert.equal(s.form().config, null, 'nothing is saved until you publish'); assert.ok(rowOf('Phone / WhatsApp').querySelector('[data-ff="required"]').checked);
-  s.check(rowOf('Phone / WhatsApp').querySelector('[data-ff="visible"]'), false); assert.ok(rowOf('Phone / WhatsApp').classList.contains('off'), 'hidden questions look dimmed'); assert.ok(rowOf('Phone / WhatsApp').querySelector('[data-ff="required"]').disabled && !rowOf('Phone / WhatsApp').querySelector('[data-ff="required"]').checked, 'a hidden question is never required');
+  assert.deepEqual(s.labels(0), ['Your name', 'Mobile number', 'Email']); assert.equal(rowOf('Your name').querySelector('[data-ff="visible"]'), null, 'the name question cannot be hidden'); assert.match(rowOf('Your name').textContent, /Always shown and required/);
+  s.check(rowOf('Mobile number').querySelector('[data-ff="required"]'), true); assert.equal(s.form().config, null, 'nothing is saved until you publish'); assert.ok(rowOf('Mobile number').querySelector('[data-ff="required"]').checked);
+  s.check(rowOf('Mobile number').querySelector('[data-ff="visible"]'), false); assert.ok(rowOf('Mobile number').classList.contains('off'), 'hidden questions look dimmed'); assert.ok(rowOf('Mobile number').querySelector('[data-ff="required"]').disabled && !rowOf('Mobile number').querySelector('[data-ff="required"]').checked, 'a hidden question is never required');
   s.check(rowOf('Email').querySelector('[data-ff="visible"]'), false); assert.ok(s.toasts().some(t => /Keep a phone number or an email/.test(t)), 'one way to reach clients must stay'); assert.ok(rowOf('Email').querySelector('[data-ff="visible"]').checked, 'the last contact question stays visible');
-  s.check(rowOf('Phone / WhatsApp').querySelector('[data-ff="visible"]'), true); s.type(rowOf('Phone / WhatsApp').querySelector('[data-ff="label"]'), 'WhatsApp number');
+  s.check(rowOf('Mobile number').querySelector('[data-ff="visible"]'), true); s.type(rowOf('Mobile number').querySelector('[data-ff="label"]'), 'WhatsApp number');
   s.click(rowOf('Email').querySelector('[data-act="f-up"]')); assert.deepEqual(s.labels(0), ['Your name', 'Email', 'WhatsApp number'], 'moved up'); s.click(rowOf('Email').querySelector('[data-act="f-down"]')); assert.deepEqual(s.labels(0), ['Your name', 'WhatsApp number', 'Email'], 'moved down');
   s.type(rowOf('Location').querySelector('[data-ff="moveto"]'), '2'); assert.ok(s.labels(2).includes('Location') && !s.labels(1).includes('Location'), 'moved to step 3');
   assert.ok(s.q('[data-si="0"] [data-act="step-del"]').disabled, 'a step holding built-in questions cannot be deleted'); assert.ok(s.q('[data-si="0"] [data-act="step-up"]').disabled && s.q('[data-si="2"] [data-act="step-down"]').disabled);
@@ -521,7 +523,7 @@ test('studio: add and edit your own questions and steps', async () => {
 test('studio: publishing saves the link, layout and messages together', async () => {
   const s = await studio(); await sReady(s);
   s.type(s.$('slug'), 'jashwan-jp'); await until(() => /Available/.test(s.$('slugmsg').textContent), 2500); s.type(s.$('f-title'), 'Book Jashwan'); s.type(s.$('f-ok'), 'We will call you soon!'); s.click(s.q('[data-accent="violet"]'));
-  s.type(s.q('[data-add="1"]'), 'multi'); const r = s.rows(1)[s.rows(1).length - 1]; s.type(r.querySelector('[data-ff="label"]'), 'Services'); s.type(r.querySelector('[data-ff="options"]'), 'Photo\nVideo'); s.check(s.qa('[data-fi]').find(x => x.querySelector('[data-ff="label"]').value === 'Budget (approx.)').querySelector('[data-ff="visible"]'), false);
+  s.type(s.q('[data-add="1"]'), 'multi'); const r = s.rows(1)[s.rows(1).length - 1]; s.type(r.querySelector('[data-ff="label"]'), 'Services'); s.type(r.querySelector('[data-ff="options"]'), 'Photo\nVideo'); s.check(s.qa('[data-fi]').find(x => x.querySelector('[data-ff="label"]').value === 'Your budget').querySelector('[data-ff="visible"]'), false);
   assert.ok(!s.$('save').disabled); s.click(s.$('save')); await until(() => s.form().slug === 'jashwan-jp' && s.form().config); await until(() => s.toasts().some(t => /Form published/.test(t)));
   const f = s.form(); assert.equal(f.title, 'Book Jashwan'); assert.equal(f.success_message, 'We will call you soon!'); assert.equal(f.config.accent, 'violet'); assert.equal(f.is_active, true);
   const fields = f.config.steps.flatMap(x => x.fields); assert.ok(fields.some(x => x.label === 'Services' && x.type === 'multi' && x.options.join() === 'Photo,Video' && /^q_[a-z0-9]+$/.test(x.id))); assert.equal(fields.find(x => x.id === 'budget').visible, false);
@@ -1253,4 +1255,15 @@ test('company logo: only a real profile picture from the right account is used',
 test('company logo: the embed page gives the picture of the account itself, not of someone tagged in a post', async () => {
   const { findEmbedPicture } = await import(require('url').pathToFileURL(path.join(ROOT, 'supabase/functions/instagram-logo/picture.ts')).href), at = n => 'https://scontent-iad3-1.cdninstagram.com/v/' + n + '.jpg?a=1&b="2"', page = (username, pic) => '<script>[{"isProfileEmbed":true,"contextJSON":' + JSON.stringify(JSON.stringify({ context: { username, profile_pic_url: pic, graphql_media: [{ owner: { username: 'other', profile_pic_url: at('other') } }] } })) + '}]</script>';
   assert.equal(findEmbedPicture(page('Acme', at('own')), 'acme'), new URL(at('own')).href); assert.equal(findEmbedPicture(page('other', at('own')), 'acme'), null); assert.equal(findEmbedPicture(page('acme', 'https://evil.example/a.jpg'), 'acme'), null); assert.equal(findEmbedPicture(page('acme', null), 'acme'), null); assert.equal(findEmbedPicture('<html>"contextJSON":"{bad"</html>', 'acme'), null); assert.equal(findEmbedPicture('', 'acme'), null);
+});
+
+test('enquiry form: each company writes its own budget choices', async () => {
+  assert.deepEqual(['Under ₹50,000', '₹50,000 to ₹1 lakh', '₹1 to 2 lakh', '50K', '1.5L', '₹2 crore', 'Not sure'].map(EF.amount), ['50000', '50000', '100000', '50000', '150000', '20000000', '']);
+  const b = x => EF.allFields(EF.normalize({ steps: [{ fields: [{ id: 'name', type: 'text' }, { id: 'phone', type: 'phone', required: false }, Object.assign({ id: 'budget', type: 'budget' }, x)] }] })), f = x => b(x)[2];
+  assert.equal(b({})[1].required, false, 'a company can make the mobile number optional'); assert.deepEqual(f({}).options, EF.DEFAULT_BUDGETS); assert.deepEqual(f({ options: ['A', ' A ', '', 'B'], own: false }), Object.assign(f({}), { options: ['A', 'B'], own: false })); assert.equal(f({ options: [], own: false }).own, true, 'without choices clients can always type');
+  assert.equal(EF.validateField(f({ own: false }), '70000'), 'Please pick one of the options.'); assert.equal(EF.validateField(f({}), '70000'), '');
+  const p = EF.buildPayload({ steps: [{ fields: [f({ options: ['Above ₹3 lakh'] })] }] }, { budget: 'Above ₹3 lakh' }); assert.equal(p.budget, '300000'); assert.equal(p.budget_choice, 'Above ₹3 lakh');
+  const s = await studio(); await sReady(s); const box = () => s.q('[aria-label="Budget choices"]'); assert.equal(box().value, EF.DEFAULT_BUDGETS.join('\n')); s.type(box(), 'Up to ₹3 lakh\nAbove ₹3 lakh'); s.check(s.q('[data-ff="own"]'), false); s.click(s.$('save')); await until(() => s.form().config);
+  const saved = s.form().config.steps[2].fields[0]; assert.deepEqual(saved.options, ['Up to ₹3 lakh', 'Above ₹3 lakh']); assert.equal(saved.own, false); assert.equal(s.form().config.steps[0].fields[1].required, true, 'the mobile number is required to begin with');
+  s.click(s.q('#pvchips [data-pv="2"]')); await until(() => s.qa('#pv [data-c="budget"]').map(x => x.dataset.v).join() === saved.options.join()); assert.equal(s.q('#pv [data-own]'), null, 'typing is switched off');
 });

@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Enquiry Form Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.61.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="assets/ent.css?v=7">
   <style id="ef-css"></style>
@@ -56,7 +56,7 @@
   <div id="main" class="studio" data-tab="q" data-view="edit"><div class="e-card e-skel" style="height:420px"></div><div class="e-card e-skel" style="height:420px"></div></div>
 </div>
 <script src="/enterprise/assets/ent.js?v=10"></script>
-<script src="/enterprise/assets/form-engine.js?v=2"></script>
+<script src="/enterprise/assets/form-engine.js?v=3"></script>
 <script>
 (async function () {
   const $ = id => document.getElementById(id);
@@ -86,7 +86,7 @@
   const SLUG_OK = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
   const ICON = { text: 'ti-cursor-text', long: 'ti-align-left', phone: 'ti-phone', email: 'ti-mail', date: 'ti-calendar', budget: 'ti-currency-rupee', chips: 'ti-circle-dot', multi: 'ti-checkbox', select: 'ti-selector' };
   const TPL = {
-    wedding: { name: 'Wedding', accent: 'gold', title: 'Tell us about your wedding', intro: 'A few details and we will get back to you with ideas and pricing.', events: ['Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Other'], q: 'What would you like covered?', opts: ['Photography', 'Films', 'Both'] },
+    wedding: { name: 'Wedding', accent: 'gold', title: 'Tell us about your event', intro: 'A few details and we will get back to you with ideas and pricing.', events: ['Wedding', 'Pre-wedding', 'Engagement', 'Reception', 'Other'], q: 'What would you like covered?', opts: ['Photography', 'Films', 'Both'] },
     brand: { name: 'Commercial', accent: 'sky', title: 'Tell us about your project', intro: 'Share the brief and we will reply with a plan and a quote.', events: ['Product shoot', 'Corporate event', 'Brand film', 'Other'], q: 'Where will this be used?', opts: ['Social media', 'Website', 'Print', 'Advertising'] },
     party: { name: 'Celebrations', accent: 'rose', title: 'Let us capture your celebration', intro: 'Tell us the occasion and the date.', events: ['Birthday', 'Baby shower', 'Anniversary', 'Other'], q: 'How many guests?', opts: ['Under 50', '50 to 150', 'Over 150'] } };
   let form = null, draft = null, snap = '', count30 = 0, ctrl = null, pvStep = 0, activeStepIndex = 0, slugState = { kind: 'current' }, slugTimer = null, pvTimer = null;
@@ -130,7 +130,7 @@
         '<div class="mb-3"><label class="e-label" for="f-title">Heading</label><input id="f-title" class="e-input" maxlength="90" value="' + esc(draft.title) + '"></div>' +
         '<div class="mb-3"><label class="e-label" for="f-intro">Short introduction</label><textarea id="f-intro" class="e-textarea" maxlength="300" style="min-height:70px">' + esc(draft.intro) + '</textarea></div>' +
         '<div><label class="e-label" for="f-ok">Message after sending</label><textarea id="f-ok" class="e-textarea" maxlength="300" style="min-height:70px">' + esc(draft.success) + '</textarea></div></section>' +
-      '<section class="e-card p-5" data-sec="q"><div class="flex flex-wrap items-center gap-2 mb-4"><span class="e-sub">Start from a template</span>' + Object.entries(TPL).map(([k, v]) => '<button type="button" class="e-btn sm" data-tpl="' + k + '">' + v.name + '</button>').join('') + '</div><div class="flex items-center justify-between mb-1"><h2 class="text-sm font-bold text-white">Steps &amp; questions</h2><button class="e-btn sm" id="reset"><i class="ti ti-restore"></i> Reset to default</button></div><p class="e-sub mb-4">Clients answer one step at a time. Your name question is always asked, and clients must be able to give a phone number or an email.</p><div id="steps" class="space-y-3"></div>' +
+      '<section class="e-card p-5" data-sec="q"><div class="flex flex-wrap items-center gap-2 mb-4"><span class="e-sub">Start from a template</span>' + Object.entries(TPL).map(([k, v]) => '<button type="button" class="e-btn sm" data-tpl="' + k + '">' + v.name + '</button>').join('') + '</div><div class="flex items-center justify-between mb-1"><h2 class="text-sm font-bold text-white">Steps &amp; questions</h2><button class="e-btn sm" id="reset"><i class="ti ti-restore"></i> Reset to default</button></div><p class="e-sub mb-4">Clients answer one step at a time. Name is always asked. Mobile number is required unless you untick Required.</p><div id="steps" class="space-y-3"></div>' +
         '<button class="e-btn mt-3 w-full" id="addstep"' + (draft.config.steps.length >= 6 ? ' disabled' : '') + '><i class="ti ti-plus"></i> Add a step</button></section></div>' +
       '<aside class="sticky-pv"><div class="stage" id="stage"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-white">Live preview</h2><div class="seg"><button type="button" class="on" data-dev="phone">Phone</button><button type="button" data-dev="wide">Wide</button></div></div><div class="addr" id="addr"></div><div id="pvchips" class="flex gap-2 flex-wrap justify-center mb-3"></div><div class="pvframe"><div id="pv"></div></div></div></aside>';
     main.classList.remove('wide');
@@ -206,7 +206,8 @@
       '<div class="flex items-center gap-4 mt-2 flex-wrap"><span class="e-sub" style="font-size:10px">' + (std ? 'Built-in' : EF.CUSTOM_TYPES[f.type] || f.type) + '</span>' +
       (locked ? '<span class="e-sub" style="font-size:11px">Always shown and required</span>' : '<label class="tg"><input type="checkbox" data-ff="visible" ' + (f.visible ? 'checked' : '') + '>Show</label><label class="tg"><input type="checkbox" data-ff="required" ' + (f.required ? 'checked' : '') + (f.visible ? '' : ' disabled') + '>Required</label>') +
       (steps.length > 1 ? '<select class="mini ml-auto" data-ff="moveto" aria-label="Move to step">' + steps.map((x, k) => '<option value="' + k + '" ' + (k === si ? 'selected' : '') + '>Step ' + (k + 1) + '</option>').join('') + '</select>' : '') + '</div>' +
-      (EF.CHOICE(f.type) ? '<textarea class="e-textarea mt-2" style="min-height:64px;font-size:12px" data-ff="options" placeholder="One option per line" aria-label="Options">' + esc((f.options || []).join('\n')) + '</textarea>' : '') + '</div>';
+      (EF.CHOICE(f.type) ? '<textarea class="e-textarea mt-2" style="min-height:64px;font-size:12px" data-ff="options" placeholder="One option per line" aria-label="Options">' + esc((f.options || []).join('\n')) + '</textarea>' : '') +
+      (f.type === 'budget' ? '<div class="e-sub mt-3 mb-1">Budget choices, one per line. Leave empty to let clients type an amount.</div><textarea class="e-textarea" style="min-height:92px;font-size:12px" data-ff="options" placeholder="Under ₹50,000" aria-label="Budget choices">' + esc((f.options || []).join('\n')) + '</textarea><label class="tg mt-2"><input type="checkbox" data-ff="own" ' + (f.own !== false ? 'checked' : '') + '>Clients can also type their own amount</label>' : '') + '</div>';
   }
 
   /* ---------- preview ---------- */
@@ -258,7 +259,7 @@
     if (t.id === 'f-title') draft.title = t.value; else if (t.id === 'f-intro') draft.intro = t.value; else if (t.id === 'f-ok') draft.success = t.value;
     else if (t.dataset.sf) { const si = +t.closest('[data-si]').dataset.si; draft.config.steps[si][t.dataset.sf] = t.value; if (t.dataset.sf === 'title') { const navTitle = main.querySelector('[data-step-select="' + si + '"] .q-steptitle'); if (navTitle) navTitle.textContent = t.value || ('Step ' + (si + 1)); } }
     else if (t.dataset.ff === 'label') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].label = t.value;
-    else if (t.dataset.ff === 'options') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].options = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
+    else if (t.dataset.ff === 'options') draft.config.steps[+t.closest('[data-si]').dataset.si].fields[+t.closest('[data-fi]').dataset.fi].options = t.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, t.getAttribute('aria-label') === 'Budget choices' ? 8 : 12);
     else return;
     schedulePreview(); sync();
   });
@@ -268,6 +269,7 @@
     if (t.dataset.add != null) { const type = t.value; if (!type) return; const f = { id: EF.uid(), type, label: type === 'date' ? 'Date' : 'New question', required: false, visible: true }; if (EF.CHOICE(type)) f.options = ['Option 1', 'Option 2'];
       if (EF.allFields(draft.config).length >= 25) { ENT.toast('A form can have at most 25 questions', 'err'); t.value = ''; return; } draft.config.steps[+t.dataset.add].fields.push(f); changed(true); return; }
     if (!row) return; const si = +step.dataset.si, fi = +row.dataset.fi, f = draft.config.steps[si].fields[fi];
+    if (t.dataset.ff === 'own') { f.own = t.checked; changed(false); return; }
     if (t.dataset.ff === 'visible' || t.dataset.ff === 'required') {
       const before = f[t.dataset.ff]; f[t.dataset.ff] = t.checked;
       if (t.dataset.ff === 'visible' && !t.checked && (f.id === 'phone' || f.id === 'email') && !fields().some(x => (x.id === 'phone' || x.id === 'email') && x.visible)) { f.visible = before; ENT.toast('Keep a phone number or an email so you can reply to clients', 'err'); }
