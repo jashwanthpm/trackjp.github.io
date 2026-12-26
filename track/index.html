@@ -21,7 +21,7 @@
   </style>
 </head>
 <body><main id="out" aria-live="polite"><div class="msg"><p>Loading...</p></div></main>
-<script src="/enterprise/assets/client-theme.js?v=1"></script>
+<script src="/enterprise/assets/client-theme.js?v=2"></script>
 <script>
 (function () {
   var URL_ = 'https://smyupcjfusgduaoxqfvu.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNteXVwY2pmdXNnZHVhb3hxZnZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4NjA3MzIsImV4cCI6MjA5NTQzNjczMn0.pGg9ZIYWpZ70R_HNtRl7FHrzeUNA5vlZT6hNkjDzhqo';
@@ -54,6 +54,8 @@
   }
   var last = 0;
   function load() { return call('enterprise_get_tracking', { p_token: t }).then(function (d) { var j = JSON.stringify(d); if (j === load.seen) return; load.seen = j; d ? draw(d) : gone('This link is not available', 'It may be switched off or incomplete. Please ask your photographer for a new one.'); }); }
+  // Company Settings shows this page with sample details, so the look can be judged.
+  if (t === 'preview' && window.parent !== window) { addEventListener('message', function (ev) { if (ev.origin === location.origin && ev.source === window.parent && ev.data && ev.data.studio) draw(ev.data); }); return window.parent.postMessage('track-preview', location.origin); }
   if (!/^[a-f0-9]{32}$/.test(t)) return gone('This link is not available', 'It may be incomplete. Please ask your photographer to send it again.');
   // Coming back to this page shows the latest, unless they are typing their name.
   document.addEventListener('visibilitychange', function () { var f = document.activeElement; if (!document.hidden && load.seen && Date.now() - last > 20000 && !(f && f.id === 'nm')) { last = Date.now(); load().catch(function () {}); } });

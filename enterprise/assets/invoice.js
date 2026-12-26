@@ -41,19 +41,19 @@
   const day = d => { if (!d) return ''; const t = new Date(String(d).length <= 10 ? d + 'T00:00:00' : d); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); };
 
   const CSS = `
-.iv-paper{background:#fff;color:#1a1a1a;width:794px;max-width:100%;margin:0 auto;padding:44px 48px 36px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;line-height:1.5;position:relative;box-sizing:border-box;border-top:6px solid #c9a96e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.iv-paper{background:#fff;color:#1a1a1a;width:794px;max-width:100%;margin:0 auto;padding:44px 48px 36px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;line-height:1.5;position:relative;box-sizing:border-box;border-top:6px solid var(--iv,#c9a96e);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .iv-paper *{box-sizing:border-box}
 .iv-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
 .iv-studio{max-width:55%}.iv-logo{max-height:56px;max-width:180px;object-fit:contain;margin-bottom:10px;display:block}
 .iv-name{font-size:19px;font-weight:800;letter-spacing:-.01em;color:#111}
 .iv-muted{color:#6b6b6b;white-space:pre-line}
-.iv-title{text-align:right}.iv-title h1{margin:0;font-size:30px;letter-spacing:.22em;font-weight:800;color:#c9a96e}
+.iv-title{text-align:right}.iv-title h1{margin:0;font-size:30px;letter-spacing:.22em;font-weight:800;color:var(--iv-t,#8a6a32)}
 .iv-num{font-size:15px;font-weight:700;margin-top:2px}
 .iv-meta{display:grid;grid-template-columns:auto auto;gap:2px 18px;justify-content:end;margin-top:12px;font-size:12px}.iv-meta dt{color:#8a8a8a;text-align:right}.iv-meta dd{margin:0;font-weight:600;text-align:right}
 .iv-stamp{display:inline-block;margin-top:12px;border:2px solid;border-radius:6px;padding:2px 12px;font-weight:800;letter-spacing:.16em;font-size:12px;transform:rotate(-4deg)}
 .iv-stamp.paid{color:#16a34a}.iv-stamp.overdue{color:#dc2626}.iv-stamp.void,.iv-stamp.draft{color:#8a8a8a}.iv-stamp.part_paid{color:#d97706}
-.iv-bill{margin:30px 0 22px;padding:14px 16px;background:#faf7f1;border-left:3px solid #c9a96e;border-radius:4px}
-.iv-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#a08850;margin-bottom:4px}
+.iv-bill{margin:30px 0 22px;padding:14px 16px;background:#faf9f7;background:color-mix(in srgb,var(--iv,#c9a96e) 9%,#fff);border-left:3px solid var(--iv,#c9a96e);border-radius:4px}
+.iv-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--iv-t,#7d5f28);margin-bottom:4px}
 .iv-table{width:100%;border-collapse:collapse}
 .iv-table th{text-align:left;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6b6b6b;padding:9px 8px;border-bottom:2px solid #1a1a1a}
 .iv-table th.r,.iv-table td.r{text-align:right}
@@ -63,7 +63,8 @@
 .iv-words{flex:1;font-size:12px;color:#555}.iv-words b{display:block;color:#111;margin-top:2px}
 .iv-totals{width:290px}.iv-totals div{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
 .iv-totals .strong{border-top:1px solid #1a1a1a;margin-top:4px;padding-top:9px;font-weight:800;font-size:15px}
-.iv-totals .due{background:#1a1a1a;color:#fff;border-radius:6px;padding:10px 12px;margin-top:8px;font-weight:800;font-size:15px}.iv-totals .due span:last-child{color:#e0c488}
+.iv-totals .due{background:#1a1a1a;color:#fff;border-radius:6px;padding:10px 12px;margin-top:8px;font-weight:800;font-size:15px}.iv-totals .due span:last-child{color:var(--iv-d,#e0c488)}
+.iv-paper.serif .iv-name,.iv-paper.serif .iv-title h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}.iv-paper.serif .iv-name{font-size:26px;line-height:1.1}.iv-paper.serif .iv-title h1{font-size:36px;letter-spacing:.14em;line-height:1.1}
 .iv-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:26px}
 .iv-box{font-size:12px}.iv-box p{margin:2px 0;white-space:pre-line}
 .iv-pay td{padding:4px 8px 4px 0;font-size:12px;border:0}
@@ -80,7 +81,8 @@
     const line = (k, v, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + k + '</span><span>' + v + '</span></div>';
     const bankRows = [['Account name', bank.account_name], ['Account no.', bank.account_number], ['IFSC', bank.ifsc], ['Bank', [bank.bank, bank.branch].filter(Boolean).join(', ')], ['UPI', bank.upi]].filter(r => r[1]);
     const pays = Array.isArray(d.payments) ? d.payments : [];
-    return '<div class="iv-paper">' +
+    const look = typeof CT !== 'undefined' ? CT.pick(st) : null;   // the company's own style and colour
+    return '<div class="iv-paper' + (look && look.style !== 'modern' ? ' serif' : '') + '"' + (look ? ' style="--iv:' + look.paper.line + ';--iv-t:' + look.paper.text + ';--iv-d:' + look.paper.dark + '"' : '') + '>' +
       '<div class="iv-head"><div class="iv-studio">' + (st.logo && /^https:\/\//.test(st.logo) ? '<img class="iv-logo" src="' + esc(st.logo) + '" alt="">' : '') +
         '<div class="iv-name">' + esc(st.name) + '</div>' + (st.address ? '<div class="iv-muted">' + esc(st.address) + '</div>' : '') +
         '<div class="iv-muted">' + [st.phone, st.email, st.instagram ? '@' + st.instagram : ''].filter(Boolean).map(esc).join('  ·  ') + '</div>' + (st.gstin ? '<div class="iv-muted">GSTIN: ' + esc(st.gstin) + '</div>' : '') + '</div>' +

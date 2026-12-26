@@ -12,7 +12,13 @@
   const FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  function pick(t) { t = t || {}; const style = own(STYLES, t.style) ? t.style : 'elegant', color = own(COLORS, t.color) ? t.color : 'gold', c = COLORS[color], light = style === 'light'; return { style, color, a: light ? c.la : c.a, b: light ? c.lb : c.b, v: STYLES[style].v }; }
+  // A colour of the company's own (#rrggbb). It is used as chosen, and moved lighter or darker only as far as needed to stay readable.
+  const HEX = /^#[0-9a-f]{6}$/i, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (h, to, k) => '#' + rgb(h).map((c, i) => Math.round(c + (rgb(to)[i] - c) * k).toString(16).padStart(2, '0')).join('');
+  const lum = h => { const c = rgb(h).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, ratio = (x, y) => { const p = lum(x), q = lum(y); return (Math.max(p, q) + .05) / (Math.min(p, q) + .05); };
+  const readable = (h, on, to) => { for (let k = 0; k < 1; k += .04) { const c = mix(h, to, k); if (on.every(x => ratio(c, x) >= 4.6)) return c; } return to; };
+  function custom(h) { h = h.toLowerCase(); const a = readable(h, ['#171411', '#18120a', '#121212'], '#ffffff'), la = readable(h, ['#ffffff', '#f7f7f6'], '#000000'); return { name: 'Custom', a, b: mix(a, '#ffffff', .25), la, lb: readable(mix(la, '#ffffff', .14), ['#ffffff'], '#000000') }; }
+  // paper: the same colour for the white, printed invoice.
+  function pick(t) { t = t || {}; const style = own(STYLES, t.style) ? t.style : 'elegant', color = own(COLORS, t.color) ? t.color : HEX.test(t.color || '') ? t.color.toLowerCase() : 'gold', c = COLORS[color] || custom(color), light = style === 'light'; return { style, color, a: light ? c.la : c.a, b: light ? c.lb : c.b, v: STYLES[style].v, paper: { line: COLORS[color] ? c.a : color, text: c.la, dark: c.a } }; }
   function apply(el, theme, wholePage) {
     const p = pick(theme), set = x => { x.style.setProperty('--a', p.a); x.style.setProperty('--b', p.b); Object.keys(p.v).forEach(k => x.style.setProperty('--c-' + k, p.v[k])); x.dataset.look = p.style; }, doc = el.ownerDocument;
     set(el);

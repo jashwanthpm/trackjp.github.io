@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 \i supabase/migrations/20261226180000_enterprise_packages_and_client_look.sql
+\i supabase/migrations/20261226200000_enterprise_custom_client_colour.sql
 \set owner '11111111-1111-1111-1111-111111111111'
 \set outsider '33333333-3333-3333-3333-333333333333'
 \set manager '55555555-5555-5555-5555-555555555555'
@@ -44,6 +45,8 @@ do $$ begin
   assert enterprise_get_packages('pack-co')::text not like '%80000%' and enterprise_get_packages('pack-co')->>'title' = 'Hi', 'prices stay private when switched off';
   assert enterprise_get_public_form('pack-co')->>'style' = 'light' and enterprise_get_public_form('pack-co')->>'color' = 'rose';
   begin update enterprise_workspaces set client_style = 'neon'; raise exception 'saved'; exception when check_violation then null; end;
+  update enterprise_workspaces set client_color = '#1a2a6c' where id = (select ws from t); assert enterprise_get_public_form('pack-co')->>'color' = '#1a2a6c', 'a colour of their own';
+  begin update enterprise_workspaces set client_color = '#12;x'; raise exception 'saved'; exception when check_violation then null; end; update enterprise_workspaces set client_color = 'rose' where id = (select ws from t);
   delete from enterprise_packages where id = (select p1 from t); assert (select package_id is null from enterprise_leads where contact_name = 'One'), 'the enquiry stays';
 end $$;
 \i supabase/migrations/20261226180000_enterprise_packages_and_client_look.sql
